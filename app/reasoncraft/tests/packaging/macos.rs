@@ -80,7 +80,7 @@ fn plist_declares_rcraft() {
     );
     assert_eq!(
         string(root, "NSHumanReadableCopyright"),
-        "Copyright © Extreme-Hunt and ReasonCraft contributors. MIT OR Apache-2.0."
+        "Copyright © 2026 Extreme-Hunt and ReasonCraft contributors. MIT OR Apache-2.0."
     );
 
     let uti = only_dict(value(root, "UTExportedTypeDeclarations"));
