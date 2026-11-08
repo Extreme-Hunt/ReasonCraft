@@ -44,7 +44,7 @@ deb and rpm write it as `0.2.0~rc.1`, which sorts before `0.2.0` (nfpm's `versio
   WiX stays at exactly 5.0.2: it is under the MS-RL, while WiX 6 and later come with the Open Source Maintenance Fee EULA.
   The workflows install it with `packaging/windows/install-wix.ps1 -ToolPath <folder>`, which checks the three `.nupkg` files against pinned SHA-256s and installs from that folder alone.
   The Windows SDK (signtool) is needed only for signing; the "MSVC v143 ARM64 build tools" only for `-Arch arm64`.
-- Linux: Docker. The image `packaging/linux/Dockerfile` (on `ubuntu:22.04` pinned by digest) holds the build dependencies, the validators, nfpm 2.47.0 (checked against its SHA-256) and rustup, installed by `packaging/linux/install-rustup.sh` from a `rustup-init` checked against its pinned SHA-256 (the release workflow's arm64 Linux runner uses the same script).
+- Linux: Docker. The image `packaging/linux/Dockerfile` (on `ubuntu:22.04` pinned by digest) holds the build dependencies, the validators, nfpm 2.47.0 (checked against its SHA-256) and rustup, installed by `packaging/linux/install-rustup.sh` from a `rustup-init` checked against its pinned SHA-256 (the release workflow's Linux jobs use the same script).
   `package.sh` downloads appimagetool 1.9.1 and the AppImage type2-runtime 20251108 itself and checks both against pinned SHA-256s.
 - macOS: Xcode's command line tools (codesign, notarytool, stapler, hdiutil, lipo).
 
@@ -56,8 +56,10 @@ pwsh packaging/windows/package.ps1 -Arch x64     # also x86 and arm64
 
 The script builds the exe with a static C runtime (`+crt-static`), checks it, signs it (see [Signing](#signing)), builds the licence page (`cargo xtask licence-rtf`) and the MSI (`wix build`), checks the MSI's install policy, signs the MSI and writes the portable zip (`reasoncraft.exe`, `README.md`, the licences and `THIRD-PARTY.md`).
 Before packaging, `pe-checks.ps1` refuses an exe whose PE machine is not the `-Arch` asked for, whose subsystem is not GUI, or that imports the C runtime (`vcruntime*`, `msvcp*`, `api-ms-win-crt-*`), so the zip needs no Visual C++ redistributable, or whose `DependentLoadFlags` lack `0x800` (System32 only, set by `app/reasoncraft/build.rs`): with `SetDefaultDllDirectories` at the start of `main`, no DLL planted in the folder of an opened file or of the exe is ever loaded.
-`-SkipBuild` packages the exe already built.
-`packaging/windows/test-packaging-script.ps1` checks the script itself: the policy check comes before the MSI's single signing, the PE checks pass the release exe and refuse the debug exe, `sign.ps1` without secrets warns and exits 0 and with partly configured secrets warns or (on `release`) fails, versions beyond the MSI limits are refused, and a `0.2.0-rc.1` MSI has ProductVersion `0.2.0`.
+`-BuildOnly` builds the exe (and the xtask that writes the licence page) and stops; `-SkipBuild` packages the exe already built and compiles nothing.
+The release workflow runs the two as separate steps and gives the signing secrets only to the second, so no build script or proc macro of any dependency runs with them in its environment.
+`packaging/windows/run-from-zip.ps1 -Zip <zip> -Version <v>` unpacks a portable zip and checks that its `reasoncraft.exe --version` prints `ReasonCraft <v>` (the workflow runs it on every zip, arm64 on a `windows-11-arm` runner).
+`packaging/windows/test-packaging-script.ps1` checks the script itself: `-BuildOnly` stops before anything is signed and only it runs a cargo build, the policy check comes before the MSI's single signing, the PE checks pass the release exe and refuse the debug exe, `sign.ps1` without secrets warns and exits 0 and with partly configured secrets warns or (on `release`) fails, versions beyond the MSI limits are refused, and a `0.2.0-rc.1` MSI has ProductVersion `0.2.0`.
 It needs the x64 release exe (run `package.ps1 -Arch x64` first) and a debug build (`cargo build -p reasoncraft`).
 
 The MSI (`packaging/windows/reasoncraft.wxs`, English UI):
@@ -84,16 +86,23 @@ It also runs Windows Installer's validation (`wix msi validate`, the ICE checks)
 `packaging/windows/verify-in-vm.ps1` (with its helpers in `vm-checks.ps1`) checks the MSI inside the Hyper-V VM "Windows 11 Sandbox".
 It reaches the VM with PowerShell Direct, using the credential saved in `%USERPROFILE%\.vm-sandbox-cred.xml`, and it sends no keyboard or mouse input.
 Run it from an elevated PowerShell 7 on the host; it never installs anything on the host.
-The upgrade check needs an older MSI built from the same exe:
+For a release, check the files users get: the x64 MSI and portable zip downloaded from the draft (here into `target\draft`).
+The upgrade check needs an older MSI built from the same exe, so take the exe out of the downloaded zip and package it once more under an older version (this replaces a local x64 release build in `target`):
 
 ```powershell
+$v = '0.1.0'
+Expand-Archive target\draft\reasoncraft-$v-windows-x64-portable.zip target\draft\zip
+New-Item -ItemType Directory -Force target\x86_64-pc-windows-msvc\release | Out-Null
+Copy-Item target\draft\zip\reasoncraft-$v-windows-x64-portable\reasoncraft.exe target\x86_64-pc-windows-msvc\release\
 cargo xtask sample-map target\sample.rcraft
 $env:REASONCRAFT_VERSION = '0.0.1'; $env:DIST = 'target\vm-old'
 pwsh packaging/windows/package.ps1 -Arch x64 -SkipBuild
 Remove-Item Env:REASONCRAFT_VERSION, Env:DIST
-.\packaging\windows\verify-in-vm.ps1 -Msi dist\release\reasoncraft-0.1.0-windows-x64.msi `
+.\packaging\windows\verify-in-vm.ps1 -Msi target\draft\reasoncraft-$v-windows-x64.msi `
     -OlderMsi target\vm-old\reasoncraft-0.0.1-windows-x64.msi -Sample target\sample.rcraft -OutDir target\vm-check
 ```
+
+Before a release, the same works with a local build: `package.ps1 -Arch x64` writes the new MSI into `dist\release`, and `-SkipBuild` then packages its exe as the older one.
 
 The script:
 1. takes the checkpoint `before-reasoncraft`, starts the VM, and turns on automatic sign-in and restarts the guest if nobody is signed in;
@@ -108,7 +117,7 @@ Windows Installer writes the ARP entry of a per-user install under HKLM as well,
 #### x64 and x86 side by side
 
 An x86 package on 64-bit Windows writes its per-machine keys in the 32-bit registry view (WOW6432Node), and a package's registry searches read only its own view, so `install-policy.wxi` repeats every HKLM search in the other view (ruling PK-18).
-`packaging/windows/verify-cross-arch-in-vm.ps1 -X64Msi <x64.msi> -X86Msi <x86.msi> -OutDir target/vm-cross-arch` checks that in the same VM, with the same checkpoint routine: the x64 MSI for everyone and then the x86 MSI only for me is refused (and the reverse), with nothing installed per user.
+`packaging/windows/verify-cross-arch-in-vm.ps1 -X64Msi <x64.msi> -X86Msi <x86.msi> -OutDir target/vm-cross-arch` (for a release, with the draft's two MSIs) checks that in the same VM, with the same checkpoint routine: the x64 MSI for everyone and then the x86 MSI only for me is refused (and the reverse), with nothing installed per user.
 With `-BaseX86Msi` (an x86 MSI built without the fix) it also shows the old behaviour: refused only through the App Paths key, which both views share, and installed as a second copy once that key is gone.
 The transcript (`msi-vm-transcript.txt`), the msiexec logs and the screenshots land in `-OutDir`.
 The script needs no changes to the VM's settings; the checkpoint undoes everything it changes inside the guest.
@@ -121,10 +130,11 @@ packaging/macos/verify.sh --arch universal
 ```
 
 `package.sh` builds `aarch64-apple-darwin` and `x86_64-apple-darwin` (macOS 11 or later), joins them with `lipo` into `ReasonCraft.app` (bundle ID `io.github.Extreme-Hunt.ReasonCraft`, with the `.rcraft` document type), signs it inside-out with the hardened runtime, and puts it on a plain DMG with a link to Applications.
-Without a signing identity it signs ad hoc, which runs only on the Mac that built it.
+Without a signing identity it signs ad hoc: the app then runs on the Mac that built it, and on other Macs Gatekeeper blocks it the first time until the user allows it (macOS 15 and later: try to open it, then System Settings → Privacy & Security → **Open Anyway**; macOS 11 to 14: right-click → **Open**), as README.md tells users.
 With a Developer ID identity and all three Apple credentials it also notarizes the DMG and staples the ticket; with the identity alone it signs and warns that it did not notarize.
 `verify.sh` checks the DMG as users download it: strictly when the identity and the notarization credentials are all set, and otherwise only the signature's integrity, with warnings.
-`import-cert.sh` (CI only) imports the certificate into a temporary keychain.
+`import-cert.sh` (CI only) imports the certificate into a temporary keychain, which locks itself after 90 minutes unused.
+`--build-only` builds the binaries and stops, and `--skip-build` packages them without compiling: the release workflow builds first, then imports the certificate, then signs and packages with the secrets, so no build script or proc macro runs with the secrets in its environment or the keychain unlocked.
 
 There is no Mac to build or test on yet: the release workflow builds on `macos-latest`, and a check on a real Mac is part of the release checklist.
 Known gap: macOS hands a double-clicked document to an app through an Apple Event, not on the command line, and the app does not handle that event yet (ruling S6-T11-2).
@@ -140,6 +150,9 @@ The script builds for the host's architecture (x86_64 or aarch64), stages one FH
 - the binary, stripped, as `/usr/bin/reasoncraft`;
 - the desktop entry `io.github.Extreme_Hunt.ReasonCraft.desktop` (`Exec=reasoncraft %F`, `MimeType=application/x-reasoncraft;`), the shared-mime-info file that makes `*.rcraft` files `application/x-reasoncraft`, the AppStream metainfo, and the icons in `hicolor`;
 - the readme, the licences and `THIRD-PARTY.md` in `/usr/share/doc/reasoncraft/`.
+
+The `.tar.gz` stores every file as owned by root (uid and gid 0) and writable only by its owner, whoever built it, so unpacking it as root gives no other account a hold on the files.
+The build needs no `-dev` packages, only the C toolchain: winit, wgpu and glow open the system libraries at run time, and rfd talks to the desktop portal over D-Bus in Rust.
 
 `desktop-file-validate` and `appstreamcli validate` check the staged files when they are installed.
 The binary links only libc: winit, wgpu and glow open the X11, Wayland, xkbcommon, EGL and OpenGL libraries at run time, so the `.deb` and `.rpm` name them in `packaging/linux/nfpm.yaml`, and a test checks both lists.
@@ -187,7 +200,9 @@ Signing is optional (ruling L3): without secrets every script warns and ships un
 A set of secrets is used whole or not at all: on the `release` branch the workflow sets `REASONCRAFT_REFUSE_PARTIAL_SIGNING=1`, and a set that is only partly there (five of the six `AZURE_*`, a certificate password without its certificate, or the Apple certificate without all three notarization credentials, or the reverse) fails the job instead of shipping unsigned or signed but not notarized (ruling PK-16).
 Elsewhere such a set gives a warning naming the missing secrets (never a value).
 Every job's summary says how its files came out: signed and with what, notarized or not, or unsigned and why.
-The release workflow takes the secrets from the GitHub environment `release`, which only the `release` branch uses; create it with the secrets below and, if wanted, required reviewers.
+The release workflow takes the secrets from the GitHub environment `release`, which only the `release` branch uses; create it as [First-time GitHub setup](#first-time-github-setup) says, with the secrets below and, if wanted, required reviewers.
+Keep them there only, never as repository secrets: a repository secret reaches every workflow on every branch.
+In the workflow, a secret is only in the environment of the step that signs; the build runs a step earlier without it (`package.ps1 -BuildOnly`, `package.sh --build-only`, then `-SkipBuild` / `--skip-build`), so no build script or proc macro of a dependency can read it.
 
 | Secret | Used by |
 |---|---|
@@ -198,27 +213,45 @@ The release workflow takes the secrets from the GitHub environment `release`, wh
 
 `sign.ps1` signs the exe and the MSI with the description "ReasonCraft"; `REASONCRAFT_SIGN_URL` adds a "more information" link (`/du`), which is left out until there is a homepage.
 
+## First-time GitHub setup
+
+Once, before the first push to `release`, on github.com:
+
+1. Create the repository as exactly `Extreme-Hunt/ReasonCraft` (the AppImage's update information, the Flatpak's and the bundle's IDs and the attestation commands name it) and make it **public** before the first release run: the `windows-11-arm` runner, the build provenance and the free Actions minutes the workflows count on are for public repositories.
+2. Settings → Actions → General: allow GitHub's actions and these others, which the workflows use (pinned to commit SHAs): `Swatinem/rust-cache@*` and `EmbarkStudios/cargo-deny-action@*` ("Allow Extreme-Hunt, and select non-Extreme-Hunt, actions and reusable workflows", with "Allow actions created by GitHub" ticked and the two in the list). Leave the default `GITHUB_TOKEN` permission at read: each job asks for what it needs.
+3. Settings → Environments → New environment `release`: under "Deployment branches and tags" choose "Selected branches and tags" and add the branch `release` only; add the signing secrets of [Signing](#signing) here once they exist (never under Settings → Secrets → Actions, the repository level), and required reviewers if wanted.
+4. Settings → Rules → Rulesets (or Branches): protect `main` (require a pull request or at least the status checks `test (windows-latest)`, `test (macos-latest)`, `test (ubuntu-latest)` and `dependencies and licence notices`; block force pushes and deletion) and `release` (block force pushes and deletion; restrict who may push to the maintainers).
+   Optionally a tag ruleset on `v*` that blocks deleting and moving release tags; GitHub still creates the tag when you publish a draft.
+5. Settings → Security → Advanced Security (Code security): enable **Private vulnerability reporting**, so that a security problem can be reported in private (the repository's Security tab → "Report a vulnerability").
+6. A dry run on `main` first: Actions → Release → Run workflow on `main` (no version input).
+   Check that all 11 jobs succeed (`version`; `windows (x64)`, `(x86)` and `(arm64)`; `windows (arm64, run)`; `macos (universal)`; `linux (x86_64)` and `(aarch64)`; `flatpak (x86_64)` and `(aarch64)`; `checksums and draft release`), that the run has 9 artifacts (`release-windows-x64`, `-x86`, `-arm64`, `release-macos`, `release-linux-x86_64`, `-aarch64`, `release-flatpak-x86_64`, `-aarch64` and `checksums`), that `checksums` holds `SHA256SUMS.txt` with 19 files (three MSIs and three zips, the DMG, two each of tar.gz, deb, rpm, AppImage, `.zsync` and Flatpak), and that each job's summary says how it signed.
+   Only then start the first release: `git push origin main:release`.
+
 ## The release flow
 
-1. On `main`: `cargo xtask version set X.Y.Z`, update `CHANGELOG.md`, and commit once the [checklist](#release-checklist)'s first two items hold.
+1. On `main`: `cargo xtask version set X.Y.Z`, give the version's section in `CHANGELOG.md` the release date (the day you plan to publish the draft, in place of "Unreleased") and its link at the bottom, and commit once the [checklist](#release-checklist)'s first four items hold.
 2. Merge `main` into the `release` branch and push it.
-   `.github/workflows/release.yml` builds every artifact, writes `SHA256SUMS.txt`, and creates (or refreshes) the draft release `vX.Y.Z`, titled "ReasonCraft vX.Y.Z", marked as a pre-release for `X.Y.Z-pre`.
-   It refuses to touch a release of that tag that is already published.
+   `.github/workflows/release.yml` builds every artifact, writes `SHA256SUMS.txt`, attests the files' build provenance, and creates (or refreshes) the draft release `vX.Y.Z`, titled "ReasonCraft vX.Y.Z", marked as a pre-release for `X.Y.Z-pre`.
+   It refuses to touch a release of that tag that is already published, and its first job already stops when `vX.Y.Z` is published.
 3. Download the draft's files and work through the rest of the checklist.
 4. Publish the draft; GitHub then creates the tag `vX.Y.Z` on the commit the workflow built.
+   Should publishing slip past the date in `CHANGELOG.md`, leave it: the tagged commit is the one built, and the date says when the release was made ready.
 
-For a dry run, start the release workflow by hand (workflow_dispatch) on any branch, optionally with a version such as `0.2.0-rc.1`: it builds everything under that version (`cargo xtask version set` inside the runners only) and keeps the files as workflow artifacts (`release-windows-x64`, …, `release-checksums`); only a run on `release` drafts a release.
+For a dry run, start the release workflow by hand (workflow_dispatch) on any branch, optionally with a version such as `0.2.0-rc.1`: it builds everything under that version (`cargo xtask version set` inside the runners only) and keeps the files as workflow artifacts (`release-windows-x64`, …, `checksums`); only a run on `release` attests them and drafts a release.
 On `release` the version input must stay empty: the workflow refuses it, because the draft's tag would then not match the commit's `Cargo.toml`.
+
+Users can check where a published file was built: `gh attestation verify <file> --repo Extreme-Hunt/ReasonCraft` (GitHub CLI 2.49 or later) confirms that this repository's release workflow built it, from which commit, and that it is unchanged.
 
 ## Continuous integration
 
 - `.github/workflows/ci.yml` runs the quality gate (`cargo fmt --check`, clippy with `-D warnings`, `cargo doc --workspace --no-deps --document-private-items` with `RUSTDOCFLAGS=-D warnings`, `cargo test --workspace` and `cargo check --release --all-targets`) on `windows-latest`, `macos-latest` and `ubuntu-latest`, with the toolchain from `rust-toolchain.toml`.
-  On Linux it first installs egui's build dependencies, as the Docker image does.
+  On Linux it installs no system packages: the build needs only the runner's C toolchain, and the tests, the egui_kittest UI tests included, are headless and need no GPU (checked in a plain `ubuntu:24.04` container with only `build-essential`, `ca-certificates` and `git`).
   A Linux job runs `cargo deny check` and checks that `crates.txt` is current (see [Licence notices](#licence-notices)).
   Run by hand, it also runs the timing tests: the `#[ignore]`d tests, in a release build (`cargo test --workspace --release -j 4 -- --ignored`).
   The tests marked `#[ignore = "manual: …"]` write sample files for looking at by eye when their environment variable is set, and do nothing otherwise.
 - `.github/workflows/packaging-lint.yml` runs when the workflows, `packaging/` or the icons change: actionlint (1.7.12, checked by SHA-256), shellcheck on `packaging/**/*.sh`, xmllint on the WiX, plist and Linux XML files, `desktop-file-validate`, `appstreamcli validate` on the metainfo, `check-version-order.sh` (nfpm 2.47.0, checked by SHA-256), a PowerShell parse of `packaging/windows/*.ps1`, a check that no WiX GUID is used twice, and, on Windows, `test-install-policy.ps1`.
-- `.github/workflows/release.yml` is described [above](#the-release-flow). Its jobs: `version` (the input or Cargo.toml's version, checked), `windows` (x64, x86 and arm64; x64 also runs `test-packaging-script.ps1`), `macos`, `linux` (x86_64 on `ubuntu-22.04`, aarch64 on `ubuntu-22.04-arm`, so the binaries need only glibc 2.35), `flatpak` (both architectures, on Ubuntu 24.04) and `draft`.
+- `.github/workflows/release.yml` is described [above](#the-release-flow). Its jobs: `version` (the input or Cargo.toml's version, checked, and on `release` not published yet), `windows` (x64, x86 and arm64; each builds, then signs and packages; x64 and x86 run the exe from their zip, x64 also runs `test-packaging-script.ps1`), `windows-arm64-run` (the arm64 zip's exe, on `windows-11-arm`), `macos`, `linux` (x86_64 on `ubuntu-24.04`, aarch64 on `ubuntu-24.04-arm`, both inside an `ubuntu:22.04` container pinned by the same digest as `packaging/linux/Dockerfile`, so the binaries need only glibc 2.35), `flatpak` (both architectures, on Ubuntu 24.04) and `draft` (checksums; on `release` the build provenance and the draft).
+  Every job has a time limit, and every checkout leaves no credentials behind (`persist-credentials: false`).
 
 The workflows are self-contained: they use no reusable workflow and nothing outside this repository.
 Every release job has a time limit (`timeout-minutes`; macOS 90 minutes, for two builds and two notarizations), and the draft is made only when every job succeeded.
@@ -228,11 +261,11 @@ Their actions are pinned to commit SHAs, with the release tag in a comment; to u
 
 The scripts keep to the interface of the Craft suite's reusable release workflow (`storytold/craft-common-actions`, `.github/workflows/release.yml`), so `release.yml` could later become a short caller of it without changing a script:
 - the caller passes `app-name: reasoncraft`, `app-title: ReasonCraft`, `craft-fonts-ref: ''`, and `has-web`, `has-riscv64`, `has-freebsd` and `has-arch` all `false`;
-- every script path, argument and artifact name above already matches;
+- every script path, argument and platform artifact name above already matches (`-BuildOnly` and `--build-only` are additions it does not call; the checksums artifact is ReasonCraft's own);
 - `cargo xtask version set` and `packaging/env.sh` serve its `version` job;
 - it sets no `REASONCRAFT_*` variable, which is not needed: the version comes from Cargo.toml after `version set`;
 - its `git-sources` gate passes: there are no git dependencies, and `.cargo/config.toml` holds only the `xtask` alias;
-- its Linux job installs no `libgtk-3-dev`, which ReasonCraft should not need (rfd 0.17 uses the XDG portal); confirm that by building in a container without it before switching;
+- its Linux job installs no `libgtk-3-dev`, which ReasonCraft does not need: ReasonCraft's own jobs install no `-dev` package either;
 - it always checks out craft-i18n, which is harmless (the scripts ignore `CRAFT_I18N_DIR`, as they do `CRAFT_FONTS_DIR`);
 - it **requires** the signing secrets on the `release` branch, where ours only warns;
 - the suite's CI uses its `gate.yml` with `cargo xtask ci`, which ReasonCraft would have to add to use it.
@@ -280,22 +313,27 @@ The packaging scripts build from the workspace, so the installers are unaffected
 
 1. The CI and packaging lint workflows are green on all platforms, `macos-latest` included, for the commit to be released; run CI once by hand too, for the timing tests (or run `cargo test --workspace --release -j 4 -- --ignored` locally).
 2. `THIRD-PARTY.md` and the crates' licence texts (`cargo xtask notices`, see [Licence notices](#licence-notices)) are current: running it leaves no change to commit.
-3. Merge into `release` and wait for the draft release; every job is green and the draft holds the files of the table at the top (three MSIs and zips, the DMG, two each of tar.gz, deb, rpm, AppImage, `.zsync` and Flatpak) and `SHA256SUMS.txt`, and `sha256sum -c SHA256SUMS.txt` passes on the downloads.
+3. `CHANGELOG.md` has the version's section with the release date in its heading (in place of "Unreleased"; the day you plan to publish) and the version's link at the bottom (`[X.Y.Z]: https://github.com/Extreme-Hunt/ReasonCraft/releases/tag/vX.Y.Z`).
+4. The GitHub settings are still as [First-time GitHub setup](#first-time-github-setup) left them: the `release` environment's deployment branches are only `release`, the signing secrets are in that environment and none at repository level (Settings → Secrets and variables → Actions lists no repository secret), and `main` and `release` are protected.
+5. Merge into `release` and wait for the draft release; every job is green (11 jobs) and the draft holds the files of the table at the top (three MSIs and zips, the DMG, two each of tar.gz, deb, rpm, AppImage, `.zsync` and Flatpak: 19) and `SHA256SUMS.txt`, and `sha256sum -c SHA256SUMS.txt` passes on the downloads.
    The run's summary says, per job, how the files were signed; it is what was intended (signed and notarized once the secrets exist, otherwise unsigned).
+   The build provenance holds: `gh attestation verify <file> --repo Extreme-Hunt/ReasonCraft` passes for a download of each platform (it works on a draft's files too, the attestation is made in the run).
    Once signing secrets exist, check the downloads themselves: on Windows `Get-AuthenticodeSignature reasoncraft-<v>-windows-x64.msi` (and the exe inside the zip) shows `Valid` with the expected signer and a timestamp; on a Mac `spctl --assess --type open --context context:primary-signature -vv reasoncraft-<v>-macos-universal.dmg` says `source=Notarized Developer ID`, and `xcrun stapler validate` passes on the DMG.
-4. Windows:
-   - check the x64 MSI in the test VM (see above): `0 failure(s)`, the VM left off without its checkpoint;
+6. Windows, with the draft's files:
+   - check the x64 MSI in the test VM (see above, the older MSI built from the downloaded zip's exe): `0 failure(s)`, the VM left off without its checkpoint;
    - check the x64 and x86 MSIs together in the VM (`verify-cross-arch-in-vm.ps1`, see above): `0 failure(s)`, the VM left off without its checkpoint;
    - run it once interactively there: the licence page shows both licences, "Only for me" installs without asking for an administrator, and the finish page starts ReasonCraft;
    - run it once more and choose "Everyone on this computer": it asks for an administrator and installs into Program Files (after uninstalling the per-user copy);
    - start the portable zip's exe on a machine without the Visual C++ redistributable;
-   - on Windows on Arm (a `windows-11-arm` runner or a device), install the arm64 MSI and start the app.
-5. macOS, on a real Mac (CI cannot show a window):
-   - open the DMG, drag the app to Applications, and start it (unsigned: right-click → Open the first time; signed and notarized: no warning);
+   - Windows on Arm: the `windows (arm64, run)` job ran the arm64 zip's exe; with a Windows on Arm device at hand, also install the arm64 MSI there and start the app.
+7. macOS, on a real Mac (CI cannot show a window):
+   - open the DMG, drag the app to Applications, and start it: signed and notarized, with no warning; unsigned, Gatekeeper blocks the first start, and the way README.md gives must open it (macOS 15 and later: System Settings → Privacy & Security → **Open Anyway**, then **Open**; macOS 11 to 14: right-click → **Open**);
    - make, save and reopen a map; export it as PNG and PDF; copy a map as an image and paste it into another app;
    - check that Quit with unsaved changes asks first;
    - check the known gap: double-clicking a `.rcraft` file starts the app without opening the file.
-6. Linux, on a desktop (X11 and Wayland if possible):
+
+   Without a Mac, the macOS job's own checks are all there is (`codesign --verify` of the app and the DMG, `verify.sh`, and `ReasonCraft --version` from the bundle): ask someone with a Mac to go through the steps above with the draft's DMG before publishing, or else say in the release notes that the macOS build has not been tried on a Mac yet.
+8. Linux, on a desktop (X11 and Wayland if possible):
    - install the `.deb` with `sudo apt install ./reasoncraft-<v>-linux-x86_64.deb` and start ReasonCraft from the app menu;
    - install the `.rpm` on Fedora (`sudo dnf install ./reasoncraft-<v>-linux-x86_64.rpm`) and on openSUSE (`sudo zypper install ./reasoncraft-<v>-linux-x86_64.rpm`), and start it;
    - install the Flatpak with `flatpak install --user reasoncraft-<v>-linux-x86_64.flatpak` and start it; open and save a map in Documents;
@@ -303,5 +341,5 @@ The packaging scripts build from the workspace, so the installers are unaffected
    - double-click a `.rcraft` file: it opens in ReasonCraft;
    - copy a map as an image and paste it into another app, and copy and paste text between ReasonCraft and another app (the real clipboard);
    - open and save through the file dialogs.
-7. At 200 % interface size (File > Settings), look over the ribbon tabs, the File pages, the side panels and a dialog in both languages: nothing is cut off or overlaps.
-8. Publish the draft.
+9. At 200 % interface size (File > Settings), look over the ribbon tabs, the File pages, the side panels and a dialog in both languages: nothing is cut off or overlaps.
+10. Publish the draft.
