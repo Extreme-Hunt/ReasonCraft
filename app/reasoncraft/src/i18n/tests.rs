@@ -25,6 +25,26 @@ fn counts_are_grouped_per_language() {
 }
 
 #[test]
+fn line_and_version_numbers_are_not_grouped() {
+    let mut args = FluentArgs::new();
+    args.set("line", 12345);
+    args.set("found", 12345);
+    args.set("supported", 23456);
+    for lang in ["en", "nl"] {
+        for key in ["argdown.error.too_deep", "error.open.newer_version"] {
+            let text = t_lang_args(lang, key, &args);
+            assert!(
+                !text.contains("12,345") && !text.contains("12.345"),
+                "{text}"
+            );
+            assert!(text.contains("12345"), "{text}");
+        }
+        let text = t_lang_args(lang, "error.open.newer_version", &args);
+        assert!(text.contains("23456"), "{text}");
+    }
+}
+
+#[test]
 fn os_language_maps_dutch_variants() {
     for locale in ["nl", "nl-NL", "nl_BE.UTF-8", "NL-nl"] {
         assert_eq!(os_ui_language(Some(locale)), "nl", "{locale}");

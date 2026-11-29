@@ -37,13 +37,16 @@ fn bundle(lang: &str) -> &'static Bundle {
             .unwrap_or_else(|(_, errors)| panic!("{lang}.ftl does not parse: {errors:?}"));
         let locale: LanguageIdentifier = locale.parse().expect("valid language id");
         let mut bundle = FluentBundle::new_concurrent(vec![locale]);
+        // The concurrent bundle has no built-in functions: NUMBER lets a
+        // message opt out of grouping (`useGrouping: "false"`).
+        bundle.add_builtins().expect("built-in functions");
         // No Unicode isolation marks around arguments: they show as boxes in egui.
         bundle.set_use_isolating(false);
-        // Digit grouping of the language, in [`UI_LANGUAGES`] order.
-        bundle.set_formatter(Some(if i == 0 {
-            numbers::grouped_en
-        } else {
-            numbers::grouped_nl
+        // Digit grouping of the language.
+        bundle.set_formatter(Some(match lang {
+            "en" => numbers::grouped_en,
+            "nl" => numbers::grouped_nl,
+            other => panic!("no number formatter for UI language `{other}`"),
         }));
         bundle
             .add_resource(resource)
