@@ -144,8 +144,8 @@ pub trait ClipboardSink {
 /// The system clipboard. Only the running app uses this; tests use a fake.
 ///
 /// It keeps one `arboard::Clipboard` for as long as it lives (the app
-/// keeps it for its whole run). On Linux (X11, and Wayland through its
-/// data-control protocol) the copied image is served by that object and
+/// keeps it for its whole run). On Linux (X11, and Wayland through
+/// XWayland, ruling OI-7) the copied image is served by that object and
 /// is gone as soon as it is dropped, unless a clipboard manager took a
 /// copy; a clipboard made and dropped per copy would report success while
 /// pasting gives nothing. `SetExtLinux::wait` is not used: it blocks until
