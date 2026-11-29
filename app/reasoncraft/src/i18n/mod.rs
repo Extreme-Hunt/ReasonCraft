@@ -18,6 +18,9 @@ pub use fluent_bundle::FluentArgs;
 
 mod bundles;
 mod keys;
+mod numbers;
+
+pub use numbers::{format_count, group_digits};
 
 /// The languages the interface can be shown in; the first is the default
 /// and the fallback for messages another language lacks.

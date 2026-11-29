@@ -7,7 +7,7 @@ use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentResource};
 use unic_langid::LanguageIdentifier;
 
-use super::UI_LANGUAGES;
+use super::{UI_LANGUAGES, numbers};
 
 pub(super) const EN: &str = include_str!("../../i18n/en.ftl");
 pub(super) const NL: &str = include_str!("../../i18n/nl.ftl");
@@ -39,6 +39,12 @@ fn bundle(lang: &str) -> &'static Bundle {
         let mut bundle = FluentBundle::new_concurrent(vec![locale]);
         // No Unicode isolation marks around arguments: they show as boxes in egui.
         bundle.set_use_isolating(false);
+        // Digit grouping of the language, in [`UI_LANGUAGES`] order.
+        bundle.set_formatter(Some(if i == 0 {
+            numbers::grouped_en
+        } else {
+            numbers::grouped_nl
+        }));
         bundle
             .add_resource(resource)
             .unwrap_or_else(|errors| panic!("{lang}.ftl has duplicate keys: {errors:?}"));

@@ -14,6 +14,17 @@ fn args_are_substituted_without_isolation_marks() {
 }
 
 #[test]
+fn counts_are_grouped_per_language() {
+    let mut args = FluentArgs::new();
+    args.set("count", 1234);
+    assert_eq!(t_lang_args("en", "status.boxes", &args), "1,234 boxes");
+    assert_eq!(t_lang_args("nl", "status.boxes", &args), "1.234 vakken");
+    args.set("count", 999);
+    assert_eq!(t_lang_args("en", "status.boxes", &args), "999 boxes");
+    assert_eq!(t_lang_args("nl", "status.boxes", &args), "999 vakken");
+}
+
+#[test]
 fn os_language_maps_dutch_variants() {
     for locale in ["nl", "nl-NL", "nl_BE.UTF-8", "NL-nl"] {
         assert_eq!(os_ui_language(Some(locale)), "nl", "{locale}");

@@ -611,7 +611,7 @@ link-unsafe_label = Link die niet kan worden geopend: { $url }
 ## Images in boxes
 image-missing = Afbeelding ontbreekt
 image-error-title = { $file } kan niet worden gebruikt
-image-error-too_large = De afbeelding is te groot. Gebruik een afbeelding kleiner dan 40 MB en hooguit 12000 × 12000 pixels.
+image-error-too_large = De afbeelding is te groot. Gebruik een afbeelding kleiner dan 40 MB en hooguit 12.000 × 12.000 pixels.
 image-error-unsupported = Dit bestand is geen PNG-, JPEG- of WebP-afbeelding.
 image-error-corrupt = De afbeelding is beschadigd en kan niet worden gelezen.
 image-error-read = Het bestand kon niet worden gelezen: { $detail }

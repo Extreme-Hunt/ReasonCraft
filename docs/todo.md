@@ -18,5 +18,5 @@
 - [x] Replace `chrono`, now unmaintained (RUSTSEC-2026-0543), with `jiff` (done 2026-11-29, ruling OI-1)
 - [x] Deleting a very large branch is quadratic (edit/move_remove.rs `shift_remove`), a one-off cost (done 2026-11-29: one `retain` pass per map)
 - [ ] Layout reruns every frame (linear in map size); caching per revision would cut idle-redraw cost on huge maps
-- [ ] Smaller: ~~Recent shows `\?\UNC` paths for network shares~~ (done 2026-11-29); ~~profile warning invisible in GUI builds~~ (done 2026-11-29); per-frame Fluent lookups in the scene; thousands separators
+- [ ] Smaller: ~~Recent shows `\?\UNC` paths for network shares~~ (done 2026-11-29); ~~profile warning invisible in GUI builds~~ (done 2026-11-29); per-frame Fluent lookups in the scene; ~~thousands separators~~ (done 2026-11-29)
 - [ ] If a test-run abort ever appears on CI hardware, ruling R2-6 no longer holds

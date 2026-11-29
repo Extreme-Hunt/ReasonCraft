@@ -97,7 +97,7 @@ fn clipboard_copy_is_capped_lower_than_files() {
     )
     .unwrap_err();
     assert_eq!(err.key(), "export-error-clipboard_too_large");
-    assert_eq!(err.detail(), "9000 × 9000");
+    assert_eq!(err.detail(), "9,000 × 9,000");
     assert!(sink.0.is_none(), "nothing reached the clipboard");
 }
 

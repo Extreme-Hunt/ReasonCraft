@@ -42,7 +42,7 @@ fn error_keys_per_variant() {
     assert_eq!(error_key(Save, &too_long()), "error.save.too_much_text");
     let text = error_text(Save, &too_long());
     assert!(
-        text.contains("8000001") && text.contains("8000000"),
+        text.contains("8,000,001") && text.contains("8,000,000"),
         "{text}"
     );
 

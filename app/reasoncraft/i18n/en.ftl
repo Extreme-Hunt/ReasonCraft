@@ -610,7 +610,7 @@ link-unsafe_label = Link that cannot be opened: { $url }
 ## Images in boxes
 image-missing = Image missing
 image-error-title = Could not use { $file }
-image-error-too_large = The image is too large. Use an image under 40 MB and at most 12000 × 12000 pixels.
+image-error-too_large = The image is too large. Use an image under 40 MB and at most 12,000 × 12,000 pixels.
 image-error-unsupported = This file is not a PNG, JPEG or WebP image.
 image-error-corrupt = The image is damaged and cannot be read.
 image-error-read = The file could not be read: { $detail }

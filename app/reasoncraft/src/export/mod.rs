@@ -80,7 +80,11 @@ impl ExportError {
     /// The part of the error to show next to the message (`{ $detail }`).
     pub fn detail(&self) -> String {
         match self {
-            Self::TooLarge { w, h } | Self::ClipboardTooLarge { w, h } => format!("{w} × {h}"),
+            Self::TooLarge { w, h } | Self::ClipboardTooLarge { w, h } => {
+                let lang = crate::i18n::ui_language();
+                let size = |n: &u32| crate::i18n::format_count(u64::from(*n), lang);
+                format!("{} × {}", size(w), size(h))
+            }
             Self::Io(e) => crate::file_ops::io_detail(e),
             Self::Render(s) | Self::Clipboard(s) | Self::Pdf(s) | Self::Open(s) => s.clone(),
             Self::Stopped => String::new(),
