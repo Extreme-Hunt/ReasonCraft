@@ -288,6 +288,89 @@ fn descendants_is_iterative_and_complete() {
     assert_eq!(d.boxes.len(), 1);
 }
 
+#[test]
+fn remove_branch_keeps_survivor_order() {
+    use crate::essay::{EssaySlot, UnplacedNote};
+    use crate::fixtures::sample_iot_like;
+    use crate::model::IgnoredHint;
+    use serde_json::Map;
+
+    let mut d = sample_iot_like(300);
+    let first = d.boxes[&d.root].children[0];
+    let doomed: Vec<Item> = std::iter::once(first).chain(d.descendants(first)).collect();
+    assert!(doomed.len() > 3, "the branch is worth checking");
+
+    // Text on every second doomed item and every tenth survivor, and a hint
+    // on each doomed item and on some survivors.
+    let survivors: Vec<Item> = d
+        .boxes
+        .keys()
+        .map(|b| Item::Box(*b))
+        .chain(d.cards.keys().map(|c| Item::Card(*c)))
+        .filter(|i| !doomed.contains(i))
+        .collect();
+    let written = doomed
+        .iter()
+        .step_by(2)
+        .chain(survivors.iter().step_by(10))
+        .copied();
+    for item in written {
+        d.essay
+            .paragraphs
+            .insert(EssaySlot::Item(item).key(), format!("text {item:?}"));
+    }
+    let hint = |item| IgnoredHint {
+        kind: "k".to_owned(),
+        item,
+        terms: Vec::new(),
+        extra: Map::new(),
+    };
+    for item in doomed.iter().chain(survivors.iter().step_by(7)) {
+        d.ignored_hints.push(hint(*item));
+    }
+    d.essay
+        .unplaced
+        .push(UnplacedNote::new("old".into(), "kept".into()));
+
+    // The reference removes one item at a time.
+    let mut reference = d.clone();
+    for &gone in &doomed {
+        reference.salvage_essay_text(&[gone]);
+        reference.ignored_hints.retain(|h| h.item != gone);
+        match gone {
+            Item::Box(b) => {
+                reference.boxes.shift_remove(&b);
+            }
+            Item::Card(c) => {
+                reference.cards.shift_remove(&c);
+            }
+        }
+    }
+    // The survivors are the originals minus the branch, in original order.
+    let expect_boxes: Vec<_> = d
+        .boxes
+        .keys()
+        .copied()
+        .filter(|b| !doomed.contains(&Item::Box(*b)))
+        .collect();
+    let expect_cards: Vec<_> = d
+        .cards
+        .keys()
+        .copied()
+        .filter(|c| !doomed.contains(&Item::Card(*c)))
+        .collect();
+
+    d.remove_item(first, RemoveMode::Branch).unwrap();
+
+    assert_eq!(d.boxes.keys().copied().collect::<Vec<_>>(), expect_boxes);
+    assert_eq!(d.cards.keys().copied().collect::<Vec<_>>(), expect_cards);
+    assert_eq!(d.ignored_hints, reference.ignored_hints);
+    assert_eq!(d.ignored_hints.len(), survivors.iter().step_by(7).count());
+    assert_eq!(d.essay.unplaced, reference.essay.unplaced);
+    assert!(d.essay.unplaced.len() > 1);
+    assert_eq!(d.essay.paragraphs, reference.essay.paragraphs);
+}
+
 // `check_invariants` exists in debug builds only.
 #[cfg(debug_assertions)]
 #[test]

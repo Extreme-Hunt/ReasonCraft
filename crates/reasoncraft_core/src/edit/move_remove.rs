@@ -1,5 +1,7 @@
 //! Moving and removing items.
 
+use std::collections::HashSet;
+
 use crate::ids::{Item, Parent};
 use crate::model::{BoxKind, Document};
 use crate::rules::{NewItem, can_attach};
@@ -152,17 +154,13 @@ impl Document {
             }
         }
         self.salvage_essay_text(&doomed);
+        // One pass over each map: `shift_remove` per item moves every later
+        // entry, which is quadratic for a big branch. `retain` keeps the
+        // survivors in their order.
+        let doomed: HashSet<Item> = doomed.into_iter().collect();
         self.ignored_hints.retain(|h| !doomed.contains(&h.item));
-        for gone in doomed {
-            match gone {
-                Item::Box(b) => {
-                    self.boxes.shift_remove(&b);
-                }
-                Item::Card(c) => {
-                    self.cards.shift_remove(&c);
-                }
-            }
-        }
+        self.boxes.retain(|b, _| !doomed.contains(&Item::Box(*b)));
+        self.cards.retain(|c, _| !doomed.contains(&Item::Card(*c)));
         Ok(())
     }
 }

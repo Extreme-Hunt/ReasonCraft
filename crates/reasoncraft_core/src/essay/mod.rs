@@ -236,11 +236,18 @@ impl Document {
         if self.essay.paragraphs.is_empty() {
             return;
         }
+        // Read the texts first and drop them in one pass: `shift_remove` per
+        // item is quadratic for a big branch.
+        let keys: std::collections::HashSet<String> = removed
+            .iter()
+            .map(|&item| EssaySlot::Item(item).key())
+            .collect();
         for &item in removed {
             let Some(text) = self
                 .essay
                 .paragraphs
-                .shift_remove(&EssaySlot::Item(item).key())
+                .get(&EssaySlot::Item(item).key())
+                .cloned()
             else {
                 continue;
             };
@@ -252,6 +259,7 @@ impl Document {
             let label = label_of(node.map_or("", |n| n.text.as_str()));
             self.essay.unplaced.push(UnplacedNote::new(label, text));
         }
+        self.essay.paragraphs.retain(|k, _| !keys.contains(k));
     }
 
     /// Cut every paragraph and unplaced note to [`MAX_ESSAY_CHARS`] and
