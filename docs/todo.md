@@ -1,6 +1,6 @@
 # ReasonCraft — Status
 
-**Active:** releasing v0.2.0 (2026-11-29): version set, CHANGELOG dated; next the `release` branch, the draft and publishing. The [open items pass](dev/plans/2026-11-29-open-items.md) (2026-11-29) closed every item below except signing, macOS, the glossary review and the human release checks; its decisions are in [rulings.md](rulings.md) ("Made in the open-items pass"). The pre-release review (2026-11, seven seats, all approved) is merged; its decisions are in [rulings.md](rulings.md) ("Made in the pre-release review").
+**Active:** none. v0.2.0 is published (2026-11-29). The [open items pass](dev/plans/2026-11-29-open-items.md) (2026-11-29) closed every item below except signing, macOS, the glossary review and the human release checks; its decisions are in [rulings.md](rulings.md) ("Made in the open-items pass"). The pre-release review (2026-11, seven seats, all approved) is merged; its decisions are in [rulings.md](rulings.md) ("Made in the pre-release review").
 **Done:** steps 1–6, packaging and the full code review are merged into `main`. Their plans, the long status log and the lessons are in [docs/dev/](dev/README.md): [todo-history.md](dev/todo-history.md), [lessons.md](dev/lessons.md) (review it at session start).
 
 ## Open
@@ -10,7 +10,7 @@
 - [ ] Signing and notarization once the secrets exist (the dry run and CI on all three platforms are green: the macOS code compiles and its tests pass, the DMG's app starts with `--version` on CI)
 - [ ] Release checklist in [release.md](release.md): ~~licence and finish page of the MSI~~ (`check-licence-page.ps1` in `package.ps1`), ~~an install smoke test of each MSI, arm64 on `windows-11-arm`~~ (`install-msi-smoke.ps1` in `windows-run`), ~~200 % UI-scale check~~ (test `scale_200`), ~~LibreOffice open check~~ (CI, Linux), ~~starting on Wayland~~ (release job `wayland`) (done 2026-11-29); still by hand: the installer's scope clicks in the VM (no admin prompt for "Only for me"), opening the Word exports in Word, text copy/paste with another app on a Wayland desktop (image copy there needs XWayland, ruling OI-7), and a real Mac check of the DMG
 - [ ] macOS: open a double-clicked `.rcraft` (Apple Event, ruling S6-T11-2), custom app menu (Hide/Quit through the unsaved prompt), Dock-quit prompt; a DMG background (needs a design)
-- [ ] Release v0.2.0: version 0.2.0 and CHANGELOG dated 2026-11-29 on `main`; merge into `release`, check the draft (19 jobs, 19 files + `SHA256SUMS.txt`), publish. Unsigned like v0.1.0; the hands-on checks still by hand (see the release checklist item above)
+- [x] Published v0.2.0 on 2026-11-29 (built from `f7b18ee` on `release`, run 46302299994: 19 jobs green, 19 files whose checksums match, provenance verified, unsigned); the hands-on checks (Word, installer scope clicks, Wayland copy/paste, a Mac) were not done before it, see the release checklist item above
 - [x] Consider collecting Apache NOTICE files (ruling PK-1; done, ruling OI-6); drop the Noto Emoji OFL entry if the font isn't compiled in (done: it isn't, so the OFL text is gone, OI-6)
 - [ ] Owner review of the Dutch glossary ([glossary-nl.md](glossary-nl.md))
 - [x] Split files at ~400 lines before the next feature (canvas/input.rs, shell/icons/mod.rs) (done 2026-11-29)
