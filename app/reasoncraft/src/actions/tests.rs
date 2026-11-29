@@ -11,6 +11,9 @@ fn tab(app: &ReasonCraftApp) -> &DocTab {
     &app.tabs[app.active]
 }
 
+#[path = "delete_tests.rs"]
+mod delete_tests;
+
 #[test]
 fn add_reason_to_root_selects_new_premise() {
     let mut a = app();
@@ -78,33 +81,6 @@ fn undo_restores_and_fixes_selection() {
     assert_eq!(t.selection, Some(Item::Box(t.doc.root)));
     apply(&mut a, Action::Redo);
     assert_eq!(tab(&a).doc.cards.len(), 1);
-}
-
-#[test]
-fn undo_restores_deleted_branch() {
-    let mut a = app();
-    apply(&mut a, Action::AddReason);
-    for _ in 0..30 {
-        apply(&mut a, Action::AddReason);
-        apply(&mut a, Action::AddObjection);
-    }
-    let card = *tab(&a).doc.cards.keys().next().unwrap();
-    apply(&mut a, Action::Select(Some(Item::Card(card))));
-    let before = tab(&a).doc.clone();
-    apply(&mut a, Action::DeleteBranch);
-    assert!(tab(&a).doc.cards.len() < before.cards.len());
-    apply(&mut a, Action::Undo);
-    assert!(tab(&a).doc == before);
-}
-
-#[test]
-fn delete_selects_owner() {
-    let mut a = app();
-    apply(&mut a, Action::AddReason);
-    apply(&mut a, Action::Delete);
-    let t = tab(&a);
-    assert!(t.doc.cards.is_empty());
-    assert_eq!(t.selection, Some(Item::Box(t.doc.root)));
 }
 
 #[test]
