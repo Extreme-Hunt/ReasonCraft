@@ -348,5 +348,5 @@ The packaging scripts build from the workspace, so the installers are unaffected
    - double-click a `.rcraft` file: it opens in ReasonCraft;
    - copy and paste text between ReasonCraft and another app (the real clipboard), on X11 and on Wayland; copy a map as an image and paste it into another app (on Wayland this needs XWayland, ruling OI-7);
    - open and save through the file dialogs.
-9. The 200 % interface size needs no look by hand any more: the `scale_200` test in CI covers the ribbon tabs, the Text panel's tabs, the export dialog and the File pages, Settings among them, in both languages.
+9. The 200 % interface size is mostly covered by the `scale_200` test in CI: the ribbon tabs, the File pages (Settings among them), the side panels, the Text panel's tabs and the PNG export dialog, in English and Dutch. Still take a short look by hand at the rest (message dialogs, the spelling panel, comments, the find bar) and at text hidden entirely past an edge that does not scroll, which the test cannot see.
 10. Publish the draft.

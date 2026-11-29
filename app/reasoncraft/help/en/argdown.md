@@ -20,7 +20,7 @@ File > **Import Argdown…** reads an Argdown file into a new tab and lays it ou
 A file ReasonCraft wrote reads back as the same map. Files from elsewhere may use parts of Argdown that a map cannot hold, such as contradictions, tags, inference rules or one statement used in several places. ReasonCraft changes or leaves out those parts and shows a report that lists each case with its line number.
 
 - The statement most others point at becomes the claim; other separate trees go to Not connected.
-- Files can be up to 2 MB, with up to 5000 statements.
+- Files can be up to 2 MB, with up to 5,000 statements.
 
 ## Read on
 

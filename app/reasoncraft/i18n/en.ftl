@@ -215,7 +215,7 @@ error-save-other = The map could not be saved: { $detail }. Your changes are sti
 error-import-title = Could not import { $file }
 argdown-error-io = The file could not be read: { $detail }
 argdown-error-too_large = The file is too large to import (over 2 MB).
-argdown-error-too_many_boxes = The file holds more than 5000 statements: too many for one map.
+argdown-error-too_many_boxes = The file holds more than 5,000 statements: too many for one map.
 argdown-error-too_deep = Relations are nested too deeply (line { NUMBER($line, useGrouping: "false") }).
 argdown-error-empty = The file holds no statements or arguments.
 argdown-report-title = Imported with changes
@@ -684,7 +684,7 @@ status-opening = Opening…
 # Put on the system clipboard by Copy for an item without text (other
 # programs get it; Paste with it brings the item back).
 clipboard-empty_item = (empty)
-status-text_cut = Text was cut to 50 000 characters.
+status-text_cut = Text was cut to 50,000 characters.
 status-open_cut = Some of this file was too large, damaged or unsafe: long texts were shortened and the rest left out. It is open as an unsaved copy, so the file itself stays as it was.
 status-open_too_deep = Parts of this map were nested more than { $max } levels deep; they are in the parking area.
 status-too_deep = That would nest the map more than { $max } levels deep.

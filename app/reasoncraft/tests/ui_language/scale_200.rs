@@ -3,6 +3,10 @@
 //! another text: on every ribbon tab, the Text panel's tabs beside the
 //! Building panel, in the export dialog and on the File pages, Settings
 //! among them.
+//!
+//! Text hidden entirely past a non-scrolling edge is never painted, so this
+//! test cannot see it; message dialogs, the spelling panel, comments and the
+//! find bar are not covered either.
 
 use std::sync::{Arc, Mutex};
 
@@ -142,7 +146,8 @@ fn texts(h: &H, frame: &Frame) -> Vec<Painted> {
 
 /// Scrolls the area under `p` towards each side where it is cut, and says
 /// whether those edges of it then come into view: scrolled content is not
-/// cut off (a text taller than its area shows bit by bit).
+/// cut off. A text cut at both edges at once fails the check: scrolling
+/// can only bring one of them into view.
 fn scrolls_into_view(h: &mut H, frame: &Frame, p: &Painted) -> bool {
     let step = 40.0;
     let (below, above) = (

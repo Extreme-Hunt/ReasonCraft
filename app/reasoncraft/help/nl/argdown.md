@@ -20,7 +20,7 @@ Bestand > **Argdown importeren…** leest een Argdown-bestand in een nieuw tabbl
 Een bestand dat ReasonCraft schreef, levert bij het lezen dezelfde kaart op. Bestanden van elders kunnen delen van Argdown gebruiken die een kaart niet kent, zoals tegenspraak, tags, afleidingsregels of één uitspraak op meerdere plaatsen. ReasonCraft past die delen aan of laat ze weg, en toont een overzicht met elk geval en het regelnummer.
 
 - De uitspraak waar de meeste andere naar verwijzen, wordt de bewering; andere losse bomen gaan naar Niet verbonden.
-- Bestanden mogen tot 2 MB groot zijn, met tot 5000 uitspraken.
+- Bestanden mogen tot 2 MB groot zijn, met tot 5.000 uitspraken.
 
 ## Lees verder
 

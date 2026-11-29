@@ -18,5 +18,10 @@
 - [x] Replace `chrono`, now unmaintained (RUSTSEC-2026-0543), with `jiff` (done 2026-11-29, ruling OI-1)
 - [x] Deleting a very large branch is quadratic (edit/move_remove.rs `shift_remove`), a one-off cost (done 2026-11-29: one `retain` pass per map)
 - [x] Layout reruns every frame (linear in map size); caching per revision would cut idle-redraw cost on huge maps (done 2026-11-29, ruling OI-3)
-- [ ] Smaller: ~~Recent shows `\?\UNC` paths for network shares~~ (done 2026-11-29); ~~profile warning invisible in GUI builds~~ (done 2026-11-29); ~~per-frame Fluent lookups in the scene~~ (done 2026-11-29); ~~thousands separators~~ (done 2026-11-29)
+- [x] Smaller: ~~Recent shows `\?\UNC` paths for network shares~~ (done 2026-11-29); ~~profile warning invisible in GUI builds~~ (done 2026-11-29); ~~per-frame Fluent lookups in the scene~~ (done 2026-11-29); ~~thousands separators~~ (done 2026-11-29)
 - [ ] If a test-run abort ever appears on CI hardware, ruling R2-6 no longer holds
+
+## Review — open-items pass (2026-11-29)
+- **Closed:** the Smaller items (UNC paths in Recent, visible profile warning, Fluent lookups, thousands separators), Open and screen-reader tree (OI-4, B7-8), `chrono` to `jiff` (OI-1), branch delete, layout caching (OI-3), NOTICE files (OI-6), file splits, the handover queue (OI-5), the release checks for the MSI, 200 % scale, LibreOffice and Wayland start.
+- **Stays open:** signing and notarization, macOS items, the Dutch glossary review, the human release checks (opening the Word exports in Word, the installer's scope clicks, text copy/paste on a Wayland desktop, the Mac check of the DMG), and the R2-6 tripwire.
+- **Ran:** the whole-workspace gate including the release-mode ignored tests; actionlint; local Docker runs of the LibreOffice and Wayland scripts. The release-workflow checks are pending their first run in a Release dry run.
