@@ -1,6 +1,6 @@
 # ReasonCraft — Status
 
-**Active:** [open items pass](dev/plans/2026-11-29-open-items.md) (branch `fix/open-items`): every open item below except signing, macOS and the glossary review. The pre-release review (2026-11, seven seats, all approved) is merged; its decisions are in [rulings.md](rulings.md) ("Made in the pre-release review").
+**Active:** none. The [open items pass](dev/plans/2026-11-29-open-items.md) (2026-11-29) closed every item below except signing, macOS, the glossary review and the human release checks; its decisions are in [rulings.md](rulings.md) ("Made in the open-items pass"). The pre-release review (2026-11, seven seats, all approved) is merged; its decisions are in [rulings.md](rulings.md) ("Made in the pre-release review").
 **Done:** steps 1–6, packaging and the full code review are merged into `main`. Their plans, the long status log and the lessons are in [docs/dev/](dev/README.md): [todo-history.md](dev/todo-history.md), [lessons.md](dev/lessons.md) (review it at session start).
 
 ## Open
