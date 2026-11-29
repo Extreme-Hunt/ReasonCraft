@@ -141,6 +141,12 @@ impl<'a> EguiMeasure<'a> {
             cache: RefCell::new(cache),
         }
     }
+
+    /// The fingerprint of the fonts and display scale this measure was
+    /// synced to: it differs whenever heights measured earlier may not hold.
+    pub fn fonts_stamp(&self) -> u64 {
+        self.cache.borrow().fonts_stamp.unwrap_or_default()
+    }
 }
 
 impl Measure for EguiMeasure<'_> {

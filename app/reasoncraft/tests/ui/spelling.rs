@@ -284,6 +284,7 @@ fn pass_looks_again_after_the_document_changes() {
     assert_eq!(current_word(&h).as_deref(), Some("recieve"));
     let tab = &mut h.state_mut().tabs[0];
     tab.doc.set_text(ids[1], "Now recieve").unwrap();
+    tab.bump_revision();
     apply(h.state_mut(), Action::SpellAddWord("recieve".into()));
     assert_eq!(h.state().settings.spell_words, ["teh"], "nothing added");
     let pass = h.state().tabs[0].spelling.clone().unwrap();

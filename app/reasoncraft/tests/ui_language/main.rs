@@ -320,6 +320,7 @@ fn choosing_the_shown_language_again_changes_nothing() {
         app.settings.ui_language = Some(stored.to_owned());
         // Dutch documents: their language pickers do not select "English".
         app.tabs[0].doc.meta.language = "nl".to_owned();
+        app.tabs[0].bump_revision();
         app.settings.default_doc_language = Some("nl".to_owned());
         let mut h = build(app);
         h.run();

@@ -15,6 +15,7 @@ fn outline_markdown_export_uses_doc_language() {
     let dir = tempfile::tempdir().unwrap();
     let (mut h, fakes, _) = harness(dir.path());
     h.state_mut().tabs[0].doc.meta.language = "nl".into();
+    h.state_mut().tabs[0].bump_revision();
     let file = dir.path().join("outline.md");
     fakes.dialogs.set_export(file.clone());
     open_export_tab(&mut h);
@@ -43,6 +44,7 @@ fn export_worker_uses_document_language() {
         .unwrap();
     // An image whose asset is gone: the worker draws its placeholder.
     doc.boxes.get_mut(&alpha).unwrap().image = Some(ImageRef::new("gone".into(), 2.0));
+    h.state_mut().tabs[0].bump_revision();
     let file = dir.path().join("map.svg");
     fakes.dialogs.set_export(file.clone());
     let options = ExportOptions {

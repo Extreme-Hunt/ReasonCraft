@@ -89,6 +89,7 @@ fn arrow_keys_follow_direction() {
     assert_eq!(selection(&h), Some(Item::Card(card)));
 
     h.state_mut().tabs[0].doc.layout_direction = LayoutDirection::BottomUp;
+    h.state_mut().tabs[0].bump_revision();
     h.key_press(Key::ArrowDown);
     h.run();
     assert_eq!(

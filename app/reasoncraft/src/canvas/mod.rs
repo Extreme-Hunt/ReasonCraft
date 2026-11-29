@@ -12,6 +12,7 @@ pub mod editor;
 pub mod hit;
 pub mod images;
 pub mod input;
+pub mod layout_cache;
 pub mod links;
 pub mod measure;
 pub mod minimap;
@@ -20,7 +21,7 @@ pub mod plus_menu;
 pub mod scene_paint;
 
 use eframe::egui::{self, Key, PointerButton, Rect, Response, Role, Sense, WidgetInfo};
-use reasoncraft_core::{Document, Item, Layout, layout};
+use reasoncraft_core::{Document, Item, Layout};
 
 pub use camera::Camera;
 use hit::{Hit, hit_test};
@@ -70,10 +71,14 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     } = app;
     images.evict_unused(tabs);
     let tab = &mut tabs[*active];
-    // Recomputed every frame: about 0.3 ms for 500 boxes, and never stale.
+    // Laid out again only when the document's revision, the layout
+    // settings or the fonts change (see `LayoutCache`).
     let measure = EguiMeasure::new(&ctx, measure_cache);
     let params = settings.layout_params();
-    let layout = layout(&tab.doc, &measure, &params);
+    let kept = tab
+        .layout_cache
+        .get(&tab.doc, tab.revision(), &measure, &params);
+    let layout = &*kept;
 
     if let Some(old) = tab.viewport
         && old != rect
@@ -88,7 +93,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     }
     tab.viewport = Some(rect);
     if tab.fit_pending {
-        tab.camera.fit(paint::content_bounds(&layout), rect);
+        tab.camera.fit(paint::content_bounds(layout), rect);
         tab.fit_pending = false;
     }
     if std::mem::take(&mut tab.reveal_pending)
@@ -100,9 +105,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         tab.camera.reveal(*target, rect, camera::REVEAL_MARGIN);
     }
     if std::mem::take(&mut tab.fit_selection_pending)
-        && let Some(target) = tab
-            .selection
-            .and_then(|i| item_bounds(&tab.doc, &layout, i))
+        && let Some(target) = tab.selection.and_then(|i| item_bounds(&tab.doc, layout, i))
     {
         tab.camera.fit_selection(target, rect);
     }
@@ -118,7 +121,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     let panning = navigate(ui, &response, &mut tab.camera, rect);
     drag::autoscroll(ui, &response, &mut tab.camera);
     let ppp = ctx.pixels_per_point();
-    let wanted = images::wanted(&tab.doc, &layout, &tab.camera, rect, ppp);
+    let wanted = images::wanted(&tab.doc, layout, &tab.camera, rect, ppp);
     if images.load(&ctx, &wanted, &tab.assets) {
         ctx.request_repaint();
     }
@@ -128,11 +131,11 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         && !panning
         && let Some(pos) = response.interact_pointer_pos()
     {
-        let hit = hit_test(&layout, tab.camera.screen_to_world(pos), tab.camera.zoom);
+        let hit = hit_test(layout, tab.camera.screen_to_world(pos), tab.camera.zoom);
         pending.push(Action::Select(hit.map(Item::from)));
     }
 
-    let leads = marks_leads(&layout, &measure, tab.camera.zoom);
+    let leads = marks_leads(layout, &measure, tab.camera.zoom);
     let find_hits = if tab.find.open {
         tab.find_hits().iter().map(|h| h.node).collect()
     } else {
@@ -141,7 +144,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     let painter = ui.painter_at(rect);
     paint::paint(
         &painter,
-        &layout,
+        layout,
         &tab.doc,
         &tab.camera,
         &tokens,
@@ -158,28 +161,28 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         &leads,
         &find_hits,
     );
-    comments::badges(ui, tab, &layout, &leads, pending);
-    links::glyphs(ui, tab, &layout, &leads, pending);
-    images::preparing(ui, tab, &layout, &tokens);
-    connect::update(ui, &response, &layout, tab, &tokens, pending, panning);
-    drag::update(ui, &response, &layout, tab, &tokens, pending, panning);
-    drag::panel_drop(ui, &response, &layout, tab, &tokens, pending);
+    comments::badges(ui, tab, layout, &leads, pending);
+    links::glyphs(ui, tab, layout, &leads, pending);
+    images::preparing(ui, tab, layout, &tokens);
+    connect::update(ui, &response, layout, tab, &tokens, pending, panning);
+    drag::update(ui, &response, layout, tab, &tokens, pending, panning);
+    drag::panel_drop(ui, &response, layout, tab, &tokens, pending);
     // Under the inline editor and the "+" button, which take its clicks.
     minimap::show(
         ui,
         tab,
-        &layout,
+        layout,
         &tokens,
         settings.minimap,
         params.indicators,
     );
-    access::expose(ui, tab, &layout, rect);
+    access::expose(ui, tab, layout, rect);
     let mut fields = SpellFields::new(spell, settings, &tab.doc.meta.language, &tokens);
-    editor::show(ui, tab, &layout, &tokens, &mut fields, pending);
+    editor::show(ui, tab, layout, &tokens, &mut fields, pending);
     if !response.dragged() {
-        plus_menu::show(ui, tab, &layout, &tokens, pending);
+        plus_menu::show(ui, tab, layout, &tokens, pending);
     }
-    comments::show(ui, tab, &layout, &tokens, &mut fields, pending);
+    comments::show(ui, tab, layout, &tokens, &mut fields, pending);
 }
 
 /// The smallest on-screen text size (points) an edit starts at: below

@@ -75,6 +75,9 @@ pub struct DocTab {
     /// The overview minimap's shapes, kept until the document, theme or
     /// layout settings change.
     pub minimap: crate::canvas::minimap::Cache,
+    /// The canvas's layout of [`Self::doc`], kept until the revision, the
+    /// layout settings or the fonts change.
+    pub layout_cache: crate::canvas::layout_cache::LayoutCache,
     /// Pan the selection into view on the next canvas frame (set by
     /// keyboard navigation and adds, so it uses the fresh layout).
     pub reveal_pending: bool,
@@ -92,7 +95,8 @@ pub struct DocTab {
     /// shows under it).
     pub snippet_capped: Option<Uuid>,
     /// Counts changes to [`Self::doc`], so text derived from it (outline,
-    /// checks) can be cached until the next change. Starts at 0.
+    /// checks) and the canvas's layout can be cached until the next
+    /// change: anything that changes the document must bump it. Starts at 0.
     revision: u64,
     /// The outline last built, with the revision and options it was built
     /// for (see [`Self::outline`]).
@@ -198,6 +202,7 @@ impl DocTab {
             fit_pending: true,
             fit_selection_pending: false,
             minimap: Default::default(),
+            layout_cache: Default::default(),
             reveal_pending: false,
             refused_too_deep: false,
             comments_open: None,

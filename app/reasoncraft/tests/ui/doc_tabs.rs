@@ -20,6 +20,7 @@ fn tabs(n: usize, width: f32) -> H {
     }
     for (i, tab) in app.tabs.iter_mut().enumerate() {
         tab.doc.meta.title = format!("Map {i}");
+        tab.bump_revision();
     }
     let mut h = Harness::builder()
         .with_size(egui::vec2(width, 800.0))
@@ -131,6 +132,7 @@ fn a_narrowed_chip_shows_its_title_on_hover() {
     let mut h = tabs(7, 800.0);
     let title = "Wide map title";
     h.state_mut().tabs[0].doc.meta.title = title.to_owned();
+    h.state_mut().tabs[0].bump_revision();
     h.run();
     let chip = h.get_by_role_and_label(Role::Tab, title);
     chip.hover();

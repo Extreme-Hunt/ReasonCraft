@@ -100,3 +100,51 @@ fn scene_500_boxes_fast() {
     });
     out.textures_delta.clear();
 }
+
+#[test]
+fn layout_runs_once_while_idle() {
+    use reasoncraft::actions::{Action, apply};
+    use reasoncraft::canvas::measure::{EguiMeasure, MeasureCache};
+    use reasoncraft_core::{Item, fixtures::sample_iot_like, layout};
+
+    let mut h = harness(app_with_doc(sample_iot_like(100)));
+    let runs = |h: &Harness<'_, ReasonCraftApp>| h.state().tabs[0].layout_cache.runs();
+    let before = runs(&h);
+    assert!(before >= 1);
+
+    for _ in 0..10 {
+        h.step();
+    }
+    // Zoom and pan are screen-side: they never lay the map out again.
+    let tab = &mut h.state_mut().tabs[0];
+    tab.camera.zoom *= 1.5;
+    tab.camera.offset += egui::vec2(40.0, -25.0);
+    h.run();
+    assert_eq!(runs(&h), before, "idle, zoom and pan");
+
+    // An edit lays out once, and the kept layout is a fresh one.
+    let root = h.state().tabs[0].doc.root;
+    h.state_mut().tabs[0].selection = Some(Item::Box(root));
+    apply(h.state_mut(), Action::AddReason);
+    h.run();
+    let after_edit = runs(&h);
+    assert_eq!(after_edit, before + 1, "edit");
+    let mut measures = MeasureCache::default();
+    let tab = &h.state().tabs[0];
+    let params = h.state().settings.layout_params();
+    let measure = EguiMeasure::new(&h.ctx, &mut measures);
+    let fresh = layout(&tab.doc, &measure, &params);
+    assert_eq!(**tab.layout_cache.last().unwrap(), fresh);
+
+    h.state_mut().settings.show_numbers = true;
+    h.run();
+    assert_eq!(runs(&h), after_edit + 1, "show_numbers");
+
+    h.set_pixels_per_point(2.0);
+    h.run();
+    // The scale may take a frame or two to reach the fonts; then it rests.
+    let scaled = runs(&h);
+    assert!(scaled > after_edit + 1, "display scale");
+    h.run();
+    assert_eq!(runs(&h), scaled, "idle at the new scale");
+}
