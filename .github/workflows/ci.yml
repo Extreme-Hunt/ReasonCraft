@@ -1,10 +1,11 @@
 # The quality gate on all three platforms: formatting, clippy, the code
 # docs and the tests; on Linux also the dependencies' licences, advisories
-# and sources, and the crates' licence notices. Run by hand, it also runs
-# the timing tests.
-# Linux needs no system packages: the build wants only the C toolchain the
-# runner image has (winit, wgpu, glow and rfd load or talk to the system
-# libraries at run time), and the tests are headless.
+# and sources, the crates' licence notices, and the Word exports opened in
+# LibreOffice. Run by hand, it also runs the timing tests.
+# The build and tests need no system packages: the build wants only the C
+# toolchain the runner image has (winit, wgpu, glow and rfd load or talk to
+# the system libraries at run time), and the tests are headless. Only the
+# LibreOffice check installs a package (on Linux).
 # Actions are pinned to commit SHAs (the tag they had is in the comment).
 name: CI
 
@@ -61,6 +62,39 @@ jobs:
 
       - name: Tests
         run: cargo test --workspace -j 4
+
+      # The Word exports open in LibreOffice: a Dutch sample outline and
+      # essay, converted to text, must hold what was written. soffice exits
+      # 0 even when it cannot load a file, so the text is checked instead.
+      - name: Word export samples
+        if: runner.os == 'Linux'
+        run: |
+          rm -rf target/docx
+          mkdir -p target/docx
+          RC_EXPORT_OUT="$PWD/target/docx" cargo test -p reasoncraft --test ui -j 4 export_sample_docx -- --ignored
+
+      - name: Install LibreOffice
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui
+
+      - name: Word exports open in LibreOffice
+        if: runner.os == 'Linux'
+        working-directory: target/docx
+        run: |
+          soffice -env:UserInstallation="file://$RUNNER_TEMP/libreoffice" --headless \
+            --convert-to 'txt:Text (encoded):UTF8' --outdir . task-10-outline.docx task-10-essay.docx
+          if [ ! -s task-10-outline.txt ]; then
+            echo "::error::LibreOffice made no text of task-10-outline.docx"
+            exit 1
+          fi
+          for words in 'Slimme sensoren in huis' 'Lekkages worden vroeg gemeld'; do
+            if ! grep -qF "$words" task-10-essay.txt; then
+              echo "::error::task-10-essay.docx, read by LibreOffice, lacks \"$words\""
+              exit 1
+            fi
+          done
 
       # Two launches of the built app with real windows (ignored in a plain
       # `cargo test`, as the windows take the focus); skipped where no
