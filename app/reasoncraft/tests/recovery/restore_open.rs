@@ -41,6 +41,8 @@ fn a_restored_copy_that_was_cut_opens_as_an_unsaved_copy() {
     file::save(&reasoncraft_core::Document::new("Saved"), &path).unwrap();
     let mut app = app_with_recovery(rec.path());
     open_into_app(&mut app, &path);
+    wait_for_opens(&mut app);
+    assert_eq!(app.tabs[0].path.as_deref(), Some(path.as_path()));
     // More text than opening keeps: the map cannot be saved, but its
     // recovery copy is written all the same.
     let big = "word ".repeat(10_000);
