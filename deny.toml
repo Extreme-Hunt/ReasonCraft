@@ -57,4 +57,15 @@ ignore = [
     { id = "RUSTSEC-2026-0368", reason = "zip::extract is not used (docx-rs only writes)" },
     { id = "RUSTSEC-2026-0369", reason = "zip::extract is not used (docx-rs only writes)" },
     { id = "RUSTSEC-2026-0429", reason = "zip::extract is not used (docx-rs only writes)" },
+    # The same zip 8, later advisories: all concern reading archives (AES
+    # entries, extract through symlinks, legacy decoders, ZipStreamReader).
+    # docx-rs only writes; .rcraft files are read with our zip 9.1, which
+    # has every fix.
+    { id = "RUSTSEC-2026-0545", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
+    { id = "RUSTSEC-2026-0546", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
+    { id = "RUSTSEC-2026-0547", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
+    { id = "RUSTSEC-2026-0548", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
+    # chrono is unmaintained, with no known vulnerability; replacing it
+    # (jiff or time) is in docs/todo.md.
+    { id = "RUSTSEC-2026-0543", reason = "unmaintained, no vulnerability; replacement planned" },
 ]
