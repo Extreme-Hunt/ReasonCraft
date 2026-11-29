@@ -71,17 +71,21 @@ impl SceneWords {
 
     /// The name of a source type; an unknown type reads as a plain source.
     pub fn source_type(&self, source_type: &SourceType) -> &str {
-        let i = SourceType::ALL
+        let found = SourceType::ALL
             .iter()
-            .position(|s| s.key() == source_type.key())
-            .unwrap_or(0);
-        &self.sources[i]
+            .position(|s| s.key() == source_type.key());
+        debug_assert!(found.is_some(), "no word for {source_type:?}");
+        &self.sources[found.unwrap_or(0)]
     }
 
     /// The label inside a card frame, e.g. "strongly supports".
     pub fn rating(&self, role: Role, strength: Option<CardStrength>) -> &str {
-        let s = STRENGTHS.iter().position(|s| *s == strength).unwrap_or(0);
-        let r = ROLES.iter().position(|(r, _)| *r == role).unwrap_or(0);
-        &self.ratings[s * ROLES.len() + r]
+        let s = STRENGTHS.iter().position(|s| *s == strength);
+        let r = ROLES.iter().position(|(r, _)| *r == role);
+        debug_assert!(
+            s.is_some() && r.is_some(),
+            "no word for {role:?} {strength:?}"
+        );
+        &self.ratings[s.unwrap_or(0) * ROLES.len() + r.unwrap_or(0)]
     }
 }
