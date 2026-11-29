@@ -176,7 +176,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         settings.minimap,
         params.indicators,
     );
-    access::expose(ui, tab, layout, rect);
+    access::expose(ui, tab, layout, rect, pending);
     let mut fields = SpellFields::new(spell, settings, &tab.doc.meta.language, &tokens);
     editor::show(ui, tab, layout, &tokens, &mut fields, pending);
     if !response.dragged() {

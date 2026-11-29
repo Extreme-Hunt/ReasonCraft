@@ -1,6 +1,6 @@
 //! The map for screen readers: the canvas says what is selected, has a
-//! node per box and card on screen with the selection as its active
-//! descendant, describes "Move to…", and the inline editor is named by
+//! node per box and card (on screen or not) with the selection as its
+//! active descendant, which a screen reader can focus or scroll to, describes "Move to…", and the inline editor is named by
 //! the box it edits.
 
 use super::*;
@@ -62,7 +62,7 @@ fn the_canvas_says_what_is_selected() {
 }
 
 #[test]
-fn boxes_on_screen_are_nodes_and_the_selection_is_active() {
+fn boxes_are_nodes_and_the_selection_is_active() {
     let (mut h, _) = sample_harness();
     let root = h.state().tabs[0].doc.root;
     // A node per box and card shown, under the canvas, named by its
@@ -113,4 +113,119 @@ fn move_to_is_described_and_the_editor_is_named() {
     let name = t_args("a11y.map.editing", &args);
     let editor = h.get_by_role(accesskit::Role::MultilineTextInput);
     assert_eq!(editor.accesskit_node().label(), Some(name));
+}
+
+/// The tree items under the canvas, with their labels.
+fn tree_items(h: &H) -> Vec<(String, egui::Rect)> {
+    let canvas = h.get_by_role(accesskit::Role::Canvas);
+    canvas
+        .children()
+        .filter(|n| n.accesskit_node().role() == accesskit::Role::TreeItem)
+        .map(|n| (n.accesskit_node().label().unwrap_or_default(), n.rect()))
+        .collect()
+}
+
+fn canvas_rect(h: &H) -> egui::Rect {
+    h.state().tabs[0].viewport.expect("the map has been shown")
+}
+
+/// Pan the map far away from its items.
+fn pan_away(h: &mut H) {
+    h.state_mut().tabs[0].camera.offset += egui::vec2(-20_000.0, 15_000.0);
+    h.run();
+}
+
+#[test]
+fn off_screen_items_are_nodes_too() {
+    let (mut h, _) = sample_harness();
+    let doc = &h.state().tabs[0].doc;
+    let total = doc.boxes.len() + doc.cards.len();
+    pan_away(&mut h);
+    let items = tree_items(&h);
+    assert_eq!(items.len(), total, "{items:?}");
+    for text in ["Cats are fine pets", "They recieve love", "They scratch"] {
+        assert!(items.iter().any(|(l, _)| l.contains(text)), "{text}");
+    }
+    let view = canvas_rect(&h);
+    assert!(items.iter().all(|(_, r)| !view.intersects(*r)));
+}
+
+#[test]
+fn screen_reader_focus_selects_and_reveals() {
+    let (mut h, _) = sample_harness();
+    pan_away(&mut h);
+    scratch_item(&h).focus();
+    h.run();
+    let tab = &h.state().tabs[0];
+    // The first item named after the objection is its card.
+    let card = tab
+        .doc
+        .cards
+        .values()
+        .find(|c| {
+            c.premises
+                .iter()
+                .any(|p| tab.doc.boxes[p].text == "They scratch")
+        })
+        .unwrap()
+        .id;
+    assert_eq!(tab.selection, Some(Item::Card(card)));
+    let view = canvas_rect(&h);
+    let node = scratch_item(&h);
+    assert!(
+        view.intersects(node.rect()),
+        "{:?} in {view:?}",
+        node.rect()
+    );
+    // The map has the keyboard focus, and AccessKit reports the focus on
+    // its active descendant, the selected item.
+    assert!(scratch_item(&h).is_focused());
+    assert_eq!(
+        h.ctx.memory(|m| m.focused()),
+        Some(reasoncraft::canvas::canvas_id())
+    );
+}
+
+#[test]
+fn scroll_into_view_reveals_without_selecting() {
+    let (mut h, _) = sample_harness();
+    act(&mut h, Action::Select(None));
+    pan_away(&mut h);
+    scratch_item(&h).scroll_to_me();
+    h.run();
+    assert_eq!(h.state().tabs[0].selection, None);
+    let view = canvas_rect(&h);
+    let node = scratch_item(&h);
+    assert!(
+        view.intersects(node.rect()),
+        "{:?} in {view:?}",
+        node.rect()
+    );
+}
+
+#[test]
+fn five_hundred_boxes_each_get_a_node() {
+    let mut d = Document::new("Claim");
+    for n in 0..500 {
+        d.add_card(
+            Parent::Box(d.root),
+            CardKind::Reason,
+            &format!("Reason {n}"),
+        )
+        .unwrap();
+    }
+    let total = d.boxes.len() + d.cards.len();
+    let h = harness(app_with_doc(d));
+    assert_eq!(tree_items(&h).len(), total);
+}
+
+/// The map's tree item for "They scratch" (the outline has a row of the
+/// same text).
+fn scratch_item(h: &H) -> egui_kittest::Node<'_> {
+    h.get_all_by_role(accesskit::Role::TreeItem)
+        .find(|n| {
+            let label = n.accesskit_node().label();
+            label.is_some_and(|l| l.contains("They scratch"))
+        })
+        .expect("a tree item for the objection")
 }

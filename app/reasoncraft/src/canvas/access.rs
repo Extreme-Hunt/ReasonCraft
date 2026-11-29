@@ -3,10 +3,12 @@
 //! - a value that describes the selection ("Reason, premise 1 of 2,
 //!   accepted: Cats purr"), or "Nothing selected";
 //! - a description of "Move to…" while it runs;
-//! - a child node per box and card on screen (and the selection, wherever
-//!   it is), in the map's reading order, named the same way, with the
-//!   selection marked selected and set as the canvas's active descendant,
-//!   so a screen reader reads each item the arrow keys move to.
+//! - a child node per box and card, on screen or not, in the map's
+//!   reading order, named the same way, with the selection marked selected
+//!   and set as the canvas's active descendant, so a screen reader reads
+//!   each item the arrow keys move to; a screen reader can focus or click
+//!   an item (which selects it) or ask for it to be scrolled into view
+//!   (see [`actions`]).
 //!
 //! Only built while AccessKit is on (a screen reader is listening).
 
@@ -18,8 +20,11 @@ use reasoncraft_core::{
     Role as CardRole, SourceRating,
 };
 
+use crate::actions::Action;
 use crate::doc_tab::DocTab;
-use crate::i18n::{FluentArgs, t, t_args};
+use crate::i18n::{FluentArgs, t, t_args, ui_language};
+
+mod actions;
 
 /// The most characters of a box's text a child node is named with; the
 /// selection's own description has all of it.
@@ -30,9 +35,25 @@ fn item_node_id(item: Item) -> egui::Id {
     super::canvas_id().with(("map_item", item))
 }
 
-/// Describe the map to AccessKit for this frame (see the module docs).
-/// `view` is the map's screen rect.
-pub(super) fn expose(ui: &mut egui::Ui, tab: &DocTab, layout: &Layout, view: Rect) {
+/// The world rect of `item` in `layout`.
+fn world_rect(layout: &Layout, item: Item) -> Option<Rect> {
+    match item {
+        Item::Box(b) => layout.boxes.get(&b),
+        Item::Card(c) => layout.cards.get(&c),
+    }
+    .copied()
+}
+
+/// Describe the map to AccessKit for this frame (see the module docs) and
+/// carry out what a screen reader asked of its items. `view` is the map's
+/// screen rect.
+pub(super) fn expose(
+    ui: &mut egui::Ui,
+    tab: &mut DocTab,
+    layout: &Layout,
+    view: Rect,
+    pending: &mut Vec<Action>,
+) {
     let ctx = ui.ctx().clone();
     let canvas = super::canvas_id();
     // Nothing to do while no screen reader listens.
@@ -56,25 +77,34 @@ pub(super) fn expose(ui: &mut egui::Ui, tab: &DocTab, layout: &Layout, view: Rec
         }
     });
 
+    // The names cost several lookups each, so they are made again only
+    // when the map or the language changes; the bounds follow the camera.
+    let names = tab.access_cache.get((tab.revision(), ui_language()), || {
+        tree.order
+            .iter()
+            .map(|&item| (item, tree.describe(item, NAME_CHARS)))
+            .collect()
+    });
+    actions::handle(ui, &mut tab.camera, names, layout, view, pending);
+
+    // Every item has a node, wherever it is: a screen reader browses the
+    // whole map and asks for an item to be scrolled into view. The canvas
+    // does not clip its children, which would drop the off-screen ones.
     let cam = tab.camera;
-    for &item in &tree.order {
-        let world = match item {
-            Item::Box(b) => layout.boxes.get(&b),
-            Item::Card(c) => layout.cards.get(&c),
+    for (item, name) in names {
+        let item = *item;
+        let Some(world) = world_rect(layout, item) else {
+            continue;
         };
-        let Some(&world) = world else { continue };
         let screen = cam.world_rect_to_screen(world);
         let selected = tab.selection == Some(item);
-        if !selected && !view.intersects(screen) {
-            continue;
-        }
         let id = item_node_id(item);
         let builder = UiBuilder::new()
             .scope_id(id)
             .max_rect(screen)
             .accessibility_parent(canvas)
             .accessibility_role(Role::TreeItem)
-            .accessibility_label(tree.describe(item, NAME_CHARS));
+            .accessibility_label(name);
         drop(ui.new_child(builder));
         ctx.accesskit_node_builder(id, |node| {
             node.set_bounds(accesskit::Rect {
@@ -84,6 +114,9 @@ pub(super) fn expose(ui: &mut egui::Ui, tab: &DocTab, layout: &Layout, view: Rec
                 y1: screen.max.y.into(),
             });
             node.set_selected(selected);
+            for action in actions::OFFERED {
+                node.add_action(action);
+            }
         });
         if selected {
             ctx.accesskit_node_builder(canvas, |node| {

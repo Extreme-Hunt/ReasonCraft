@@ -101,6 +101,9 @@ pub struct DocTab {
     /// The outline last built, with the revision and options it was built
     /// for (see [`Self::outline`]).
     pub outline_cache: Memo<(u64, OutlineOptions), Vec<OutlineLine>>,
+    /// The names of the map's items for screen readers, in reading order,
+    /// with the revision and UI language they were made for.
+    pub access_cache: Memo<(u64, &'static str), Vec<(Item, String)>>,
     /// The issues last found, with the revision and checks they were found
     /// for (see [`Self::issues`]).
     pub issue_cache: Memo<(u64, CheckSet), Vec<Issue>>,
@@ -211,6 +214,7 @@ impl DocTab {
             snippet_capped: None,
             revision: 0,
             outline_cache: Memo::default(),
+            access_cache: Memo::default(),
             issue_cache: Memo::default(),
             seen_revision: (0, 0.0),
             essay_cache: Memo::default(),

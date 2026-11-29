@@ -14,7 +14,7 @@
 - [ ] Owner review of the Dutch glossary ([glossary-nl.md](glossary-nl.md))
 - [x] Split files at ~400 lines before the next feature (canvas/input.rs, shell/icons/mod.rs) (done 2026-11-29)
 - [ ] Open still runs on the UI thread (ruling B6-5); save is a background job
-- [ ] Screen-reader tree only covers items on screen (B7-8)
+- [x] Screen-reader tree only covers items on screen (B7-8) (done 2026-11-29)
 - [x] Replace `chrono`, now unmaintained (RUSTSEC-2026-0543), with `jiff` (done 2026-11-29, ruling OI-1)
 - [x] Deleting a very large branch is quadratic (edit/move_remove.rs `shift_remove`), a one-off cost (done 2026-11-29: one `retain` pass per map)
 - [x] Layout reruns every frame (linear in map size); caching per revision would cut idle-redraw cost on huge maps (done 2026-11-29, ruling OI-3)
