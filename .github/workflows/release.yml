@@ -225,7 +225,8 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  # The exe as shipped, from each portable zip, in a job without secrets;
+  # The exe as shipped, from each portable zip and installed from each
+  # MSI, in a job without secrets;
   # arm64 on Windows on Arm (GitHub's windows-11-arm runner, free for
   # public repositories).
   windows-run:
@@ -261,6 +262,16 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           ARCH: ${{ matrix.arch }}
         run: ./packaging/windows/run-from-zip.ps1 -Zip "$env:RUNNER_TEMP/release/reasoncraft-$env:VERSION-windows-$env:ARCH-portable.zip" -Version $env:VERSION
+
+      # Installs the MSI for the runner's user (silently, its default
+      # scope), runs the installed exe and uninstalls it again. The runner
+      # is an administrator without UAC prompts, so this does not show that
+      # the per-user install asks for no administrator (a manual check).
+      - name: Install, run and uninstall the MSI
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: ./packaging/windows/install-msi-smoke.ps1 -Msi "$env:RUNNER_TEMP/release/reasoncraft-$env:VERSION-windows-$env:ARCH.msi" -Version $env:VERSION
 
   # Builds both macOS binaries, without any secret and outside the
   # `release` environment; the macos job signs and packages them.
