@@ -2929,6 +2929,7 @@ dependencies = [
  "base64",
  "chrono",
  "docx-rs",
+ "dunce",
  "eframe",
  "egui_kittest",
  "fluent-bundle",

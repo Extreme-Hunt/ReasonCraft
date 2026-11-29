@@ -256,7 +256,7 @@ impl Settings {
         }
         let path = recent_form(path);
         self.recent_files
-            .retain(|p| std::path::absolute(p).as_ref().unwrap_or(p) != &path);
+            .retain(|p| plain(std::path::absolute(p).as_ref().unwrap_or(p)) != path);
         self.recent_files.insert(0, path);
         self.recent_files.truncate(MAX_RECENT);
     }
@@ -315,20 +315,50 @@ impl Settings {
 
 /// How the recent files store `path`: resolved (links and `..` followed)
 /// when the file exists, else made absolute. On Windows the resolved form
-/// keeps the usual `C:\` spelling, not the `\\?\` one.
+/// keeps the spelling people know (`C:\`, `\\server\share`), not the
+/// `\\?\` one.
 fn recent_form(path: &Path) -> PathBuf {
-    use std::path::{Component, Prefix};
-    let Ok(resolved) = path.canonicalize() else {
-        return std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    };
-    let mut parts = resolved.components();
-    if let Some(Component::Prefix(prefix)) = parts.next()
-        && let Prefix::VerbatimDisk(drive) = prefix.kind()
-    {
-        let rest: PathBuf = parts.filter(|c| *c != Component::RootDir).collect();
-        return PathBuf::from(format!("{}:\\", drive as char)).join(rest);
+    match path.canonicalize() {
+        Ok(resolved) => plain(&resolved),
+        Err(_) => std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()),
     }
-    resolved
+}
+
+/// `path` without the Windows verbatim prefix (`\\?\C:\`, `\\?\UNC\`)
+/// where the plain form means the same. A drive path only valid in the
+/// verbatim form (a reserved name, over 260 characters) keeps it: `dunce`
+/// decides. It leaves `\\?\UNC\` alone, so that one is rewritten here
+/// (a resolved path has no `.` or `..` for the plain form to misread).
+/// Other platforms have no such prefix.
+fn plain(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    if let Some(rest) = path.to_str().and_then(|p| p.strip_prefix(r"\\?\UNC\")) {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    dunce::simplified(path).to_path_buf()
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unc_paths_lose_the_verbatim_prefix() {
+        assert_eq!(
+            plain(Path::new(r"\\?\UNC\srv\share\m\a.rcraft")),
+            PathBuf::from(r"\\srv\share\m\a.rcraft")
+        );
+        assert_eq!(plain(Path::new(r"\\?\C:\x")), PathBuf::from(r"C:\x"));
+    }
+
+    #[test]
+    fn a_stored_verbatim_entry_is_replaced_not_duplicated() {
+        let mut s = Settings::default();
+        s.recent_files
+            .push(PathBuf::from(r"\\?\UNC\srv\share\m\a.rcraft"));
+        s.push_recent(Path::new(r"\\srv\share\m\a.rcraft"));
+        assert_eq!(s.recent_files, [PathBuf::from(r"\\srv\share\m\a.rcraft")]);
+    }
 }
 
 /// The tabs of the Text panel.
