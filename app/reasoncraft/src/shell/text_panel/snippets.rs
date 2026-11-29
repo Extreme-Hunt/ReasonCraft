@@ -8,7 +8,7 @@
 //! focused, Ctrl+V pastes into that snippet as usual.
 
 use eframe::egui::{
-    Context, Event, FontId, Id, LayerId, Order, Pos2, Rect, RichText, Stroke, StrokeKind, Ui,
+    self, Context, Event, FontId, Id, LayerId, Order, Pos2, Rect, RichText, Stroke, StrokeKind, Ui,
     ViewportCommand, vec2,
 };
 use reasoncraft_core::{Snippet, Uuid};
@@ -42,8 +42,14 @@ pub fn show(
     toolbar(ui, &keys, out);
     ui.add_space(6.0);
     if tab.doc.snippets.is_empty() {
-        ui.label(RichText::new(t_args("snippet.empty", &keys)).color(tk.text_muted));
-        ui.take_available_space();
+        // Scrolls when the panel is too short for it (at a large UI scale).
+        egui::ScrollArea::vertical()
+            .id_salt("snippets_empty")
+            .auto_shrink([false, false])
+            .min_scrolled_height(0.0)
+            .show(ui, |ui| {
+                ui.label(RichText::new(t_args("snippet.empty", &keys)).color(tk.text_muted));
+            });
         return;
     }
     let focus = tab.snippet_focus.take();

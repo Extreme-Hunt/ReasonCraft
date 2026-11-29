@@ -23,7 +23,8 @@ pub const LICENCE: &str = "MIT OR Apache-2.0";
 
 pub(super) fn page(ui: &mut egui::Ui, app: &ReasonCraftApp) {
     let tk = app.tokens;
-    ui.set_max_width(640.0);
+    // At most 640 points wide, and never wider than the page it is on.
+    ui.set_max_width(ui.max_rect().width().min(640.0));
     ui.spacing_mut().item_spacing.y = 8.0;
     let name = format!("{} {}", t("app.name"), env!("CARGO_PKG_VERSION"));
     let title = RichText::new(name).strong().size(18.0).color(tk.box_text);
