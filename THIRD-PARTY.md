@@ -12,7 +12,7 @@ Used unmodified from crates.io for the PDF export. Its `NOTICE` names two parts 
 - MPL-2.0: the `image_rect`, `fit_view_box` and `calc_node_bbox` functions in `src/util/helper.rs` and parts of `draw_path` in `src/render/path.rs`, taken from resvg (https://github.com/RazrFalcon/resvg). They stay in svg2pdf's source files as published; we change none of them.
 - CC0 1.0: the ICC colour profiles in `src/icc/`, compiled in with `include_bytes!`.
 
-cargo-deny reads only the crate's declared `MIT OR Apache-2.0`, so these two are named here. The NOTICE file of subsetter 0.2.6 (MIT code adapted from ttf-parser and fonttools) is carried the same way.
+Its `NOTICE` also carries a CC BY-SA 4.0 licence for a test-only SVG that is not compiled in. cargo-deny reads only the crate's declared `MIT OR Apache-2.0`, so these two are named here. The NOTICE file of subsetter 0.2.6 (MIT code adapted from ttf-parser and fonttools) is carried the same way.
 
 ## WordCraft (used under MIT OR Apache-2.0)
 

@@ -231,19 +231,20 @@ mod tests {
         );
     }
 
-    /// Noto Emoji needs egui's `monochrome_emoji_fonts` feature, which the app
-    /// leaves off, so no OFL font is in the binary or the export's font
-    /// database. The OFL entry stays because it is the licence `epaint_default_fonts`
-    /// declares; enabling the feature would make it apply (ruling OI-6).
+    /// Noto Emoji (OFL-1.1) is behind egui's `monochrome_emoji_fonts` feature,
+    /// which the app leaves off, so no shipped font is OFL and `crates.txt`
+    /// carries no OFL entry (`xtask/about.toml`, ruling OI-6). Enabling the
+    /// feature fails this test: then list the OFL text again.
     #[test]
-    fn noto_emoji_is_not_compiled_in() {
+    fn noto_emoji_is_not_compiled_in_so_no_ofl_entry() {
         let fonts = eframe::egui::FontDefinitions::default();
         assert!(!fonts.font_data.contains_key("NotoEmoji-Regular"));
         assert!(fonts.font_data.contains_key("Hack"));
-        let ofl = crate_licences()
-            .iter()
-            .find(|c| c.name == "SIL Open Font License 1.1");
-        assert!(ofl.is_some_and(|c| c.used_by.starts_with("epaint_default_fonts ")));
+        assert!(
+            crate_licences()
+                .iter()
+                .all(|c| c.name != "SIL Open Font License 1.1")
+        );
     }
 
     #[test]

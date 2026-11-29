@@ -41,7 +41,7 @@ pub fn notices() -> Result<()> {
             .into_iter()
             .flatten()
             .map(|u| (&u["crate"]["name"], &u["crate"]["version"]))
-            .filter(|(name, _)| name.as_str().is_some_and(|n| !n.starts_with("reasoncraft")))
+            .filter(|(name, _)| name.as_str().is_some_and(|n| !is_workspace_crate(n)))
             .map(|(name, version)| {
                 format!(
                     "{} {}",
@@ -83,6 +83,18 @@ pub fn notices() -> Result<()> {
     Ok(())
 }
 
+/// The workspace's own crates, which are ReasonCraft, not third-party.
+const WORKSPACE_CRATES: [&str; 4] = [
+    "reasoncraft",
+    "reasoncraft_core",
+    "reasoncraft_spell",
+    "xtask",
+];
+
+fn is_workspace_crate(name: &str) -> bool {
+    WORKSPACE_CRATES.contains(&name)
+}
+
 /// The names a crate's notice file goes by, next to its `Cargo.toml`.
 const NOTICE_NAMES: [&str; 3] = ["NOTICE", "NOTICE.txt", "NOTICE.md"];
 
@@ -94,7 +106,7 @@ fn notice_files(about: &Value) -> Result<Vec<(String, Vec<String>, String)>> {
     for krate in about["crates"].as_array().ok_or("no `crates` list")? {
         let package = &krate["package"];
         let name = package["name"].as_str().unwrap_or("?");
-        if name.starts_with("reasoncraft") {
+        if is_workspace_crate(name) {
             continue;
         }
         let manifest = package["manifest_path"]
@@ -116,10 +128,7 @@ fn notice_files(about: &Value) -> Result<Vec<(String, Vec<String>, String)>> {
         entries.push((
             "NOTICE file".to_owned(),
             vec![format!("{name} {version}")],
-            text.join(
-                "
-",
-            ),
+            text.join("\n"),
         ));
     }
     Ok(entries)

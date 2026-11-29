@@ -31,3 +31,18 @@ accepted = ["MPL-2.0"]
 # egui's bundled fonts (ruling S6-T13-4).
 [epaint_default_fonts]
 accepted = ["OFL-1.1", "Ubuntu-font-1.0"]
+
+# Noto Emoji (OFL-1.1) is behind egui's `monochrome_emoji_fonts` feature, which
+# the app leaves off, so the OFL text is not listed (ruling OI-6; a test in
+# `shell::about::licences` fails if the feature is turned on). The crate still
+# declares OFL-1.1, which is why `accepted` above (and deny.toml) allow it.
+[epaint_default_fonts.clarify]
+license = "(MIT OR Apache-2.0) AND Ubuntu-font-1.0"
+[[epaint_default_fonts.clarify.files]]
+path = "fonts/UFL.txt"
+license = "Ubuntu-font-1.0"
+checksum = "2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002"
+[[epaint_default_fonts.clarify.files]]
+path = "fonts/emoji-icon-font-mit-license.txt"
+license = "MIT"
+checksum = "b9d2c1d909aa149996fd4c91dcb92b2362a04431640c1d200959da94caf8cde1"
