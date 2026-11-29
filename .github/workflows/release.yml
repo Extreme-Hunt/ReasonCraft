@@ -528,12 +528,86 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # The linux job's x86_64 binary on a Wayland desktop with no X server:
+  # sway without a screen (WLR_BACKENDS=headless, drawn in software,
+  # XWayland off, DISPLAY unset), so winit takes its Wayland path and wgpu
+  # draws on lavapipe, Mesa's software Vulkan. The window must show in
+  # sway's tree as a Wayland (xdg_shell) window and the app must still run
+  # after 15 seconds; a screenshot is kept as the wayland-screenshot
+  # artifact.
+  wayland:
+    name: linux (x86_64, Wayland run)
+    needs: [version, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-linux-x86_64
+          path: ${{ runner.temp }}/linux
+
+      - name: Install sway, grim and lavapipe
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            sway grim jq mesa-vulkan-drivers libvulkan1
+
+      - name: Run the shipped binary on Wayland
+        run: |
+          work="$RUNNER_TEMP/wayland"
+          mkdir -p "$work/run" "$work/profile"
+          chmod 700 "$work/run"
+          tar -xzf "$RUNNER_TEMP/linux/reasoncraft-$VERSION-linux-x86_64.tar.gz" -C "$work"
+          bin="$work/reasoncraft-$VERSION-linux-x86_64/bin/reasoncraft"
+          printf 'xwayland disable\noutput HEADLESS-1 resolution 1280x800\n' > "$work/sway.conf"
+          unset DISPLAY
+          export XDG_RUNTIME_DIR="$work/run" WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+          sway --config "$work/sway.conf" > "$work/sway.log" 2>&1 &
+          sway_pid=$!
+          for _ in $(seq 50); do
+            [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break
+            sleep 0.2
+          done
+          SWAYSOCK="$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock)"
+          export SWAYSOCK WAYLAND_DISPLAY=wayland-1
+          REASONCRAFT_PROFILE_DIR="$work/profile" timeout 120 "$bin" > "$work/app.log" 2>&1 &
+          app_pid=$!
+          sleep 15
+          status=0
+          if ! kill -0 "$app_pid" 2>/dev/null; then
+            echo "::error::ReasonCraft exited within 15 seconds on Wayland"
+            status=1
+          fi
+          swaymsg -t get_tree > "$work/tree.json"
+          if ! jq -e '[.. | objects | select(.app_id? == "io.github.Extreme_Hunt.ReasonCraft" and .shell? == "xdg_shell")] | length == 1' "$work/tree.json"; then
+            echo "::error::sway's tree lists no ReasonCraft Wayland window"
+            status=1
+          fi
+          grim "$work/screenshot.png" || status=1
+          kill "$app_pid" 2>/dev/null || true
+          kill "$sway_pid" 2>/dev/null || true
+          echo "--- app.log"; cat "$work/app.log"
+          exit "$status"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: wayland-screenshot
+          path: |
+            ${{ runner.temp }}/wayland/screenshot.png
+            ${{ runner.temp }}/wayland/*.log
+            ${{ runner.temp }}/wayland/tree.json
+          if-no-files-found: warn
+          overwrite: true
+
   # SHA256SUMS.txt over every artifact, and on the release branch their
   # build provenance and a draft release with them. A failed, timed-out or
   # cancelled job stops it.
   draft:
     name: checksums and draft release
-    needs: [version, windows-build, windows, windows-run, macos-build, macos, macos-run, linux, flatpak]
+    needs: [version, windows-build, windows, windows-run, macos-build, macos, macos-run, linux, flatpak, wayland]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
