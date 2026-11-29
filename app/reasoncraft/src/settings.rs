@@ -11,6 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::export::{ExportOptions, PageSetup};
 use crate::theme::ThemeChoice;
 
+mod recent;
+use recent::{plain, recent_form};
+
 /// eframe storage key for [`Settings`].
 pub const SETTINGS_KEY: &str = "settings";
 
@@ -310,54 +313,6 @@ impl Settings {
         if !on {
             disabled.push(kind);
         }
-    }
-}
-
-/// How the recent files store `path`: resolved (links and `..` followed)
-/// when the file exists, else made absolute. On Windows the resolved form
-/// keeps the spelling people know (`C:\`, `\\server\share`), not the
-/// `\\?\` one.
-fn recent_form(path: &Path) -> PathBuf {
-    match path.canonicalize() {
-        Ok(resolved) => plain(&resolved),
-        Err(_) => std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()),
-    }
-}
-
-/// `path` without the Windows verbatim prefix (`\\?\C:\`, `\\?\UNC\`)
-/// where the plain form means the same. A drive path only valid in the
-/// verbatim form (a reserved name, over 260 characters) keeps it: `dunce`
-/// decides. It leaves `\\?\UNC\` alone, so that one is rewritten here
-/// (a resolved path has no `.` or `..` for the plain form to misread).
-/// Other platforms have no such prefix.
-fn plain(path: &Path) -> PathBuf {
-    #[cfg(windows)]
-    if let Some(rest) = path.to_str().and_then(|p| p.strip_prefix(r"\\?\UNC\")) {
-        return PathBuf::from(format!(r"\\{rest}"));
-    }
-    dunce::simplified(path).to_path_buf()
-}
-
-#[cfg(all(test, windows))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn unc_paths_lose_the_verbatim_prefix() {
-        assert_eq!(
-            plain(Path::new(r"\\?\UNC\srv\share\m\a.rcraft")),
-            PathBuf::from(r"\\srv\share\m\a.rcraft")
-        );
-        assert_eq!(plain(Path::new(r"\\?\C:\x")), PathBuf::from(r"C:\x"));
-    }
-
-    #[test]
-    fn a_stored_verbatim_entry_is_replaced_not_duplicated() {
-        let mut s = Settings::default();
-        s.recent_files
-            .push(PathBuf::from(r"\\?\UNC\srv\share\m\a.rcraft"));
-        s.push_recent(Path::new(r"\\srv\share\m\a.rcraft"));
-        assert_eq!(s.recent_files, [PathBuf::from(r"\\srv\share\m\a.rcraft")]);
     }
 }
 
