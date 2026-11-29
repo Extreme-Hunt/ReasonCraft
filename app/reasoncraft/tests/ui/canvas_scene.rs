@@ -140,11 +140,13 @@ fn layout_runs_once_while_idle() {
     h.run();
     assert_eq!(runs(&h), after_edit + 1, "show_numbers");
 
-    h.set_pixels_per_point(2.0);
+    // The app keeps egui's scale at its own setting, so change that.
+    h.state_mut().settings.ui_scale = 2.0;
     h.run();
-    // The scale may take a frame or two to reach the fonts; then it rests.
-    let scaled = runs(&h);
-    assert!(scaled > after_edit + 1, "display scale");
-    h.run();
-    assert_eq!(runs(&h), scaled, "idle at the new scale");
+    assert_eq!(h.ctx.pixels_per_point(), 2.0);
+    assert_eq!(runs(&h), after_edit + 2, "display scale");
+    for _ in 0..5 {
+        h.step();
+    }
+    assert_eq!(runs(&h), after_edit + 2, "idle at the new scale");
 }
