@@ -52,9 +52,12 @@ type Frame = Arc<Mutex<Vec<Painted>>>;
 /// Check tab's card titles, the document's title in the title bar and on
 /// its tab. (The Recent page shortens a long folder in its middle itself,
 /// which is not egui's shortening; the test's long one shows that way.)
-const SHORTENED: [(&str, fn(&Painted, &[String]) -> bool); 1] = [("map text", |p, doc| {
+const SHORTENED: [(&str, Meant); 1] = [("map text", |p, doc| {
     doc.iter().any(|d| p.text.contains(d.as_str()))
 })];
+
+/// Whether a shortened text (with the document's texts) is meant so.
+type Meant = fn(&Painted, &[String]) -> bool;
 
 /// Records every text the frame painted, read per layer just before the
 /// frame ends (no shape is added after the app's own drawing).
