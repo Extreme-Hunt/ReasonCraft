@@ -144,6 +144,9 @@ try {
   $shell = (Get-Process -Id $PID).Path
   & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-install-policy.ps1') -MsiPath $Msi
   if ($LASTEXITCODE -ne 0) { throw "Compiled installer policy failed for $Msi." }
+  # The licence page shows both licences and the finish page starts the app (MSI tables only).
+  & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-licence-page.ps1') -MsiPath $Msi
+  if ($LASTEXITCODE -ne 0) { throw "The licence or finish page check failed for $Msi." }
   # wix writes its debug symbols (.wixpdb) next to the MSI; keep them out of the release assets.
   Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($Msi, '.wixpdb'))
   & (Join-Path $PSScriptRoot 'sign.ps1') $Msi
