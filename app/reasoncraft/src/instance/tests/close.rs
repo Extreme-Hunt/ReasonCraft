@@ -111,30 +111,68 @@ fn a_close_during_another_open_still_closes() {
     crate::file_ops::wait_for_opens(&mut app);
 }
 
-/// A window with a file taken and waiting, closing behind running exports.
-fn closing_for_exports_with_a_waiting_file(a: &Path) -> ReasonCraftApp {
-    let mut app = ReasonCraftApp::new_for_test();
-    app.incoming.waiting.push(a.to_path_buf());
-    app.modal = Some(crate::file_ops::Modal::ExportsRunning);
-    app
+/// An app with a PNG export to `dir` held back, a file `a` handed over and
+/// waiting behind the export dialog, and the window asked to close: it
+/// waits for the export.
+fn closing_behind_a_held_export(dir: &Path, a: &Path) -> (ReasonCraftApp, crate::jobs::Hold) {
+    use crate::export::{ExportFormat, ExportOptions, ExportRequest, PageSetup};
+    let fake = crate::file_ops::FakeDialogs::default();
+    fake.set_export(dir.join("out.png"));
+    let (tx, rx) = mpsc::channel();
+    let mut app = ReasonCraftApp::new_for_test_with(Box::new(fake));
+    app.incoming.inbox = Some(Inbox {
+        rx,
+        waker: Arc::default(),
+    });
+    let hold = crate::jobs::Hold::default();
+    app.export.hold = Some(hold.clone());
+    apply(
+        &mut app,
+        Action::RunExport(ExportRequest {
+            format: ExportFormat::Png,
+            options: ExportOptions::default(),
+            page: PageSetup::default(),
+        }),
+    );
+    assert!(app.export.busy());
+    app.export_dialog = Some(an_open_export_dialog());
+    assert!(hand_over(&mut app, &tx, vec![a.to_path_buf()]));
+    apply(&mut app, Action::CloseWindow);
+    assert_eq!(app.modal, Some(crate::file_ops::Modal::ExportsRunning));
+    (app, hold)
+}
+
+/// Poll the exports until the held one has finished.
+fn finish_exports(app: &mut ReasonCraftApp) {
+    let start = Instant::now();
+    while app.export.busy() && start.elapsed() < Duration::from_secs(30) {
+        crate::actions::poll_exports(app);
+        thread::sleep(Duration::from_millis(1));
+    }
+    assert!(!app.export.busy());
 }
 
 #[test]
 fn quitting_over_running_exports_stays_for_waiting_files() {
     let dir = tempfile::tempdir().unwrap();
     let a = saved(dir.path(), "a.rcraft", "A");
-    let mut app = closing_for_exports_with_a_waiting_file(&a);
+    let (mut app, hold) = closing_behind_a_held_export(dir.path(), &a);
     apply(&mut app, Action::ResolveClosingExports(true));
+    assert!(app.export.busy(), "the export is not stopped");
     crate::file_ops::wait_for_opens(&mut app);
     assert_close_stopped(&app, &a);
+    hold.release();
+    finish_exports(&mut app);
 }
 
 #[test]
 fn a_close_that_waited_for_exports_stays_for_waiting_files() {
     let dir = tempfile::tempdir().unwrap();
     let a = saved(dir.path(), "a.rcraft", "A");
-    let mut app = closing_for_exports_with_a_waiting_file(&a);
-    crate::actions::poll_exports(&mut app);
+    let (mut app, hold) = closing_behind_a_held_export(dir.path(), &a);
+    assert!(!app.close_confirmed());
+    hold.release();
+    finish_exports(&mut app);
     crate::file_ops::wait_for_opens(&mut app);
     assert_close_stopped(&app, &a);
 }
