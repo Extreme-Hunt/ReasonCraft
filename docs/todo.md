@@ -12,7 +12,7 @@
 - [ ] macOS: open a double-clicked `.rcraft` (Apple Event, ruling S6-T11-2), custom app menu (Hide/Quit through the unsaved prompt), Dock-quit prompt; a DMG background (needs a design)
 - [ ] Consider collecting Apache NOTICE files (ruling PK-1); drop the Noto Emoji OFL entry if the font isn't compiled in
 - [ ] Owner review of the Dutch glossary ([glossary-nl.md](glossary-nl.md))
-- [ ] Split files at ~400 lines before the next feature (canvas/input.rs, shell/icons/mod.rs)
+- [x] Split files at ~400 lines before the next feature (canvas/input.rs, shell/icons/mod.rs) (done 2026-11-29)
 - [ ] Open still runs on the UI thread (ruling B6-5); save is a background job
 - [ ] Screen-reader tree only covers items on screen (B7-8)
 - [ ] Replace `chrono`, now unmaintained (RUSTSEC-2026-0543, ignored in `deny.toml` until then), with `jiff` or `time`: four uses outside tests
