@@ -6,7 +6,7 @@
 //! live under it instead of in the per-user locations. A variable that is
 //! missing, empty or not absolute (on Windows `\rc-test` has no drive, so
 //! it is not absolute either) counts as unset; a value that is set but
-//! not used gets a warning on stderr.
+//! not used gets a warning on stderr and in the status bar.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -22,16 +22,16 @@ pub struct Profile {
     pub settings_file: Option<PathBuf>,
     /// The recovery folder; `None` when there is nowhere to keep one.
     pub recovery_dir: Option<PathBuf>,
+    /// The variable's value when it was set but not used (not absolute).
+    pub ignored: Option<OsString>,
 }
 
 impl Profile {
     /// The profile from the process environment.
     pub fn from_env() -> Self {
         let value = std::env::var_os(PROFILE_DIR_VAR);
-        let profile = Self::resolve(value.clone(), crate::recovery::RecoveryStore::default_dir());
-        if let Some(value) = value.filter(|v| !v.is_empty())
-            && profile.settings_file.is_none()
-        {
+        let profile = Self::resolve(value, crate::recovery::RecoveryStore::default_dir());
+        if let Some(value) = &profile.ignored {
             eprintln!(
                 "warning: {PROFILE_DIR_VAR}={} is not an absolute path; using the usual settings and recovery folders",
                 value.to_string_lossy()
@@ -43,17 +43,36 @@ impl Profile {
     /// The profile for the variable's `value`, falling back to
     /// `default_recovery` when the variable is unset or not absolute.
     pub fn resolve(value: Option<OsString>, default_recovery: Option<PathBuf>) -> Self {
-        match value.map(PathBuf::from).filter(|p| p.is_absolute()) {
+        match value.clone().map(PathBuf::from).filter(|p| p.is_absolute()) {
             Some(dir) => Self {
                 settings_file: Some(dir.join("app.ron")),
                 recovery_dir: Some(dir.join("recovery")),
+                ignored: None,
             },
             None => Self {
                 settings_file: None,
                 recovery_dir: default_recovery,
+                ignored: value.filter(|v| !v.is_empty()),
             },
         }
     }
+}
+
+/// Tell the user in the status bar when the profile variable was set but
+/// ignored: release builds have no console for the warning on stderr. The
+/// note follows one that is already showing (such as the recovery
+/// folder being unusable).
+pub fn announce(app: &mut crate::app::ReasonCraftApp, profile: &Profile) {
+    let Some(value) = &profile.ignored else {
+        return;
+    };
+    let mut args = fluent_bundle::FluentArgs::new();
+    args.set("value", value.to_string_lossy().into_owned());
+    let note = crate::i18n::t_args("profile.not_absolute", &args);
+    app.status_note = Some(match app.status_note.take() {
+        Some(existing) => format!("{existing} {note}"),
+        None => note,
+    });
 }
 
 #[cfg(test)]
@@ -68,6 +87,7 @@ mod tests {
         Profile {
             settings_file: None,
             recovery_dir: default_recovery(),
+            ignored: None,
         }
     }
 
@@ -83,7 +103,15 @@ mod tests {
     fn unset_empty_or_relative_keeps_the_defaults() {
         for value in [None, Some(""), Some("profile"), Some("./profile")] {
             let profile = Profile::resolve(value.map(OsString::from), default_recovery());
-            assert_eq!(profile, defaults(), "{value:?}");
+            let ignored = value.filter(|v| !v.is_empty()).map(OsString::from);
+            assert_eq!(
+                profile,
+                Profile {
+                    ignored,
+                    ..defaults()
+                },
+                "{value:?}"
+            );
         }
     }
 
@@ -93,6 +121,38 @@ mod tests {
     #[test]
     fn a_path_without_a_drive_is_not_absolute_on_windows() {
         let profile = Profile::resolve(Some(r"\rc-test".into()), default_recovery());
-        assert_eq!(profile, defaults());
+        assert_eq!(
+            profile,
+            Profile {
+                ignored: Some(r"\rc-test".into()),
+                ..defaults()
+            }
+        );
+    }
+
+    #[test]
+    fn a_relative_profile_says_so_in_the_status_bar() {
+        let mut app = crate::app::ReasonCraftApp::new_for_test();
+        let profile = Profile::resolve(Some("rel/profile".into()), default_recovery());
+        announce(&mut app, &profile);
+        let note = app.status_note.expect("a note");
+        assert!(note.contains("rel/profile"), "{note}");
+        assert!(note.contains(PROFILE_DIR_VAR), "{note}");
+    }
+
+    #[test]
+    fn the_note_follows_an_existing_one() {
+        let mut app = crate::app::ReasonCraftApp::new_for_test();
+        app.status_note = Some("First.".into());
+        let profile = Profile::resolve(Some("rel".into()), default_recovery());
+        announce(&mut app, &profile);
+        assert!(app.status_note.unwrap().starts_with("First. "));
+    }
+
+    #[test]
+    fn a_used_or_unset_profile_adds_no_note() {
+        let mut app = crate::app::ReasonCraftApp::new_for_test();
+        announce(&mut app, &defaults());
+        assert_eq!(app.status_note, None);
     }
 }

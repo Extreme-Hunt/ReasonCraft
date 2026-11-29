@@ -794,3 +794,4 @@ ribbon-why-add_note = Select a box that is not a note to add a note.
 ribbon-why-comment = Select a box to add a comment.
 ribbon-why-whole_card = Select a premise to add a reason or an objection to its whole card.
 ribbon-why-add_source = Select a claim or a premise to add a source to it, or nothing to put it in the parking area.
+profile-not_absolute = REASONCRAFT_PROFILE_DIR ({ $value }) is not an absolute path, so the usual settings and recovery folders are used.

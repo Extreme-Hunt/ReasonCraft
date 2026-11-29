@@ -45,6 +45,7 @@ fn main() -> ExitCode {
                 started.set(true);
                 let recovery_dir = profile.recovery_dir.clone();
                 let mut app = ReasonCraftApp::new(cc, recovery_dir, sys_locale::get_locale);
+                reasoncraft::profile::announce(&mut app, &profile);
                 app.keep_settings_in(settings_file.clone());
                 if let Some(inbox) = inbox.take() {
                     instance::attach(&mut app, inbox, &cc.egui_ctx);
