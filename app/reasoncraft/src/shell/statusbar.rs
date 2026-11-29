@@ -101,6 +101,17 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     app.panes.shown(pane, shown.response.rect);
 }
 
+/// Show `note` in the status bar after the note already showing, if any
+/// (one from the start, such as an unusable recovery folder, must not be
+/// wiped by what opening a file says); a note showing already stays once.
+pub(crate) fn add_note(app: &mut ReasonCraftApp, note: String) {
+    app.status_note = Some(match app.status_note.take() {
+        Some(existing) if existing.contains(&note) => existing,
+        Some(existing) => format!("{existing} {note}"),
+        None => note,
+    });
+}
+
 /// How long a status note or export notice stays, in seconds.
 pub const NOTE_SECS: f64 = 6.0;
 
@@ -130,8 +141,9 @@ pub(crate) fn expire_notes(ctx: &egui::Context, app: &mut ReasonCraftApp) {
     }
 }
 
-/// A spinner while background jobs run ("Exporting…", or "Preparing
-/// image…" when only images are; the tooltip lists them all); otherwise
+/// A spinner while background jobs run ("Saving…" first, then
+/// "Opening…", "Exporting…", or "Preparing image…" when only images are;
+/// the tooltip lists the exports and images); otherwise
 /// what the last export did ("Export done" with "Open folder", or
 /// "Copied"). Then the status note, if any.
 fn job_status(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens) {
@@ -141,11 +153,14 @@ fn job_status(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens) {
     let images: usize = app.tabs.iter().map(|t| t.pending_images.len()).sum();
     let exports = app.export.running();
     let saving = app.saves.busy();
-    if exports + images > 0 || saving {
+    let opening = app.opens.busy();
+    if exports + images > 0 || saving || opening {
         ui.add_space(16.0);
         ui.add(egui::Spinner::new().size(12.0).color(tk.accent));
         let key = if saving {
             "status.saving"
+        } else if opening {
+            "status.opening"
         } else if exports > 0 {
             "status.exporting"
         } else {

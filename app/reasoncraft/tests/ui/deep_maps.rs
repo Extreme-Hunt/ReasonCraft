@@ -25,7 +25,7 @@ fn a_file_nested_too_deep_opens_with_its_deep_branches_parked() {
     reasoncraft_core::file::save(&d, &path).unwrap();
     let mut h = build(ReasonCraftApp::new_for_test());
     reasoncraft::file_ops::open_into_app(h.state_mut(), &path);
-    h.run();
+    settle(&mut h);
     let app = h.state();
     let doc = &app.tabs[app.active].doc;
     assert_eq!(doc.parking.len(), 1);

@@ -246,7 +246,7 @@ fn export_sample_files() {
     let out = PathBuf::from(out);
     let (mut h, fakes, _) = harness(&out);
     reasoncraft::file_ops::open_into_app(h.state_mut(), Path::new(&sample));
-    h.run();
+    crate::common::settle(&mut h);
     let jobs = [
         (ExportFormat::Png, "task-7-map.png"),
         (ExportFormat::Svg, "task-7-map.svg"),

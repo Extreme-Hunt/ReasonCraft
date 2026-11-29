@@ -211,6 +211,7 @@ fn recent_files_capped_and_deduplicated() {
     reasoncraft_core::file::save(&Document::new("B"), &other).unwrap();
     fake.set_open(other.clone());
     apply(&mut app, Action::Open);
+    reasoncraft::file_ops::wait_for_opens(&mut app);
     assert_eq!(
         resolved(&app.settings.recent_files),
         resolved(&[other, saved])
@@ -280,7 +281,7 @@ fn missing_recent_file_removed_with_error() {
     h.get_by_label(&t("backstage.recent")).click();
     h.run();
     h.get_by_label(&recent_label(&missing)).click();
-    h.run();
+    crate::common::settle(&mut h);
     let mut args = FluentArgs::new();
     args.set("file", "gone.rcraft");
     let title = t_args("error.open.title", &args);
@@ -298,7 +299,7 @@ fn missing_recent_file_removed_with_error() {
     h.get_by_label(&t("backstage.recent")).click();
     h.run();
     h.get_by_label(&recent_label(&present)).click();
-    h.run();
+    crate::common::settle(&mut h);
     assert_eq!(h.state().ribbon_tab, RibbonTab::Home);
     assert_eq!(
         h.state().active_tab().path.as_deref(),

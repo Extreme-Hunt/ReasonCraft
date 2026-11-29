@@ -213,6 +213,7 @@ fn file_changed_before_first_autosave_still_asks() {
     file::save(&reasoncraft_core::Document::new("Saved"), &path).unwrap();
     let mut app = app_with_recovery(rec.path());
     reasoncraft::file_ops::open_into_app(&mut app, &path);
+    reasoncraft::file_ops::wait_for_opens(&mut app);
     set_claim(&mut app, "Edited");
     // The file changes after it was opened, before the autosave.
     touch_later(&path);
@@ -247,6 +248,7 @@ fn command_line_error_does_not_swallow_recovery_prompt() {
     // As at start: the app offers recovery, then opens the command line.
     let mut app = app_with_recovery(rec.path());
     reasoncraft::file_ops::open_paths(&mut app, [bad.into_os_string()]);
+    reasoncraft::file_ops::wait_for_opens(&mut app);
     assert!(matches!(app.modal, Some(Modal::Error { .. })));
     actions::apply(&mut app, Action::DismissModal);
     recovery::tick(&mut app, 0.0);

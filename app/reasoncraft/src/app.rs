@@ -14,7 +14,7 @@ use crate::canvas::input::Os;
 use crate::canvas::measure::MeasureCache;
 use crate::doc_tab::DocTab;
 use crate::export::{ExportJobs, SharedClipboard, SystemClipboard};
-use crate::file_ops::{FileDialogs, Modal, RfdDialogs, SaveJobs};
+use crate::file_ops::{FileDialogs, Modal, OpenJobs, RfdDialogs, SaveJobs};
 pub use crate::settings::{SETTINGS_KEY, Settings};
 use crate::shell;
 use crate::shell::export_dialog::ExportDialog;
@@ -74,6 +74,9 @@ pub struct ReasonCraftApp {
     pub image_jobs: ImageJobs,
     /// Saves being written (Save, Save As, a save before a close).
     pub saves: SaveJobs,
+    /// Files being read to open (the dialog, recent files, the command
+    /// line, files handed over).
+    pub opens: OpenJobs,
     /// Spelling dictionaries (loaded in the background) and the
     /// misspellings found, shared by all tabs.
     pub spell: SpellService,
@@ -154,6 +157,7 @@ impl ReasonCraftApp {
             export: ExportJobs::new(clipboard, std::env::temp_dir()),
             image_jobs: ImageJobs::default(),
             saves: SaveJobs::default(),
+            opens: OpenJobs::default(),
             status_note: None,
             notes_shown: None,
             recovery: None,
@@ -262,8 +266,9 @@ impl ReasonCraftApp {
     }
 
     /// Whether work runs in the background whose result a later frame
-    /// picks up: exports, images being prepared or decoded, saves,
-    /// spelling dictionaries and suggestions, and autosave writes. The
+    /// picks up: exports, images being prepared or decoded, saves, files
+    /// being read to open, spelling dictionaries and suggestions, and
+    /// autosave writes. The
     /// frame loop keeps looking (see [`Self::show`]); tests step frames
     /// until it is done.
     pub fn background_busy(&self) -> bool {
@@ -271,6 +276,7 @@ impl ReasonCraftApp {
             || self.image_jobs.busy()
             || self.images.busy()
             || self.saves.busy()
+            || self.opens.busy()
             || self.spell.busy()
             || self.recovery.as_ref().is_some_and(|r| r.busy())
     }
@@ -286,6 +292,7 @@ impl ReasonCraftApp {
         actions::poll_exports(self);
         actions::poll_images(self);
         crate::file_ops::poll_saves(self);
+        crate::file_ops::poll_opens(self);
         crate::spell::poll(self);
         crate::instance::poll(self);
         shell::statusbar::expire_notes(&ctx, self);

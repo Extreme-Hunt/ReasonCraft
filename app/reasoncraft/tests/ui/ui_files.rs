@@ -73,7 +73,7 @@ fn save_then_open_roundtrip() {
     h.get_by_label(&t("ribbon.tab.file")).click();
     h.run();
     h.get_by_label(&t("action.open")).click();
-    h.run();
+    settle(&mut h);
     let app = h.state();
     assert_eq!(app.tabs.len(), 1);
     let tab = app.active_tab();

@@ -119,18 +119,22 @@ fn open_reuses_untouched_tab_else_adds() {
 
     let mut app = ReasonCraftApp::new_for_test();
     open_into_app(&mut app, &a);
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(app.tabs.len(), 1, "the untouched new tab is reused");
     assert_eq!(app.tabs[0].path.as_deref(), Some(a.as_path()));
     open_into_app(&mut app, &b);
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(app.tabs.len(), 2);
     assert_eq!(app.active, 1);
     // Already open (by another spelling of the path): activate it.
     open_into_app(&mut app, &dir.path().join(".").join("a.rcraft"));
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(app.tabs.len(), 2);
     assert_eq!(app.active, 0);
     assert!(app.modal.is_none());
 
     open_into_app(&mut app, &dir.path().join("missing.rcraft"));
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(app.tabs.len(), 2);
     assert!(matches!(app.modal, Some(Modal::Error { .. })));
 }
@@ -146,6 +150,7 @@ fn command_line_reports_missing_files_and_bad_ones() {
 
     let mut app = ReasonCraftApp::new_for_test();
     open_paths(&mut app, [dir.path().join("nope.rcraft").into_os_string()]);
+    crate::file_ops::wait_for_opens(&mut app);
     match app.modal.take() {
         Some(Modal::Error { title, message }) => {
             assert!(title.contains("nope.rcraft"), "{title}");
@@ -154,6 +159,7 @@ fn command_line_reports_missing_files_and_bad_ones() {
         other => panic!("a missing file is not reported: {other:?}"),
     }
     open_paths(&mut app, [dir.path().as_os_str().to_owned()]);
+    crate::file_ops::wait_for_opens(&mut app);
     match app.modal.take() {
         Some(Modal::Error { message, .. }) => {
             assert_eq!(message, crate::i18n::t("error.open.not_a_file"));
@@ -162,6 +168,7 @@ fn command_line_reports_missing_files_and_bad_ones() {
     }
     assert_eq!(app.tabs.len(), 1);
     open_paths(&mut app, [bad.into_os_string(), good.into_os_string()]);
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(app.tabs.len(), 1);
     assert_eq!(app.tabs[0].doc.boxes[&app.tabs[0].doc.root].text, "G");
     match &app.modal {
@@ -197,6 +204,7 @@ fn opening_a_file_with_oversized_text_says_it_was_cut() {
 
     let mut app = ReasonCraftApp::new_for_test();
     open_into_app(&mut app, &path);
+    crate::file_ops::wait_for_opens(&mut app);
     let tab = app.active_tab();
     assert_eq!(
         tab.doc.boxes[&tab.doc.root].text.chars().count(),
@@ -211,6 +219,7 @@ fn opening_a_file_with_oversized_text_says_it_was_cut() {
     file::save(&reasoncraft_core::Document::new("n"), &normal).unwrap();
     let mut app = ReasonCraftApp::new_for_test();
     open_into_app(&mut app, &normal);
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(app.status_note, None);
     assert_eq!(app.active_tab().path.as_deref(), Some(normal.as_path()));
     assert!(!app.active_tab().is_dirty());
@@ -227,6 +236,7 @@ fn command_line_paths_are_stored_absolute() {
 
     let mut app = ReasonCraftApp::new_for_test();
     open_paths(&mut app, [relative.into_os_string()]);
+    crate::file_ops::wait_for_opens(&mut app);
     let stored = app.active_tab().path.clone().unwrap();
     assert!(stored.is_absolute(), "{stored:?}");
     assert_eq!(stored.canonicalize().unwrap(), file.canonicalize().unwrap());

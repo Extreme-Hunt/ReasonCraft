@@ -31,8 +31,10 @@ use reasoncraft_core::{
 fn run(app: &mut ReasonCraftApp, actions: impl IntoIterator<Item = Action>) {
     for a in actions {
         apply(app, a);
-        // Saves are written on a worker: the next step sees them done.
+        // Saves are written and opened files read on a worker: the next
+        // step sees them done.
         reasoncraft::file_ops::wait_for_saves(app);
+        reasoncraft::file_ops::wait_for_opens(app);
     }
 }
 

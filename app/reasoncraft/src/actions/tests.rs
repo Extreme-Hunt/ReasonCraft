@@ -406,6 +406,7 @@ fn revision_bumps_on_every_document_change() {
     let mut b = app();
     let before = rev(&b);
     crate::file_ops::open_into_app(&mut b, &path);
+    crate::file_ops::wait_for_opens(&mut b);
     assert_eq!(b.tabs.len(), 1, "loaded into the untouched tab");
     assert!(rev(&b) > before, "open bumps");
 }

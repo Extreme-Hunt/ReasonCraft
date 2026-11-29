@@ -174,6 +174,7 @@ fn hand_over(app: &mut ReasonCraftApp, tx: &Sender<Handover>, paths: Vec<PathBuf
     for action in std::mem::take(&mut app.pending) {
         apply(app, action);
     }
+    crate::file_ops::wait_for_opens(app);
     was_taken.try_recv().is_ok()
 }
 
@@ -213,6 +214,7 @@ fn handed_over_files_wait_for_an_open_dialog() {
     for action in std::mem::take(&mut app.pending) {
         apply(&mut app, action);
     }
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(app.active_tab().path.as_deref(), Some(a.as_path()));
     assert_eq!(app.ribbon_tab, crate::app::RibbonTab::Home, "the map shows");
 }
@@ -291,6 +293,7 @@ fn files_handed_over_during_a_cancelled_close_open_after_it() {
     for action in std::mem::take(&mut app.pending) {
         apply(&mut app, action);
     }
+    crate::file_ops::wait_for_opens(&mut app);
     assert!(was_taken.try_recv().is_ok(), "taken once the close is off");
     assert!(
         app.tabs

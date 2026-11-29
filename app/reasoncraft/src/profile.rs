@@ -69,10 +69,7 @@ pub fn announce(app: &mut crate::app::ReasonCraftApp, profile: &Profile) {
     let mut args = fluent_bundle::FluentArgs::new();
     args.set("value", value.to_string_lossy().into_owned());
     let note = crate::i18n::t_args("profile.not_absolute", &args);
-    app.status_note = Some(match app.status_note.take() {
-        Some(existing) => format!("{existing} {note}"),
-        None => note,
-    });
+    crate::shell::statusbar::add_note(app, note);
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! Restoring a document whose file is open already.
 
 use reasoncraft::actions::{self, Action};
-use reasoncraft::file_ops::open_into_app;
+use reasoncraft::file_ops::{open_into_app, open_paths, wait_for_opens};
 use reasoncraft::recovery::RecoveryChoice;
 
 use super::*;
@@ -13,9 +13,12 @@ fn restore_takes_the_place_of_its_open_file() {
     let path = docs.path().join("robots.rcraft");
     crash_with_edited_file(rec.path(), &path);
     let mut app = app_with_recovery(rec.path());
-    // Opened from the command line while the prompt shows, then a new tab.
-    open_into_app(&mut app, &path);
+    // Opened from the command line (the prompt waits until it landed),
+    // then a new tab, then the prompt shows.
+    open_paths(&mut app, [path.clone().into_os_string()]);
+    wait_for_opens(&mut app);
     actions::apply(&mut app, Action::New);
+    recovery::tick(&mut app, 0.0);
     assert_eq!(app.tabs.len(), 2);
     actions::apply(
         &mut app,
@@ -66,4 +69,71 @@ fn a_restored_copy_that_was_cut_opens_as_an_unsaved_copy() {
         Some(reasoncraft::i18n::t("status.open_cut"))
     );
     assert_eq!(super::root_text(&path), "Saved");
+}
+
+#[test]
+fn a_restored_copy_is_not_replaced_by_a_late_open() {
+    let rec = tempfile::tempdir().unwrap();
+    let docs = tempfile::tempdir().unwrap();
+    let path = docs.path().join("robots.rcraft");
+    crash_with_edited_file(rec.path(), &path);
+    let mut app = app_with_recovery(rec.path());
+    // The file is still being read when its copy is restored.
+    let hold = reasoncraft::jobs::Hold::default();
+    app.opens.hold = Some(hold.clone());
+    open_into_app(&mut app, &path);
+    actions::apply(
+        &mut app,
+        Action::ResolveRecovery(RecoveryChoice::RestoreAll),
+    );
+    wait(&app);
+    hold.release();
+    wait_for_opens(&mut app);
+    assert!(!app.opens.pending());
+    assert_eq!(app.tabs.len(), 1, "the open shows the restored tab");
+    let tab = app.active_tab();
+    assert_eq!(tab.doc.boxes[&tab.doc.root].text, "Edited");
+    assert!(tab.recovered_from.is_some());
+    assert!(tab.has_unsaved_work());
+}
+
+#[test]
+fn the_recovery_prompt_waits_for_command_line_opens() {
+    let rec = tempfile::tempdir().unwrap();
+    let docs = tempfile::tempdir().unwrap();
+    crash_with_edited_file(rec.path(), &docs.path().join("robots.rcraft"));
+    let other = docs.path().join("other.rcraft");
+    file::save(&reasoncraft_core::Document::new("Other"), &other).unwrap();
+    let mut app = app_with_recovery(rec.path());
+    let hold = reasoncraft::jobs::Hold::default();
+    app.opens.hold = Some(hold.clone());
+    open_paths(&mut app, [other.clone().into_os_string()]);
+    recovery::tick(&mut app, 0.0);
+    assert!(
+        app.modal.is_none(),
+        "the prompt waits while the file is read"
+    );
+    hold.release();
+    wait_for_opens(&mut app);
+    assert_eq!(app.active_tab().path.as_deref(), Some(other.as_path()));
+    recovery::tick(&mut app, 0.0);
+    assert_eq!(offered(&app).len(), 1);
+}
+
+/// A note shown at start (the recovery folder, the profile variable) is
+/// not wiped by what opening a file says: the open's note follows it.
+#[test]
+fn an_open_note_follows_the_startup_note() {
+    let docs = tempfile::tempdir().unwrap();
+    let path = docs.path().join("huge.rcraft");
+    let mut doc = reasoncraft_core::Document::new("");
+    // Saved unchecked, as a hostile file would hold it: opening cuts it.
+    doc.boxes[&doc.root].text = "x".repeat(reasoncraft_core::MAX_BOX_CHARS + 1);
+    file::save(&doc, &path).unwrap();
+    let mut app = reasoncraft::ReasonCraftApp::new_for_test();
+    app.status_note = Some("Startup note.".into());
+    open_paths(&mut app, [path.into_os_string()]);
+    wait_for_opens(&mut app);
+    let cut = reasoncraft::i18n::t("status.open_cut");
+    assert_eq!(app.status_note, Some(format!("Startup note. {cut}")));
 }

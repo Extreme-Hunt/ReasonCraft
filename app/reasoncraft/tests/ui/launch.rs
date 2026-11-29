@@ -17,6 +17,7 @@ fn cli_path_opens_file() {
 
     let mut app = ReasonCraftApp::new_for_test();
     reasoncraft::file_ops::open_paths(&mut app, [path.clone().into_os_string()]);
+    reasoncraft::file_ops::wait_for_opens(&mut app);
     assert!(app.modal.is_none());
     let tab = app.tabs.iter().find(|t| t.path.as_deref() == Some(&path));
     let tab = tab.expect("the file opens in a tab");

@@ -171,6 +171,7 @@ fn e2e_snippets_language_outline_save_reopen() {
     assert!(app.modal.is_none(), "a saved tab closes without asking");
     fake.set_open(path);
     apply(&mut app, Action::Open);
+    reasoncraft::file_ops::wait_for_opens(&mut app);
     assert!(app.modal.is_none(), "open failed: {:?}", app.modal);
 
     let reopened = &app.active_tab().doc;

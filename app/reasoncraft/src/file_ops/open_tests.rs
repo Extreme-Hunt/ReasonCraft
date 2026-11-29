@@ -34,6 +34,7 @@ fn open_keeps_a_blank_tab_with_an_image_coming() {
     let root = app.tabs[0].doc.root;
     app.tabs[0].pending_images.insert(root, JobId::next());
     open_into_app(&mut app, &a);
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(app.tabs.len(), 2, "the image being prepared is kept");
     assert_eq!(app.active, 1);
     assert!(!app.tabs[0].pending_images.is_empty());
@@ -46,6 +47,7 @@ fn save_asks_when_the_file_changed_on_disk() {
     file::save(&Document::new("Theirs"), &path).unwrap();
     let mut app = ReasonCraftApp::new_for_test();
     open_into_app(&mut app, &path);
+    crate::file_ops::wait_for_opens(&mut app);
     let tab = &mut app.tabs[0];
     tab.edit(|d| d.set_text(d.root, "Mine")).unwrap();
     // Another app saves the file meanwhile.
@@ -104,6 +106,7 @@ fn the_changed_on_disk_check_runs_on_the_worker() {
     file::save(&Document::new("Theirs"), &path).unwrap();
     let mut app = ReasonCraftApp::new_for_test();
     open_into_app(&mut app, &path);
+    crate::file_ops::wait_for_opens(&mut app);
     app.tabs[0].edit(|d| d.set_text(d.root, "Mine")).unwrap();
     touch_later(&path);
     let hold = crate::jobs::Hold::default();
@@ -166,6 +169,7 @@ fn save_as_onto_a_file_open_in_a_clean_tab_closes_that_tab() {
     apply(&mut app, Action::ActivateTab(0));
     fake.set_open(x.clone());
     apply(&mut app, Action::Open);
+    crate::file_ops::wait_for_opens(&mut app);
     assert_eq!(shown_text(&app), "New", "Open of x shows a stale tab");
 }
 

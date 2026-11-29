@@ -39,9 +39,12 @@ pub(crate) fn defer_offer(app: &mut ReasonCraftApp) {
     }
 }
 
-/// Show the recovery prompt put aside, once no other message is open.
+/// Show the recovery prompt put aside, once the files named on the
+/// command line landed and no other message is open (a command-line error
+/// shows first).
 pub(crate) fn resume_offer(app: &mut ReasonCraftApp) {
     if app.modal.is_none()
+        && !app.opens.from_command_line()
         && let Some(docs) = app.recovery_offer.take()
     {
         app.modal = Some(Modal::Recover(docs));
@@ -91,7 +94,7 @@ pub(crate) fn resolve(app: &mut ReasonCraftApp, choice: RecoveryChoice) {
 fn restore(app: &mut ReasonCraftApp, doc: &RecoveredDoc) -> Result<(), FileError> {
     let pkg = file::open_package(&doc.package)?;
     if let Some(note) = file_ops::open_note(&pkg) {
-        app.status_note = Some(note);
+        crate::shell::statusbar::add_note(app, note);
     }
     let cut = pkg.cut_on_open;
     let mut tab = DocTab::from_package(pkg);

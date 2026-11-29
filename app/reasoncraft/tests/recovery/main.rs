@@ -58,6 +58,7 @@ pub fn crash_with_edited_file(rec: &Path, path: &Path) {
     file::save(&doc, path).unwrap();
     let mut app = app_with_recovery(rec);
     reasoncraft::file_ops::open_into_app(&mut app, path);
+    reasoncraft::file_ops::wait_for_opens(&mut app);
     set_claim(&mut app, "Edited");
     autosave(&mut app, 0.0);
     assert!(recovery_file(&app, 0).is_file());

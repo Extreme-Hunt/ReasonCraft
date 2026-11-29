@@ -44,6 +44,7 @@ mod import_argdown;
 mod launch;
 mod layout_direction;
 mod minimap;
+mod opening;
 mod outline;
 mod panel_rows;
 mod ribbon_collapsed;

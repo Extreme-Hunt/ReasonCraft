@@ -5,9 +5,9 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use reasoncraft_core::Uuid;
-use reasoncraft_core::file::{self, FileError};
 
-use super::{FileOp, remove_tab, show_error, tab_index};
+use super::open_job::{OpenFrom, start_all, start_open};
+use super::{remove_tab, tab_index};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
 
@@ -19,30 +19,25 @@ pub fn open_with_dialog(app: &mut ReasonCraftApp) {
 }
 
 /// Open `path` in a tab, or show why it cannot be opened (no tab changes).
+/// The file is read on a worker and lands in a later frame.
 pub fn open_into_app(app: &mut ReasonCraftApp, path: &Path) {
-    if let Err(err) = try_open(app, path) {
-        show_error(app, FileOp::Open, path, &err);
-    }
+    start_open(app, path, OpenFrom::Dialog);
 }
 
 /// Open `path` from the recent-files list. When it cannot be opened, say
 /// why; when it is gone, it also leaves the list.
 pub fn open_recent(app: &mut ReasonCraftApp, path: &Path) {
-    if let Err(err) = try_open(app, path) {
-        if matches!(path.try_exists(), Ok(false)) {
-            app.settings.recent_files.retain(|p| p != path);
-        }
-        show_error(app, FileOp::Open, path, &err);
-    }
+    start_open(app, path, OpenFrom::Recent);
 }
 
 /// Open the files named on the command line; the first one that fails to
 /// open (also one that does not exist, or a folder) is shown.
 pub fn open_paths(app: &mut ReasonCraftApp, args: impl IntoIterator<Item = OsString>) {
-    if let Some((path, err)) = open_all(app, args.into_iter().map(PathBuf::from)) {
-        // The recovery prompt of this start shows once the error is closed.
+    let paths = args.into_iter().map(PathBuf::from);
+    if start_all(app, paths, OpenFrom::CommandLine) {
+        // The recovery prompt of this start shows once the files landed
+        // and an error is closed.
         crate::recovery::defer_offer(app);
-        show_error(app, FileOp::Open, &path, &err);
     }
 }
 
@@ -55,29 +50,7 @@ pub fn open_handed_over(app: &mut ReasonCraftApp, paths: Vec<PathBuf>) {
     if app.ribbon_tab == crate::app::RibbonTab::File {
         app.ribbon_tab = crate::app::RibbonTab::Home;
     }
-    if let Some((path, err)) = open_all(app, paths) {
-        show_error(app, FileOp::Open, &path, &err);
-    }
-}
-
-/// Open each of `paths`, an open one by activating its tab; returns the
-/// first that failed, and why.
-pub(crate) fn open_all(
-    app: &mut ReasonCraftApp,
-    paths: impl IntoIterator<Item = PathBuf>,
-) -> Option<(PathBuf, FileError)> {
-    let mut first_error = None;
-    for path in paths {
-        let opened = if path.is_dir() {
-            Err(FileError::NotAReasonCraftFile)
-        } else {
-            try_open(app, &path)
-        };
-        if let Err(err) = opened {
-            first_error.get_or_insert((path, err));
-        }
-    }
-    first_error
+    start_all(app, paths, OpenFrom::HandedOver);
 }
 
 /// Whether `tab` shows the file `path`, whose resolved form is `resolved`
@@ -138,44 +111,6 @@ fn is_untouched(tab: &DocTab) -> bool {
             .boxes
             .get(&tab.doc.root)
             .is_some_and(|b| b.text.is_empty())
-}
-
-/// Open `path`: activate its tab if it is already open, else load it into
-/// the active tab when that one is untouched, else into a new tab. Either
-/// way it goes first in the recent files. A relative path (from the
-/// command line) is made absolute first: the tab, the recent files and a
-/// recovered copy must not depend on the folder the app was started in.
-fn try_open(app: &mut ReasonCraftApp, path: &Path) -> Result<(), FileError> {
-    let path = std::path::absolute(path)?;
-    open_or_activate(app, &path)?;
-    app.settings.push_recent(&path);
-    crate::instance::log_opened(&path);
-    Ok(())
-}
-
-fn open_or_activate(app: &mut ReasonCraftApp, path: &Path) -> Result<(), FileError> {
-    // On this thread: the file is read here anyway.
-    let resolved = path.canonicalize().ok();
-    let open_tab = (app.tabs.iter()).position(|tab| shows_file(tab, path, resolved.as_deref()));
-    if let Some(i) = open_tab {
-        app.active = i;
-        return Ok(());
-    }
-    let pkg = file::open_package(path)?;
-    if let Some(note) = open_note(&pkg) {
-        app.status_note = Some(note);
-    }
-    let cut = pkg.cut_on_open;
-    let mut tab = DocTab::from_package(pkg);
-    if cut {
-        as_unsaved_copy(&mut tab);
-    } else {
-        tab.path = Some(path.to_path_buf());
-        tab.resolved_path = resolved;
-        tab.disk_mtime = crate::recovery::file_mtime(path);
-    }
-    place_tab(app, tab);
-    Ok(())
 }
 
 /// What the status bar says about an opened `pkg`: that something was

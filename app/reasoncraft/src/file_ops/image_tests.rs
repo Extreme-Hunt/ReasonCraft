@@ -56,6 +56,7 @@ fn image_roundtrip_through_save() {
     apply(&mut app, Action::CloseTab(0));
     fake.set_open(path);
     apply(&mut app, Action::Open);
+    crate::file_ops::wait_for_opens(&mut app);
     assert!(app.modal.is_none(), "{:?}", app.modal);
     let tab = app.active_tab();
     assert_eq!(tab.doc.boxes[&premise].image.as_ref(), Some(&image));
@@ -126,6 +127,7 @@ fn unknown_zip_entries_survive_open_and_save_in_the_app() {
 
     let mut app = ReasonCraftApp::new_for_test();
     open_into_app(&mut app, &path);
+    crate::file_ops::wait_for_opens(&mut app);
     apply(&mut app, Action::AddReason);
     apply(&mut app, Action::Save);
     crate::file_ops::wait_for_saves(&mut app);
