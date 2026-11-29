@@ -3,6 +3,25 @@
 All notable changes to ReasonCraft are listed here.
 A version's heading says "Unreleased" until its release is prepared; then it gets the release date (docs/release.md, release checklist).
 
+## [0.2.0] — 2026-11-29
+
+### Changed
+- Files open in the background: Open, Recent, the command line and files handed over by a double-click read without freezing the window, with "Opening…" in the status bar; a file already open, or restored after a crash, is only brought to the front.
+- Closing the window while a file is being handed to it (a double-click in Explorer at that moment) keeps the window open and opens the file, and the status bar says why, instead of dropping it.
+- Screen readers see every box and card of the map, not only those on screen; moving a screen reader's focus to an item selects it and scrolls it into view.
+- Numbers are written with the separators of the interface language (1,234 in English, 1.234 in Dutch); line and version numbers stay plain.
+- Large maps redraw faster: the map is laid out once per change instead of every frame, and deleting a very large branch takes a fraction of a second.
+
+### Fixed
+- At 200 % interface size the About page no longer runs past the window, and the Snippets tab's empty-state text is no longer cut off.
+- Recent shows network paths as `\\server\share\…`, without the `\\?\UNC\` prefix.
+- A `REASONCRAFT_PROFILE_DIR` that is not an absolute path is now reported in the status bar too, not only on the console.
+
+### Other
+- `chrono` replaced by `jiff` for timestamps (file timestamps and recovery files keep their format).
+- The licence list on the About page includes the NOTICE files of the libraries that ship one, and names svg2pdf's MPL-2.0 parts; the OFL text no shipped font uses is gone.
+- More release checks run in CI: each MSI is installed, run and uninstalled (x64, x86, arm64), its licence and finish pages are checked, LibreOffice opens the Word exports, the Linux build starts on Wayland, and the interface is checked at 200 % in both languages.
+
 ## [0.1.0] — 2026-11-08
 
 The first release.
@@ -60,4 +79,5 @@ The first release.
 - `SHA256SUMS.txt` and build provenance (`gh attestation verify`) with every release, and `reasoncraft --version`.
 - The app starts on machines without a usable GPU (software rendering, then OpenGL) and shows an error dialog if no renderer works.
 
+[0.2.0]: https://github.com/Extreme-Hunt/ReasonCraft/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Extreme-Hunt/ReasonCraft/releases/tag/v0.1.0
