@@ -269,9 +269,14 @@ pub fn poll(app: &mut ReasonCraftApp) {
 }
 
 /// Whether files handed to the window are not open yet: taken and waiting
-/// for a dialog to close, or being read. A close must not drop them.
+/// for a dialog to close, or being read (not other opens). A close must not drop them.
 pub(crate) fn files_to_open(app: &ReasonCraftApp) -> bool {
-    !app.incoming.waiting.is_empty() || app.opens.pending()
+    !app.incoming.waiting.is_empty() || app.opens.from_handover()
+}
+
+/// The files taken and waiting to open, for the caller to open.
+pub(crate) fn take_waiting(app: &mut ReasonCraftApp) -> Vec<PathBuf> {
+    std::mem::take(&mut app.incoming.waiting)
 }
 
 /// The environment variable that, in debug builds, names a file each

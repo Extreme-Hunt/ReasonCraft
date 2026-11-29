@@ -102,11 +102,8 @@ pub(super) fn resolve_closing(app: &mut ReasonCraftApp, quit: bool) {
         return;
     }
     app.modal = None;
-    if quit && !crate::instance::files_to_open(app) {
+    if quit && let_go(app) {
         app.export.stop();
-    }
-    if quit {
-        let_go(app);
     }
 }
 
@@ -270,13 +267,18 @@ pub(crate) fn close_after_exports(app: &mut ReasonCraftApp) {
 
 /// Let the window go, unless files were handed to it that are not open
 /// yet: they were accepted for a window that stays, so the close stops
-/// (the next poll opens them) and the status bar says why.
-fn let_go(app: &mut ReasonCraftApp) {
+/// (they open now, the dialogs being cleared) and the status bar says why.
+/// Whether the window was let go.
+fn let_go(app: &mut ReasonCraftApp) -> bool {
     if crate::instance::files_to_open(app) {
         app.modal = None;
+        let paths = crate::instance::take_waiting(app);
+        crate::file_ops::open_handed_over(app, paths);
         crate::shell::statusbar::add_note(app, t("instance.close_stopped"));
+        false
     } else {
         app.confirm_close();
+        true
     }
 }
 

@@ -98,6 +98,14 @@ impl OpenJobs {
         self.pending.iter().any(|p| cli(p.from)) || self.failures.iter().any(|f| cli(f.from))
     }
 
+    /// Whether a file a later launch handed over is being read or waits to
+    /// land: a close must not drop it.
+    // Named for where the opens came from, not a conversion.
+    #[allow(clippy::wrong_self_convention)]
+    pub(crate) fn from_handover(&self) -> bool {
+        (self.pending.iter()).any(|p| p.from == OpenFrom::HandedOver)
+    }
+
     fn next_batch(&mut self) -> u64 {
         self.last_batch += 1;
         self.last_batch
