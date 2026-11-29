@@ -4,7 +4,8 @@
 //! Runs cargo-about 0.9.3 (installed as `docs/release.md` says)
 //! over the app's run-time dependencies on every release platform (see
 //! `xtask/about.toml`) and writes `app/reasoncraft/assets/licences/crates.txt`:
-//! each distinct licence text once, with the crates under it. The file is
+//! each distinct licence text once, with the crates under it, then the
+//! `NOTICE` file of each crate that ships one. The file is
 //! committed; regenerate it whenever `Cargo.lock` changes.
 
 use std::collections::BTreeSet;
@@ -61,6 +62,7 @@ pub fn notices() -> Result<()> {
             text.join("\n"),
         ));
     }
+    entries.extend(notice_files(&about)?);
     entries.sort();
     entries.dedup();
     let mut file = String::from(
@@ -79,4 +81,46 @@ pub fn notices() -> Result<()> {
     write(&path, file.as_bytes())?;
     println!("{} licence texts for the crates", entries.len());
     Ok(())
+}
+
+/// The names a crate's notice file goes by, next to its `Cargo.toml`.
+const NOTICE_NAMES: [&str; 3] = ["NOTICE", "NOTICE.txt", "NOTICE.md"];
+
+/// The `NOTICE` file of every shipped crate that has one, as entries named
+/// "NOTICE file" (cargo-about lists run-time crates only, so a build-script
+/// crate's notice is not collected).
+fn notice_files(about: &Value) -> Result<Vec<(String, Vec<String>, String)>> {
+    let mut entries = Vec::new();
+    for krate in about["crates"].as_array().ok_or("no `crates` list")? {
+        let package = &krate["package"];
+        let name = package["name"].as_str().unwrap_or("?");
+        if name.starts_with("reasoncraft") {
+            continue;
+        }
+        let manifest = package["manifest_path"]
+            .as_str()
+            .ok_or("no manifest path")?;
+        let dir = std::path::Path::new(manifest)
+            .parent()
+            .ok_or("no crate folder")?;
+        let Some(path) = NOTICE_NAMES
+            .iter()
+            .map(|n| dir.join(n))
+            .find(|p| p.is_file())
+        else {
+            continue;
+        };
+        let text = std::fs::read_to_string(&path)?;
+        let text: Vec<&str> = text.lines().map(str::trim_end).collect();
+        let version = package["version"].as_str().unwrap_or("?");
+        entries.push((
+            "NOTICE file".to_owned(),
+            vec![format!("{name} {version}")],
+            text.join(
+                "
+",
+            ),
+        ));
+    }
+    Ok(entries)
 }

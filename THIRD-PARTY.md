@@ -5,6 +5,15 @@
 Pure-Rust Hunspell-compatible spell checker, used unmodified from crates.io and confined to the `reasoncraft_spell` crate.
 Source: https://github.com/helix-editor/spellbook. Licence: Mozilla Public License 2.0.
 
+## svg2pdf (MIT OR Apache-2.0, with MPL-2.0 and CC0 parts)
+
+Used unmodified from crates.io for the PDF export. Its `NOTICE` names two parts under other licences, and About › Licences carries that file in full:
+
+- MPL-2.0: the `image_rect`, `fit_view_box` and `calc_node_bbox` functions in `src/util/helper.rs` and parts of `draw_path` in `src/render/path.rs`, taken from resvg (https://github.com/RazrFalcon/resvg). They stay in svg2pdf's source files as published; we change none of them.
+- CC0 1.0: the ICC colour profiles in `src/icc/`, compiled in with `include_bytes!`.
+
+cargo-deny reads only the crate's declared `MIT OR Apache-2.0`, so these two are named here. The NOTICE file of subsetter 0.2.6 (MIT code adapted from ttf-parser and fonttools) is carried the same way.
+
 ## WordCraft (used under MIT OR Apache-2.0)
 
 The ribbon's group fitting (groups shrink to compact, then collapse into a drop-down, from the right; `app/reasoncraft/src/shell/ribbon/fit.rs`) and its scroll edge cues (`app/reasoncraft/src/shell/ribbon/overflow.rs`) are adapted from WordCraft, and changed. So are, from WordCraft's commit `aadb077`, the workspace version command (`xtask/src/version.rs`), the Windows installer's licence page (`xtask/src/licence.rs`, ported from its `packaging/windows/package.ps1`), and the Windows installer source, its install-policy checks and its build scripts (`packaging/windows/reasoncraft.wxs`, `install-policy.wxi`, `install-policy.json`, `check-install-policy.ps1`, `test-install-policy.ps1`, `package.ps1`, `sign.ps1` and `test-packaging-script.ps1`), the shared packaging setup (`.shellcheckrc` and `packaging/env.sh`), the Linux packaging (`packaging/linux/package.sh`, `nfpm.yaml`, `postinst.sh`, `io.github.Extreme_Hunt.ReasonCraft.metainfo.xml.in`, `flatpak-bundle.sh` and `flatpak/io.github.Extreme_Hunt.ReasonCraft.bundle.yml`) the macOS packaging (`packaging/macos/Info.plist.in`, `entitlements.plist`, `import-cert.sh` and `package.sh`), and the install-policy job of `.github/workflows/packaging-lint.yml`; each file's header says what changed, except `install-policy.json`, which as JSON has no comments: it keeps WordCraft's format with ReasonCraft's IDs, GUIDs and registry keys. Source: https://github.com/storytold/wordcraft. Its NOTICE reads:

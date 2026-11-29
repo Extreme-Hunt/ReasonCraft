@@ -10,7 +10,7 @@
 - [ ] Signing and notarization once the secrets exist (the dry run and CI on all three platforms are green: the macOS code compiles and its tests pass, the DMG's app starts with `--version` on CI)
 - [ ] Release checklist in [release.md](release.md): interactive installer run in the VM (licence page), 200 % UI-scale check, a real Mac check of the DMG, Wayland and the real Linux clipboard, Word/LibreOffice open checks; an install smoke test of the arm64 MSI on `windows-11-arm`
 - [ ] macOS: open a double-clicked `.rcraft` (Apple Event, ruling S6-T11-2), custom app menu (Hide/Quit through the unsaved prompt), Dock-quit prompt; a DMG background (needs a design)
-- [ ] Consider collecting Apache NOTICE files (ruling PK-1); drop the Noto Emoji OFL entry if the font isn't compiled in
+- [x] Consider collecting Apache NOTICE files (ruling PK-1; done, ruling OI-6); drop the Noto Emoji OFL entry if the font isn't compiled in
 - [ ] Owner review of the Dutch glossary ([glossary-nl.md](glossary-nl.md))
 - [x] Split files at ~400 lines before the next feature (canvas/input.rs, shell/icons/mod.rs) (done 2026-11-29)
 - [x] Open still runs on the UI thread (ruling B6-5); save is a background job (done 2026-11-29, ruling OI-4)

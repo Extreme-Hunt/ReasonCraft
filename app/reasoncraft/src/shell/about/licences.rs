@@ -212,6 +212,41 @@ mod tests {
     }
 
     #[test]
+    fn crate_notices_include_notice_files() {
+        let notices: Vec<_> = crate_licences()
+            .iter()
+            .filter(|c| c.name == "NOTICE file")
+            .collect();
+        for krate in ["subsetter ", "svg2pdf "] {
+            let found = notices.iter().find(|c| c.used_by.starts_with(krate));
+            assert!(found.is_some(), "{krate}'s NOTICE is listed");
+        }
+        let svg2pdf = notices.iter().find(|c| c.used_by.starts_with("svg2pdf "));
+        assert!(svg2pdf.unwrap().entry.contains("Mozilla Public License"));
+        // cfg_aliases is a build dependency: not shipped, not listed.
+        assert!(
+            notices
+                .iter()
+                .all(|c| !c.used_by.starts_with("cfg_aliases"))
+        );
+    }
+
+    /// Noto Emoji needs egui's `monochrome_emoji_fonts` feature, which the app
+    /// leaves off, so no OFL font is in the binary or the export's font
+    /// database. The OFL entry stays because it is the licence `epaint_default_fonts`
+    /// declares; enabling the feature would make it apply (ruling OI-6).
+    #[test]
+    fn noto_emoji_is_not_compiled_in() {
+        let fonts = eframe::egui::FontDefinitions::default();
+        assert!(!fonts.font_data.contains_key("NotoEmoji-Regular"));
+        assert!(fonts.font_data.contains_key("Hack"));
+        let ofl = crate_licences()
+            .iter()
+            .find(|c| c.name == "SIL Open Font License 1.1");
+        assert!(ofl.is_some_and(|c| c.used_by.starts_with("epaint_default_fonts ")));
+    }
+
+    #[test]
     fn crate_notices_split_with_either_line_ending() {
         let lf = format!(
             "Intro\n\n{RULE}\nMIT License\nUsed by: a 1.0, b 2.0\n\nText one\n\n\
