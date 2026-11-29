@@ -21,6 +21,7 @@ mod numbers;
 mod pen;
 pub mod rating;
 pub mod source_icons;
+pub mod words;
 
 use eframe::egui::{Align, Color32, Pos2, Rect};
 use reasoncraft_core::{BoxKind, ConnectorStyle, Item, Measure, NodeId};

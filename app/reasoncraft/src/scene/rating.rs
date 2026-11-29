@@ -7,8 +7,8 @@ use reasoncraft_core::{Acceptance, BoxNode, CardStrength, Role, SourceRating};
 
 use reasoncraft_core::layout::BOX_TEXT_PAD;
 
+use super::words::SceneWords;
 use super::{PathEl, Shape};
-use crate::i18n::t_lang;
 use crate::theme::Tokens;
 
 /// The colour of a card in `role`.
@@ -79,18 +79,7 @@ pub fn card_colour(t: &Tokens, role: Role, strength: Option<CardStrength>) -> Co
 /// The label inside a card frame in `lang`, e.g. "strongly supports".
 /// Its strength dots ([`rating_dots`]) are drawn beside it.
 pub fn rating_label(lang: &str, role: Role, strength: Option<CardStrength>) -> String {
-    let role = match role {
-        Role::Supports => "supports",
-        Role::Opposes => "opposes",
-        Role::Rebuts => "rebuts",
-    };
-    let prefix = match strength {
-        None => "role",
-        Some(CardStrength::Strong) => "rating.strong",
-        Some(CardStrength::Weak) => "rating.weak",
-        Some(CardStrength::Nil) => "rating.nil",
-    };
-    t_lang(lang, &format!("{prefix}.{role}"))
+    SceneWords::of(lang).rating(role, strength).to_owned()
 }
 
 /// How many strength dots lead a card's rating label: two for strong, one

@@ -32,6 +32,7 @@ mod help;
 mod release;
 mod ribbon_fit;
 mod ribbon_reach;
+mod scene_words;
 
 static LANGUAGE: Mutex<()> = Mutex::new(());
 

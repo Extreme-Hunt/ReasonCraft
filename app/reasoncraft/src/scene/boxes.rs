@@ -7,8 +7,9 @@ use reasoncraft_core::{BoxKind, BoxNode, SourceType};
 use super::build::Builder;
 use super::metrics::{content_rect, font_for, image_rect, screen_font};
 use super::source_icons::source_icon_shapes_px;
+use super::words::SceneWords;
 use super::{PathEl, Shape};
-use crate::i18n::{t, t_lang};
+use crate::i18n::ui_language;
 
 pub const BOX_RADIUS: f32 = 7.0;
 const SOURCE_RADIUS: f32 = 5.0;
@@ -77,7 +78,7 @@ impl Builder<'_> {
             self.shapes.push(Shape::Image {
                 rect: image_rect(body, img),
                 asset: img.asset.clone(),
-                missing: t_lang(self.opts.lang, "image.missing"),
+                missing: SceneWords::of(self.opts.lang).image_missing.clone(),
             });
         }
         // The inline editor shows the text of the box being edited.
@@ -102,7 +103,10 @@ impl Builder<'_> {
                     if self.opts.for_export {
                         return;
                     }
-                    (t("canvas.empty_claim"), tk.text_muted)
+                    (
+                        SceneWords::of(ui_language()).empty_claim.clone(),
+                        tk.text_muted,
+                    )
                 } else {
                     (text.to_owned(), text_colour)
                 };
@@ -133,8 +137,8 @@ impl Builder<'_> {
         if screen_font(SOURCE_TYPE_SIZE, self.opts.zoom).is_none() {
             return;
         }
-        let name = t_lang(self.opts.lang, &format!("source.{}", source_type.key()));
-        let width = self.text_width(&name, SOURCE_TYPE_SIZE);
+        let name = SceneWords::of(self.opts.lang).source_type(source_type);
+        let width = self.text_width(name, SOURCE_TYPE_SIZE);
         let line_height = self.fonts.line_height(SOURCE_TYPE_SIZE);
         let total = SOURCE_ICON + SOURCE_ICON_GAP + width;
         let centre = pos2(world.center().x, world.top() + 14.0);
@@ -151,7 +155,7 @@ impl Builder<'_> {
                 icon.right() + SOURCE_ICON_GAP,
                 centre.y - self.row_height(SOURCE_TYPE_SIZE) / 2.0,
             ),
-            rows: vec![name],
+            rows: vec![name.to_owned()],
             size: SOURCE_TYPE_SIZE,
             bold: true,
             color: self.opts.tokens.box_text,

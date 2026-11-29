@@ -106,13 +106,12 @@ pub(super) fn glyphs(
         if !clip.intersects(rect) {
             continue;
         }
-        let label = link_label(url);
         let response = ui.interact(
             rect,
             ui.scope_id().with(("link_glyph", id)),
             Sense::click_and_drag(),
         );
-        response.widget_info(|| WidgetInfo::labeled(Role::Link, true, &label));
+        response.widget_info(|| WidgetInfo::labeled(Role::Link, true, link_label(url)));
         let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
         // An unsafe link is never opened: the click explains why instead.
         if response.on_hover_text(visible_link(url)).clicked() {

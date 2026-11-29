@@ -174,15 +174,21 @@ pub(super) fn badges(
         if !clip.intersects(rect) {
             continue;
         }
-        let label = badge_label(node.comments.len());
+        // The label is only built when something reads it.
+        let count = node.comments.len();
         let response = ui.interact(
             rect,
             ui.scope_id().with(("comment_badge", id)),
             Sense::click_and_drag(),
         );
-        response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
+        response.widget_info(|| WidgetInfo::labeled(Role::Button, true, badge_label(count)));
         let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
-        if response.on_hover_text(&label).clicked() {
+        if response
+            .on_hover_ui(|ui| {
+                ui.label(badge_label(count));
+            })
+            .clicked()
+        {
             pending.push(Action::OpenComments(id));
         }
     }
