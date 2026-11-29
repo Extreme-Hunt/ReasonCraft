@@ -149,8 +149,8 @@ fn recover_body(docs: &[RecoveredDoc]) -> String {
             .as_ref()
             .map_or_else(|| t("recovery.never_saved"), |p| p.display().to_string());
         args.set("file", file);
-        let time = doc.meta.saved_at.with_timezone(&chrono::Local);
-        args.set("time", time.format("%Y-%m-%d %H:%M").to_string());
+        let time = doc.meta.saved_at.to_zoned(jiff::tz::TimeZone::system());
+        args.set("time", time.strftime("%Y-%m-%d %H:%M").to_string());
         body.push_str("\n• ");
         body.push_str(&t_args("recovery.entry", &args));
     }

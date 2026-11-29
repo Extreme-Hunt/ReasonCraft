@@ -136,3 +136,20 @@ fn new_fields_do_not_leak_into_extra() {
     assert!(back.boxes[&root].extra.is_empty());
     assert_eq!(back, d);
 }
+
+#[test]
+fn now_is_rfc3339_seconds_utc() {
+    let shape: String = now_rfc3339()
+        .chars()
+        .map(|c| if c.is_ascii_digit() { '9' } else { c })
+        .collect();
+    assert_eq!(shape, "9999-99-99T99:99:99Z");
+}
+
+#[test]
+fn dates_are_utc_rfc3339() {
+    let at = |secs| rfc3339_secs(jiff::Timestamp::from_second(secs).unwrap());
+    assert_eq!(at(0), "1970-01-01T00:00:00Z");
+    assert_eq!(at(951_782_400), "2000-02-29T00:00:00Z");
+    assert_eq!(at(1_792_930_989), "2026-10-25T12:23:09Z");
+}

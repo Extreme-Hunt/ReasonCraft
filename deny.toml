@@ -65,7 +65,4 @@ ignore = [
     { id = "RUSTSEC-2026-0546", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
     { id = "RUSTSEC-2026-0547", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
     { id = "RUSTSEC-2026-0548", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
-    # chrono is unmaintained, with no known vulnerability; replacing it
-    # (jiff or time) is in docs/todo.md.
-    { id = "RUSTSEC-2026-0543", reason = "unmaintained, no vulnerability; replacement planned" },
 ]

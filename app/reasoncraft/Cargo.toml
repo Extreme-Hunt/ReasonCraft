@@ -38,7 +38,7 @@ docx-rs = { version = "0.4", default-features = false }
 zip.workspace = true
 unicode-normalization = "0.1.26"
 # Autosave: the recovery folder's meta files.
-chrono = { workspace = true, features = ["serde"] }
+jiff = { workspace = true, features = ["serde"] }
 serde_json.workspace = true
 # Reads the settings file as eframe writes it (see `src/settings_store.rs`).
 ron = "0.12"

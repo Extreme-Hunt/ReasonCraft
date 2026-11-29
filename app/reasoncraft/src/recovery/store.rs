@@ -26,7 +26,7 @@ use std::thread::JoinHandle;
 use std::time::SystemTime;
 
 use crate::jobs::Hold;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use reasoncraft_core::{Package, Uuid};
 use serde::{Deserialize, Serialize};
 
@@ -46,7 +46,7 @@ pub struct RecoveryMeta {
     pub original_mtime: Option<SystemTime>,
     /// The tab's name.
     pub title: String,
-    pub saved_at: DateTime<Utc>,
+    pub saved_at: Timestamp,
 }
 
 /// An autosaved document left behind by an app that did not exit normally.

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use chrono::Utc;
+use jiff::Timestamp;
 use reasoncraft_core::{Document, Package, Uuid};
 
 use super::{RecoveryMeta, RecoveryStore};
@@ -12,7 +12,7 @@ fn meta(title: &str) -> RecoveryMeta {
         original: None,
         original_mtime: None,
         title: title.to_owned(),
-        saved_at: Utc::now(),
+        saved_at: Timestamp::now(),
     }
 }
 
@@ -301,4 +301,16 @@ fn later_hands_the_offer_on() {
     b.wait_idle();
     let c = RecoveryStore::open(dir.path().to_path_buf()).unwrap();
     assert_eq!(c.orphaned().len(), 1, "offered again once B let go");
+}
+
+#[test]
+fn recovery_meta_written_by_chrono_still_reads() {
+    let json = r#"{"original":null,"original_mtime":null,"title":"Robots","saved_at":"2026-11-29T10:11:12.123456789Z"}"#;
+    let meta: RecoveryMeta = serde_json::from_str(json).unwrap();
+    assert_eq!(
+        meta.saved_at,
+        "2026-11-29T10:11:12.123456789Z"
+            .parse::<Timestamp>()
+            .unwrap()
+    );
 }

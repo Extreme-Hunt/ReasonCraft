@@ -1,7 +1,7 @@
 //! The document model: boxes, cards and the document that owns them.
 
-use chrono::{SecondsFormat, Utc};
 use indexmap::IndexMap;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use uuid::Uuid;
@@ -21,7 +21,12 @@ pub use source_type::SourceType;
 
 /// The current time as an RFC 3339 string with second precision.
 pub fn now_rfc3339() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
+    rfc3339_secs(Timestamp::now())
+}
+
+/// `at` in UTC as `2026-10-25T14:03:09Z`: also the W3CDTF Word expects.
+fn rfc3339_secs(at: Timestamp) -> String {
+    at.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
 }
 
 /// Whether `v` is its type's default, for fields left out of the file

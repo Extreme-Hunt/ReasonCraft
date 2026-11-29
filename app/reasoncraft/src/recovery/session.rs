@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use chrono::Utc;
+use jiff::Timestamp;
 use reasoncraft_core::Package;
 
 use super::{RecoveredDoc, RecoveryMeta, RecoveryStore};
@@ -94,7 +94,7 @@ pub(super) fn autosave_tab(
         original: tab.path.clone(),
         original_mtime: tab.disk_mtime,
         title: tab.name(),
-        saved_at: Utc::now(),
+        saved_at: Timestamp::now(),
     };
     let pkg = Package {
         doc: tab.doc.clone(),
