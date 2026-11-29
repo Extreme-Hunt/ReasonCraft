@@ -228,8 +228,10 @@ impl Action {
             | Action::ResolveRecovery(_)
             | Action::OpenExample(_)
             | Action::OpenTemplate(_)
-            | Action::OpenRecent(_)
-            | Action::OpenFiles(_) => CHANGES,
+            | Action::OpenRecent(_) => CHANGES,
+            // Handed over by another launch, not the user's doing: a note
+            // showing (why a close stopped) stays.
+            Action::OpenFiles(_) => KEEPS_NOTES,
             #[cfg(debug_assertions)]
             Action::LoadSampleMap | Action::ToggleSourceIcons => CHANGES,
         }

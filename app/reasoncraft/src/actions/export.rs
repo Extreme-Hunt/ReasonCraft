@@ -102,9 +102,11 @@ pub(super) fn resolve_closing(app: &mut ReasonCraftApp, quit: bool) {
         return;
     }
     app.modal = None;
-    if quit {
+    if quit && !crate::instance::files_to_open(app) {
         app.export.stop();
-        app.confirm_close();
+    }
+    if quit {
+        let_go(app);
     }
 }
 
@@ -262,6 +264,18 @@ pub(crate) fn close_after_exports(app: &mut ReasonCraftApp) {
     }
     app.modal = None;
     if app.export.waiting_errors.is_empty() {
+        let_go(app);
+    }
+}
+
+/// Let the window go, unless files were handed to it that are not open
+/// yet: they were accepted for a window that stays, so the close stops
+/// (the next poll opens them) and the status bar says why.
+fn let_go(app: &mut ReasonCraftApp) {
+    if crate::instance::files_to_open(app) {
+        app.modal = None;
+        crate::shell::statusbar::add_note(app, t("instance.close_stopped"));
+    } else {
         app.confirm_close();
     }
 }
@@ -290,7 +304,7 @@ pub fn poll_exports(app: &mut ReasonCraftApp) {
     if app.modal == Some(Modal::ExportsRunning) && !app.export.busy() {
         app.modal = None;
         if app.export.waiting_errors.is_empty() {
-            app.confirm_close();
+            let_go(app);
             return;
         }
     }

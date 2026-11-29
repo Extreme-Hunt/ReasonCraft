@@ -795,3 +795,5 @@ ribbon-why-comment = Kies een vak om een opmerking toe te voegen.
 ribbon-why-whole_card = Kies een premisse om een reden of bezwaar bij het hele blok toe te voegen.
 ribbon-why-add_source = Kies een bewering of een premisse om er een bron bij te zetten, of niets om de bron bij Niet verbonden te zetten.
 profile-not_absolute = REASONCRAFT_PROFILE_DIR ({ $value }) is geen absoluut pad, dus worden de gewone mappen voor instellingen en herstel gebruikt.
+
+instance-close_stopped = Het venster is open gebleven: er zijn bestanden aan doorgegeven terwijl het sloot.

@@ -268,6 +268,12 @@ pub fn poll(app: &mut ReasonCraftApp) {
     }
 }
 
+/// Whether files handed to the window are not open yet: taken and waiting
+/// for a dialog to close, or being read. A close must not drop them.
+pub(crate) fn files_to_open(app: &ReasonCraftApp) -> bool {
+    !app.incoming.waiting.is_empty() || app.opens.pending()
+}
+
 /// The environment variable that, in debug builds, names a file each
 /// opened map's path is added to (a line each): the single-instance test
 /// cannot look inside the window.
