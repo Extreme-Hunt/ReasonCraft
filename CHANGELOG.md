@@ -3,6 +3,16 @@
 All notable changes to ReasonCraft are listed here.
 A version's heading says "Unreleased" until its release is prepared; then it gets the release date (docs/release.md, release checklist).
 
+## [0.2.1] — 2026-12-21
+
+### Changed
+- The repository moved to `Extreme-Hunt/ReasonCraft`, and the app ID follows it: `io.github.Extreme_Hunt.ReasonCraft` (Flatpak, desktop entry, window class, settings folder), `io.github.Extreme-Hunt.ReasonCraft` on macOS.
+  Settings, recent files and the personal dictionary are kept under the app ID, so 0.2.1 starts with fresh ones; recovery files are not affected.
+  The MSI, deb, rpm and macOS app replace 0.2.0; the Flatpak installs as a new app beside 0.2.0, which can then be uninstalled.
+
+### Security
+- `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659).
+
 ## [0.2.0] — 2026-11-29
 
 ### Changed
@@ -79,5 +89,6 @@ The first release.
 - `SHA256SUMS.txt` and build provenance (`gh attestation verify`) with every release, and `reasoncraft --version`.
 - The app starts on machines without a usable GPU (software rendering, then OpenGL) and shows an error dialog if no renderer works.
 
+[0.2.1]: https://github.com/Extreme-Hunt/ReasonCraft/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Extreme-Hunt/ReasonCraft/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Extreme-Hunt/ReasonCraft/releases/tag/v0.1.0
