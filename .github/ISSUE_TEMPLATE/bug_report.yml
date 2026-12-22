@@ -55,6 +55,6 @@ body:
     id: extra
     attributes:
       label: Anything else
-      description: Error messages, screenshots, or a small map file that shows the problem (zip it to attach a .rcraft file).
+      description: Error messages, screenshots, or a small map file that shows the problem (zip it to attach a .rcraft file). After a crash, please attach crash.log (File → About → Open log folder); it holds technical details, no text from your maps.
     validations:
       required: false

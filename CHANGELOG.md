@@ -5,7 +5,11 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 
 ## [Unreleased]
 
+### Added
+- A crash log: after a crash or an internal fault, `crash.log` beside the recovery folder holds technical details for a bug report, without text from your maps, file names or your user folder. The next start after a crash says where it is, and File → About has **Open log folder**. Nothing is sent.
+
 ### Fixed
+- When drawing the window fails while ReasonCraft runs, a message says so instead of the window just disappearing.
 - Pasting a copied item where it cannot go says why in the status bar instead of doing nothing.
 - Pasting a loose claim (Argdown import makes one for every further top-level statement) no longer gives a file that cannot be opened: it becomes a reason under a claim, premise or card, and a category under a category.
 - A map with an internal fault is no longer saved over a good file; a message says so, and the recovery copy of such a map is repaired and restores as an unsaved copy, with a note.
