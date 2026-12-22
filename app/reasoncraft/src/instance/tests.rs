@@ -229,6 +229,35 @@ fn a_minimised_window_takes_files_and_comes_back() {
     assert_eq!(app.active_tab().path.as_deref(), Some(a.as_path()));
 }
 
+/// A close waiting for a minimised window to show takes no files either.
+#[test]
+fn a_minimised_window_asked_to_close_takes_no_files() {
+    use crate::app::logic_tests::{hidden_frame, shown_frame};
+    let dir = tempfile::tempdir().unwrap();
+    let a = saved(dir.path(), "a.rcraft", "A");
+    let (mut app, tx) = app_with_inbox();
+    let ctx = egui::Context::default();
+    // Something to wait for, but nothing to ask: a copy being saved.
+    let fake = crate::file_ops::FakeDialogs::default();
+    fake.set_save(dir.path().join("copy.rcraft"));
+    app.dialogs = Box::new(fake);
+    let hold = crate::jobs::Hold::default();
+    app.saves.hold = Some(hold.clone());
+    apply(&mut app, Action::SaveAs);
+    hidden_frame(&mut app, &ctx, true);
+    let (taken, was_taken) = mpsc::sync_channel(1);
+    let paths = vec![a];
+    tx.send(Handover { paths, taken }).unwrap();
+    hidden_frame(&mut app, &ctx, false);
+    hold.release();
+    shown_frame(&mut app, &ctx, false);
+    assert!(app.close_confirmed());
+    assert!(
+        was_taken.try_recv().is_err(),
+        "taken by a window that closed without opening it"
+    );
+}
+
 #[test]
 fn handed_over_files_wait_for_an_open_dialog() {
     let dir = tempfile::tempdir().unwrap();

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use reasoncraft_core::Uuid;
 
-use crate::actions::UnsavedChoice;
+use crate::actions::{Action, UnsavedChoice};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
 
@@ -173,8 +173,11 @@ pub fn remove_tab(app: &mut ReasonCraftApp, i: usize) {
 /// Close the window, asking about each dirty tab in order first (saves
 /// being written finish first). The link editor and the export dialog
 /// close first: they act on the active tab, and asking may turn to
-/// another one.
+/// another one. A close already under way goes on as it is.
 pub fn request_close_window(app: &mut ReasonCraftApp) {
+    if window_closing(app) {
+        return;
+    }
     wait_for_saves(app);
     app.link_edit = None;
     app.export_dialog = None;
@@ -188,8 +191,9 @@ pub fn request_close_window(app: &mut ReasonCraftApp) {
     save_job::after_dialogs(app, first, AfterSave::ContinueWindowClose);
 }
 
-/// Whether the window is closing: a prompt or a save of the close is
-/// pending, or it is waiting for exports, or it was let go.
+/// Whether the window is closing: the close was asked for and waits for a
+/// drawn frame, a prompt or a save of it is pending, it is waiting for
+/// saves or exports, or it was let go.
 pub fn window_closing(app: &ReasonCraftApp) -> bool {
     let prompt = matches!(
         app.modal,
@@ -202,11 +206,12 @@ pub fn window_closing(app: &ReasonCraftApp) -> bool {
                 }
         )
     );
-    prompt || app.close_confirmed() || app.saves.part_of_window_close()
+    let asked_for = app.pending.contains(&Action::CloseWindow);
+    prompt || asked_for || app.close_confirmed() || app.saves.part_of_window_close()
 }
 
 /// Ask about the first tab with unsaved work; with none left, close (once
-/// the running exports finish). Every tab is looked at each time: one
+/// the running saves and exports finish; a failed save ends the close). Every tab is looked at each time: one
 /// saved or clean before may have been edited while another was saved. A
 /// tab whose work this close discarded is skipped while it is unchanged.
 fn ask_next(app: &mut ReasonCraftApp) {
@@ -219,7 +224,12 @@ fn ask_next(app: &mut ReasonCraftApp) {
                 window: true,
                 waiting: false,
             });
+            app.close_needs_user();
         }
+        // The error shows once no dialog is open.
+        None if app.saves.failed() => app.close_needs_user(),
+        // Closing would stop a save half-way: asked again when all ended.
+        None if !app.saves.settled() => app.saves.close_waits = true,
         None => crate::actions::close_after_exports(app),
     }
 }

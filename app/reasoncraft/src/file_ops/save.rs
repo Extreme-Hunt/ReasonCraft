@@ -108,7 +108,8 @@ pub fn save_active(app: &mut ReasonCraftApp, save_as: bool) {
 }
 
 /// The answer to "replace the existing file?". Cancel ends the save and
-/// whatever it was part of (a tab or window close).
+/// whatever it was part of (a tab or window close), and a window close
+/// waiting for it.
 pub fn resolve_replace(app: &mut ReasonCraftApp, replace: bool) {
     let Some(Modal::ConfirmReplace {
         tab, path, then, ..
@@ -116,6 +117,9 @@ pub fn resolve_replace(app: &mut ReasonCraftApp, replace: bool) {
     else {
         return;
     };
+    if !replace {
+        app.saves.stop_window_close();
+    }
     let Some(doc_tab) = (app.tabs.iter())
         .find(|t| t.recovery_key == tab)
         .filter(|_| replace)
