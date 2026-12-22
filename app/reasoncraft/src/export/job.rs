@@ -17,14 +17,13 @@ use reasoncraft_core::outline::{OutlineOptions, build_outline};
 use reasoncraft_core::outline_md::{outline_markdown, outline_plain_text_lang};
 use reasoncraft_core::{Assets, Document, file, to_argdown};
 use reasoncraft_core::{essay_markdown, essay_plain_text};
-use resvg::usvg::fontdb;
 
 use super::docx::{essay_docx, outline_docx};
 use super::gate::{Request, Target, WriteGate};
 use super::{
-    ClipboardSink, ExportError, ExportOptions, ImageFormat, PageSetup, PngOptions, SvgOptions,
-    TextFormat, bundled_font_family, copy_image, scene_to_clipboard_image, scene_to_pdf,
-    scene_to_png, scene_to_svg, shared_fontdb, write_print_file,
+    ClipboardSink, ExportError, ExportFonts, ExportOptions, ImageFormat, PageSetup, PngOptions,
+    SvgOptions, TextFormat, copy_image, scene_to_clipboard_image, scene_to_pdf, scene_to_png,
+    scene_to_svg, write_print_file,
 };
 use crate::i18n::t_lang;
 use crate::jobs::{Hold, Job, JobState};
@@ -34,12 +33,13 @@ use crate::theme::Tokens;
 /// A clipboard the worker can reach.
 pub type SharedClipboard = Arc<Mutex<dyn ClipboardSink + Send>>;
 
-/// A picture of the map: its scene (drawn at zoom 1), the images it shows
-/// and the colours it is drawn in.
+/// A picture of the map: its scene (drawn at zoom 1), the images it shows,
+/// the colours it is drawn in and the fonts it was measured with.
 pub struct Picture {
     pub scene: Scene,
     pub assets: Assets,
     pub tokens: Tokens,
+    pub fonts: ExportFonts,
 }
 
 /// What an export makes, from a snapshot taken on the UI thread, and where
@@ -116,7 +116,6 @@ impl ExportWork {
         gate: &WriteGate,
         request: Option<&Request>,
     ) -> Result<Outcome, ExportError> {
-        let fonts = shared_fontdb();
         let (opts, page) = (&self.options, &self.page);
         let done = match self.make {
             Make::Copy { picture, sink } => {
@@ -124,9 +123,10 @@ impl ExportWork {
                     scene,
                     assets,
                     tokens,
+                    fonts,
                 } = &picture;
                 let png = png_options(opts);
-                let image = scene_to_clipboard_image(scene, assets, tokens, &png, &fonts)?;
+                let image = scene_to_clipboard_image(scene, assets, tokens, &png, fonts)?;
                 drop(picture);
                 gate.write(request, || {
                     // Locked only now: Paste reads the same clipboard on
@@ -143,14 +143,14 @@ impl ExportWork {
                 picture,
                 path,
             } => {
-                let bytes = image_bytes(format, &picture, opts, page, &fonts)?;
+                let bytes = image_bytes(format, &picture, opts, page)?;
                 gate.write(request, || {
                     write_atomically(&path, &bytes)?;
                     Ok(Outcome::Saved(path))
                 })?
             }
             Make::Print { picture, dir } => {
-                let bytes = image_bytes(ImageFormat::Pdf, &picture, opts, page, &fonts)?;
+                let bytes = image_bytes(ImageFormat::Pdf, &picture, opts, page)?;
                 gate.write(request, || {
                     Ok(Outcome::ReadyToPrint(write_print_file(&bytes, &dir)?))
                 })?
@@ -199,12 +199,12 @@ fn image_bytes(
     picture: &Picture,
     options: &ExportOptions,
     page: &PageSetup,
-    fonts: &Arc<fontdb::Database>,
 ) -> Result<Vec<u8>, ExportError> {
     let Picture {
         scene,
         assets,
         tokens,
+        fonts,
     } = picture;
     Ok(match format {
         ImageFormat::Png => scene_to_png(scene, assets, tokens, &png_options(options), fonts)?,
@@ -213,7 +213,7 @@ fn image_bytes(
                 text_as_paths: options.svg_outlines,
                 ..SvgOptions::new(tokens)
             };
-            scene_to_svg(scene, assets, &opts, &bundled_font_family())?.into_bytes()
+            scene_to_svg(scene, assets, &opts, fonts)?.into_bytes()
         }
         ImageFormat::Pdf => scene_to_pdf(scene, assets, tokens, page, fonts)?,
     })

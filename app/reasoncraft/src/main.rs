@@ -117,6 +117,9 @@ fn native_options(
         event_loop_builder: event_loop_hook(),
         persistence_path: settings_file,
         centered: first_run,
+        // The app looks for fonts itself, off this thread (see
+        // `reasoncraft::fonts`).
+        system_font_fallback: false,
         ..Default::default()
     }
 }

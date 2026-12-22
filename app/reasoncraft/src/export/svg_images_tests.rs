@@ -80,7 +80,7 @@ fn sample() -> (Scene, Assets) {
 /// image in full wherever it is drawn.
 fn inline_svg(scene: &Scene, assets: &Assets, opts: &SvgOptions) -> String {
     let images = Images::load(scene, assets, Copies::Once, u64::MAX).unwrap();
-    let mut svg = live_svg(scene, &images, opts, &bundled_font_family(), Embed::Named);
+    let mut svg = live_svg(scene, &images, opts, &ExportFonts::bundled(), Embed::Named);
     for shape in &scene.shapes {
         let Shape::Image { asset, .. } = shape else {
             continue;
@@ -106,15 +106,14 @@ fn live(tokens: &Tokens) -> SvgOptions {
 fn an_svg_file_holds_each_image_once_and_draws_the_same() {
     let (scene, assets) = sample();
     let tokens = Tokens::light();
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     let opts = PngOptions::default();
-    let family = bundled_font_family();
     for text_as_paths in [false, true] {
         let svg_opts = SvgOptions {
             text_as_paths,
             ..live(&tokens)
         };
-        let svg = scene_to_svg(&scene, &assets, &svg_opts, &family).unwrap();
+        let svg = scene_to_svg(&scene, &assets, &svg_opts, &fonts).unwrap();
         assert_eq!(svg.matches("base64,").count(), 2, "two images, four uses");
         assert_eq!(svg.matches("<use ").count(), 4);
         assert!(!svg.contains("href=\"image:"), "no name only the app knows");
@@ -122,11 +121,7 @@ fn an_svg_file_holds_each_image_once_and_draws_the_same() {
         // Compared with the same text form, so only the images can differ.
         let mut before = inline_svg(&scene, &assets, &live(&tokens));
         if text_as_paths {
-            let read = usvg::Options {
-                fontdb: shared_fontdb(),
-                ..Default::default()
-            };
-            let tree = usvg::Tree::from_str(&before, &read).unwrap();
+            let tree = usvg::Tree::from_str(&before, &fonts.usvg_options()).unwrap();
             before = tree.to_string(&usvg::WriteOptions::default());
         }
         let (w2, h2, want) = svg_to_rgba(&before, &opts, &fonts).unwrap();
@@ -143,7 +138,7 @@ fn an_svg_file_holds_each_image_once_and_draws_the_same() {
 fn png_and_pdf_are_what_they_were_with_every_image_in_full() {
     let (scene, assets) = sample();
     let tokens = Tokens::light();
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     let opts = PngOptions::default();
     let before = inline_svg(&scene, &assets, &live(&tokens));
     let png = scene_to_png(&scene, &assets, &tokens, &opts, &fonts).unwrap();
@@ -178,10 +173,10 @@ fn images_past_the_limit_are_refused_before_anything_is_made() {
     let limit = |n| Images::load(&uses(n), &assets, Copies::EachUse, MAX_IMAGE_BYTES).err();
     assert!(limit(512).is_none(), "exactly 512 MiB is allowed");
     assert_eq!(limit(513).unwrap().key(), "export-error-images_too_large");
-    let (setup, fonts) = (PageSetup::default(), bundled_fontdb());
+    let (setup, fonts) = (PageSetup::default(), ExportFonts::bundled());
     let err = scene_to_pdf(&uses(513), &assets, &tokens, &setup, &fonts).unwrap_err();
     assert_eq!(err.key(), "export-error-images_too_large");
-    let svg = scene_to_svg(&uses(513), &assets, &live(&tokens), "x").unwrap();
+    let svg = scene_to_svg(&uses(513), &assets, &live(&tokens), &ExportFonts::bundled()).unwrap();
     assert!(svg.len() < 2 * 1024 * 1024, "{} bytes", svg.len());
     // Different images count once each, in an SVG too.
     let (scene, assets) = sample();
@@ -209,7 +204,7 @@ fn a_png_too_large_is_refused_before_its_images_are_loaded() {
     let (mut scene, assets) = sample();
     let tree = |scene: &Scene| {
         let (tokens, opts) = (Tokens::light(), PngOptions::default());
-        raster_tree(scene, &assets, &tokens, &opts, &bundled_fontdb(), 0).unwrap_err()
+        raster_tree(scene, &assets, &tokens, &opts, &ExportFonts::bundled(), 0).unwrap_err()
     };
     assert_eq!(tree(&scene).key(), "export-error-images_too_large");
     scene.bounds = at(0.0, 0.0, 9000.0, 100.0);

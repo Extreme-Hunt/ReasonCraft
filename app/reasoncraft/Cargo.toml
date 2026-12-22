@@ -27,7 +27,9 @@ open = { version = "5", features = ["shellexecute-on-windows"] }
 # Recent files: paths without the Windows verbatim prefix.
 dunce = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
-resvg = { version = "0.45", default-features = false, features = ["text", "raster-images"] }
+# The computer's fonts are looked up with its fontdb (`src/fonts.rs`), whose
+# files are mapped, not read, while it looks for a character.
+resvg = { version = "0.45", default-features = false, features = ["text", "raster-images", "system-fonts", "memmap-fonts"] }
 base64 = "0.22"
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 skrifa = "0.44"

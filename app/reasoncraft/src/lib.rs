@@ -16,6 +16,7 @@ pub mod dll_search;
 pub mod doc_tab;
 pub mod export;
 pub mod file_ops;
+pub mod fonts;
 pub mod help;
 pub mod i18n;
 pub mod instance;

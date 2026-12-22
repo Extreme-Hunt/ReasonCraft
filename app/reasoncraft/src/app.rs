@@ -20,6 +20,7 @@ use crate::canvas::measure::MeasureCache;
 use crate::doc_tab::DocTab;
 use crate::export::ExportJobs;
 use crate::file_ops::{FileDialogs, Modal, OpenJobs, SaveJobs};
+use crate::fonts::FontService;
 use crate::link::LinkEdit;
 pub use crate::settings::{SETTINGS_KEY, Settings};
 use crate::settings_store::{self, Store};
@@ -64,6 +65,8 @@ pub struct ReasonCraftApp {
     pub tokens: Tokens,
     /// Text heights measured by the canvas, shared by all tabs.
     pub measure_cache: MeasureCache,
+    /// Fonts of the computer for scripts egui's fonts lack.
+    pub fonts: FontService,
     /// Textures of box images, shared by all tabs.
     pub images: ImageCache,
     /// File pickers: the platform's own, or fakes in tests.
@@ -181,8 +184,8 @@ impl ReasonCraftApp {
 
     /// Whether work runs in the background whose result a later frame
     /// picks up: exports, images being prepared or decoded, saves, files
-    /// being read to open, spelling dictionaries and suggestions, and
-    /// autosave writes. The frame loop keeps looking; tests step frames
+    /// being read to open, spelling dictionaries and suggestions, fonts
+    /// looked for, and autosave writes. The frame loop keeps looking; tests step frames
     /// until it is done.
     pub fn background_busy(&self) -> bool {
         self.jobs_busy() || self.images.busy()
@@ -196,6 +199,7 @@ impl ReasonCraftApp {
             || self.saves.busy()
             || self.opens.busy()
             || self.spell.busy()
+            || self.fonts.busy()
             || self.restoring.as_ref().is_some_and(|r| r.busy())
             || self.recovery.as_ref().is_some_and(|r| r.busy())
     }

@@ -265,7 +265,7 @@ fn export_sample_files() {
     let png = reasoncraft::export::svg_to_png(
         &svg,
         &reasoncraft::export::PngOptions::default(),
-        &reasoncraft::export::bundled_fontdb(),
+        &reasoncraft::export::ExportFonts::bundled(),
     )
     .unwrap();
     std::fs::write(out.join("task-7-svg-render.png"), png).unwrap();

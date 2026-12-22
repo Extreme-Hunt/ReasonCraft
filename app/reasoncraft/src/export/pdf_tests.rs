@@ -178,14 +178,14 @@ fn preview_svg() -> (String, Vec<Vec<String>>) {
         text_as_paths: false,
         ..SvgOptions::new(&Tokens::light())
     };
-    let svg = scene_to_svg(&scene, &assets, &opts, &bundled_font_family()).unwrap();
+    let svg = scene_to_svg(&scene, &assets, &opts, &ExportFonts::bundled()).unwrap();
     (svg, rows)
 }
 
 #[test]
 fn pdf_one_page_has_one_page() {
     let (svg, _) = preview_svg();
-    let pdf = svg_to_pdf(&svg, &PageSetup::default(), &bundled_fontdb()).unwrap();
+    let pdf = svg_to_pdf(&svg, &PageSetup::default(), &ExportFonts::bundled()).unwrap();
     assert!(pdf.starts_with(b"%PDF-"));
     assert_eq!(page_count(&pdf), 1);
     assert!(
@@ -197,7 +197,7 @@ fn pdf_one_page_has_one_page() {
     let pdf = svg_to_pdf(
         &rect_svg(20_000, 9_000),
         &PageSetup::default(),
-        &bundled_fontdb(),
+        &ExportFonts::bundled(),
     )
     .unwrap();
     assert_eq!(page_count(&pdf), 1);
@@ -223,7 +223,7 @@ fn one_page_is_scaled_to_fit_and_centred() {
 
 #[test]
 fn pdf_tile_page_count() {
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     // 1000 x 600 px at 0.25 mm/px = 250 x 150 mm; A4 portrait leaves
     // 190 x 277 mm inside the margins.
     let svg = rect_svg(1000, 600);
@@ -252,7 +252,7 @@ fn tiles_are_row_major_with_labels() {
     // 1 px = 0.5 mm at scale 2.
     assert!((pages[0].scale - 0.5 * 72.0 / 25.4).abs() < 1e-4);
 
-    let pdf = svg_to_pdf(&rect_svg(1000, 600), &setup, &bundled_fontdb()).unwrap();
+    let pdf = svg_to_pdf(&rect_svg(1000, 600), &setup, &ExportFonts::bundled()).unwrap();
     for label in ["1/1", "1/3", "2/3"] {
         let shown = format!("({label}) Tj");
         assert!(find(&pdf, shown.as_bytes()).is_some(), "label {label}");
@@ -263,7 +263,7 @@ fn tiles_are_row_major_with_labels() {
 #[test]
 fn pdf_refuses_bad_setups() {
     let svg = rect_svg(1000, 600);
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     for setup in [
         tile(0.0, Orientation::Portrait),
         tile(f32::NAN, Orientation::Portrait),
@@ -281,7 +281,7 @@ fn pdf_refuses_bad_setups() {
 #[test]
 fn too_many_pages_has_a_message_of_its_own() {
     let setup = tile(500.0, Orientation::Portrait);
-    let err = svg_to_pdf(&rect_svg(1000, 600), &setup, &bundled_fontdb()).unwrap_err();
+    let err = svg_to_pdf(&rect_svg(1000, 600), &setup, &ExportFonts::bundled()).unwrap_err();
     assert_eq!(err.key(), "export-error-too_many_pages");
     // 125 x 75 m on pages of 190 x 277 mm.
     assert_eq!(err.detail(), "658 × 271");
@@ -299,7 +299,7 @@ fn automatic_takes_landscape_for_a_map_wider_than_tall() {
             orientation,
             ..PageSetup::default()
         };
-        let pdf = svg_to_pdf(&rect_svg(w, h), &setup, &bundled_fontdb()).unwrap();
+        let pdf = svg_to_pdf(&rect_svg(w, h), &setup, &ExportFonts::bundled()).unwrap();
         let at = find(&pdf, b"/MediaBox [0 0 ").unwrap() + 15;
         let text = String::from_utf8_lossy(&pdf[at..at + 40]).into_owned();
         let size: Vec<f32> = (text.split([' ', ']']).take(2))
@@ -318,7 +318,7 @@ fn automatic_takes_landscape_for_a_map_wider_than_tall() {
     let pdf = svg_to_pdf(
         &rect_svg(1000, 600),
         &tile(1.0, Automatic),
-        &bundled_fontdb(),
+        &ExportFonts::bundled(),
     );
     assert_eq!(page_count(&pdf.unwrap()), 1);
 }
@@ -326,7 +326,7 @@ fn automatic_takes_landscape_for_a_map_wider_than_tall() {
 #[test]
 fn pdf_contains_font_and_text() {
     let (svg, rows) = preview_svg();
-    let pdf = svg_to_pdf(&svg, &PageSetup::default(), &bundled_fontdb()).unwrap();
+    let pdf = svg_to_pdf(&svg, &PageSetup::default(), &ExportFonts::bundled()).unwrap();
     assert!(find(&pdf, b"/FontFile").is_some(), "fonts are embedded");
     assert!(find(&pdf, b"/ToUnicode").is_some());
     let text = extract_text(&pdf);

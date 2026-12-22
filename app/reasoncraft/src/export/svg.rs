@@ -3,15 +3,14 @@
 //! same without that font installed.
 
 use std::fmt::Write as _;
-use std::sync::Arc;
 
 use eframe::egui::{Align, Color32, Pos2, Rect};
 use reasoncraft_core::Assets;
-use resvg::usvg::{self, fontdb};
+use resvg::usvg;
 
-use super::svg_bold::{BOLD_STROKE, stroke_outline};
+use super::ExportError;
+use super::fonts::{ExportFonts, TEXT_FACE};
 use super::svg_images::{Copies, Images, MAX_IMAGE_BYTES, href, id};
-use super::{ExportError, TEXT_FACE, bundled_font_family, shared_fontdb};
 use crate::scene::{DASH_LEN, GAP_LEN, Scene, Shape, StrokeSpec, missing_image};
 use crate::theme::Tokens;
 
@@ -63,8 +62,7 @@ impl SvgOptions {
 }
 
 /// `scene` as an SVG document whose view box is the scene's bounds plus
-/// the margin. Text uses `font_family` (see
-/// [`bundled_font_family`]); images are
+/// the margin. Text uses `fonts`, which live text names; images are
 /// embedded from `assets` at full resolution, each once, and fail with
 /// `ImagesTooLarge` past [`MAX_IMAGE_BYTES`]. The scene must be drawn at
 /// zoom 1 (as export scenes are), so its world units are SVG px.
@@ -72,25 +70,19 @@ pub fn scene_to_svg(
     scene: &Scene,
     assets: &Assets,
     opts: &SvgOptions,
-    font_family: &str,
+    fonts: &ExportFonts,
 ) -> Result<String, ExportError> {
     let images = Images::load(scene, assets, Copies::Once, MAX_IMAGE_BYTES)?;
     if opts.text_as_paths {
-        let svg = live_svg(scene, &images, opts, font_family, Embed::Named);
-        if let Some(outlined) = images.outlined(&svg, shared_fontdb()) {
+        let svg = live_svg(scene, &images, opts, fonts, Embed::Named);
+        if let Some(outlined) = images.outlined(&svg, fonts) {
             return Ok(outlined);
         }
         // Our own output always parses; keep live text rather than lose
         // the export if it ever does not.
         debug_assert!(false, "generated SVG cannot be outlined");
     }
-    Ok(live_svg(
-        scene,
-        &images,
-        opts,
-        font_family,
-        Embed::Definitions,
-    ))
+    Ok(live_svg(scene, &images, opts, fonts, Embed::Definitions))
 }
 
 /// `scene` ready to be drawn or converted, with text from `fonts`. Fails
@@ -100,14 +92,14 @@ pub(super) fn scene_tree(
     scene: &Scene,
     assets: &Assets,
     opts: &SvgOptions,
-    fonts: &fontdb::Database,
+    fonts: &ExportFonts,
     copies: Copies,
     image_limit: u64,
 ) -> Result<usvg::Tree, ExportError> {
     let images = Images::load(scene, assets, copies, image_limit)?;
-    let svg = live_svg(scene, &images, opts, &bundled_font_family(), Embed::Named);
+    let svg = live_svg(scene, &images, opts, fonts, Embed::Named);
     images
-        .tree(&svg, Arc::new(fonts.clone()))
+        .tree(&svg, fonts)
         .map_err(|e| ExportError::Render(e.to_string()))
 }
 
@@ -135,7 +127,7 @@ pub(super) fn live_svg(
     scene: &Scene,
     images: &Images,
     opts: &SvgOptions,
-    font_family: &str,
+    fonts: &ExportFonts,
     embed: Embed,
 ) -> String {
     let view = view_rect(scene, opts);
@@ -169,13 +161,13 @@ pub(super) fn live_svg(
         paint(&mut out, "fill", opts.background);
         out.push_str("/>\n");
     }
-    let _ = writeln!(out, "<g font-family=\"{}\">", escape(font_family));
+    let _ = writeln!(out, "<g font-family=\"{}\">", escape(&fonts.text_family()));
     let mut w = Writer {
         out,
         opts,
         images,
         embed,
-        font_family,
+        fonts,
     };
     for shape in &scene.shapes {
         w.shape(shape);
@@ -185,12 +177,12 @@ pub(super) fn live_svg(
     out
 }
 
-struct Writer<'a> {
-    out: String,
-    opts: &'a SvgOptions,
+pub(super) struct Writer<'a> {
+    pub(super) out: String,
+    pub(super) opts: &'a SvgOptions,
     images: &'a Images,
     embed: Embed,
-    font_family: &'a str,
+    pub(super) fonts: &'a ExportFonts,
 }
 
 impl Writer<'_> {
@@ -278,51 +270,6 @@ impl Writer<'_> {
         }
     }
 
-    /// One row of text whose top is at `at.y`, drawn once. Bold uses the
-    /// font's bold face, or (the bundled fonts have none) a thin stroke
-    /// painted under the fill.
-    fn text_row(&mut self, at: Pos2, row: &str, size: f32, bold: bool, c: Color32, align: Align) {
-        let anchor = match align {
-            Align::Min => "start",
-            Align::Center => "middle",
-            Align::Max => "end",
-        };
-        let mut open = format!(
-            "<text x=\"{}\" y=\"{}\" font-size=\"{}\" text-anchor=\"{anchor}\"",
-            num(at.x),
-            num(at.y + TEXT_FACE.baseline(size)),
-            num(size),
-        );
-        let body = format!(" xml:space=\"preserve\">{}</text>", escape(row));
-        if bold && TEXT_FACE.has_bold {
-            open.push_str(" font-weight=\"bold\"");
-        }
-        let mut stroke = bold && !TEXT_FACE.has_bold;
-        if stroke
-            && self.opts.bold_stroke_as_path
-            && let Some(d) = stroke_outline(&format!("{open}{body}"), self.font_family)
-        {
-            let _ = write!(self.out, "<path d=\"{d}\" fill=\"none\"");
-            self.bold_stroke(c);
-            self.out.push_str("/>\n");
-            stroke = false;
-        }
-        self.out.push_str(&open);
-        paint(&mut self.out, "fill", c);
-        if stroke {
-            self.bold_stroke(c);
-            self.out.push_str(" paint-order=\"stroke\"");
-        }
-        self.out.push_str(&body);
-        self.out.push('\n');
-    }
-
-    /// The stroke that makes text bold, in its colour `c`.
-    fn bold_stroke(&mut self, c: Color32) {
-        self.stroke(Some((BOLD_STROKE, c)));
-        self.out.push_str(" stroke-linejoin=\"round\"");
-    }
-
     /// An image, or the missing-image placeholder, labelled `missing` (also
     /// for one the canvas refuses to draw).
     fn image(&mut self, r: Rect, asset: &str, missing: &str) {
@@ -392,7 +339,7 @@ impl Writer<'_> {
         }
     }
 
-    fn stroke(&mut self, stroke: Option<StrokeSpec>) {
+    pub(super) fn stroke(&mut self, stroke: Option<StrokeSpec>) {
         if let Some((width, c)) = stroke {
             paint(&mut self.out, "stroke", c);
             let _ = write!(self.out, " stroke-width=\"{}\"", num(width));

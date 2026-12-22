@@ -10,6 +10,7 @@ use reasoncraft_core::{
 };
 use resvg::usvg;
 
+use super::fonts::TEXT_FACE;
 use super::*;
 use crate::canvas::measure::{EguiMeasure, MeasureCache};
 use crate::scene::{Scene, SceneOptions, Shape, TextRows, build_scene};
@@ -64,7 +65,7 @@ fn live() -> SvgOptions {
 
 fn svg_of(doc: &Document, assets: &Assets, opts: &SvgOptions) -> String {
     let (scene, _) = scene_of(doc);
-    scene_to_svg(&scene, assets, opts, &bundled_font_family()).unwrap()
+    scene_to_svg(&scene, assets, opts, &ExportFonts::bundled()).unwrap()
 }
 
 /// The contents of every `<text>` element, in order.
@@ -87,10 +88,7 @@ fn escape(s: &str) -> String {
 }
 
 fn parse(svg: &str) -> usvg::Tree {
-    let opt = usvg::Options {
-        fontdb: shared_fontdb(),
-        ..Default::default()
-    };
+    let opt = ExportFonts::bundled().usvg_options();
     usvg::Tree::from_str(svg, &opt).expect("valid SVG")
 }
 
@@ -121,7 +119,7 @@ fn svg_text_rows_match_layout() {
                 geëvalueerd 🚲 door de gemeente\n\nnaïef?";
     doc.add_card(root, CardKind::Reason, long).unwrap();
     let (scene, boxes) = scene_of(&doc);
-    let svg = scene_to_svg(&scene, &Assets::default(), &live(), &bundled_font_family()).unwrap();
+    let svg = scene_to_svg(&scene, &Assets::default(), &live(), &ExportFonts::bundled()).unwrap();
     let texts = text_elements(&svg);
     assert!(boxes.iter().any(|rows| rows.len() >= 3), "some text wraps");
     for rows in &boxes {
@@ -253,7 +251,7 @@ fn svg_view_box_has_margin_and_background() {
     let doc = Document::new("Claim");
     let (scene, _) = scene_of(&doc);
     let opts = live();
-    let svg = scene_to_svg(&scene, &Assets::default(), &opts, "x").unwrap();
+    let svg = scene_to_svg(&scene, &Assets::default(), &opts, &ExportFonts::bundled()).unwrap();
     let b = scene.bounds.expand(DEFAULT_MARGIN);
     let view = format!(
         r#"viewBox="{} {} {} {}""#,
@@ -269,7 +267,7 @@ fn svg_view_box_has_margin_and_background() {
         transparent: true,
         ..opts
     };
-    let svg = scene_to_svg(&scene, &Assets::default(), &clear, "x").unwrap();
+    let svg = scene_to_svg(&scene, &Assets::default(), &clear, &ExportFonts::bundled()).unwrap();
     assert!(!svg.contains(&format!("fill=\"#{r:02x}{g:02x}{bl:02x}\"")));
 }
 
@@ -280,14 +278,16 @@ fn num(v: f32) -> String {
 
 #[test]
 fn bundled_fonts_have_the_text_family() {
-    let db = bundled_fontdb();
-    let family = &TEXT_FACE.family;
+    let fonts = ExportFonts::bundled();
+    let family = fonts.families().next().unwrap();
     assert!(
-        db.faces()
+        fonts
+            .db()
+            .faces()
             .any(|f| f.families.iter().any(|(n, _)| n == family)),
         "{family}"
     );
-    assert!(bundled_font_family().starts_with(&format!("'{family}'")));
+    assert!(fonts.text_family().starts_with(&format!("'{family}'")));
 }
 
 #[test]
@@ -355,9 +355,9 @@ fn svg_renders_with_resvg() {
     let mut assets = Assets::default();
     let doc = preview_doc(&mut assets);
     let (scene, _) = scene_of(&doc);
-    let family = bundled_font_family();
+    let fonts = ExportFonts::bundled();
     let render = |opts: &SvgOptions| {
-        let tree = parse(&scene_to_svg(&scene, &assets, opts, &family).unwrap());
+        let tree = parse(&scene_to_svg(&scene, &assets, opts, &fonts).unwrap());
         let size = tree.size().to_int_size();
         let mut pixmap = resvg::tiny_skia::Pixmap::new(size.width(), size.height()).unwrap();
         resvg::render(&tree, Default::default(), &mut pixmap.as_mut());
