@@ -1,7 +1,7 @@
 //! What an opened map first shows: all of it, but never below 75 %; then
 //! the main claim, at the edge its children grow away from.
 
-use eframe::egui::{self, Key, Rect, Vec2, vec2};
+use eframe::egui::{self, Key, Modifiers, Rect, Vec2, vec2};
 use egui_kittest::kittest::Queryable;
 use reasoncraft::ReasonCraftApp;
 use reasoncraft::actions::{Action, Panel};
@@ -40,11 +40,13 @@ fn slow(app: ReasonCraftApp, size: Vec2, secs: f32) -> H {
         .build_ui_state(|ui, app: &mut ReasonCraftApp| app.show(ui), app)
 }
 
-/// Press a key without a command: input that moves nothing.
-fn tap(h: &mut H) {
-    h.key_press(Key::F24);
-    h.run();
-}
+/// Keys that leave the view alone: a shortcut of the app, which takes the
+/// press out of the frame's input, and an arrow key of the map.
+const KEYS: [(Modifiers, Key); 3] = [
+    (Modifiers::NONE, Key::F6),
+    (Modifiers::ALT, Key::Q),
+    (Modifiers::NONE, Key::ArrowUp),
+];
 
 /// The zoom, the main claim on screen, and the view.
 fn view(h: &mut H) -> (f32, Rect, Rect) {
@@ -189,9 +191,10 @@ fn a_slow_start_opens_at_the_claim_too() {
 /// zoom alone, and the claim where the map starts.
 #[test]
 fn a_resize_in_use_keeps_the_claim_and_the_zoom() {
-    for direction in DIRECTIONS {
+    for (direction, (modifiers, key)) in DIRECTIONS.into_iter().zip(KEYS) {
         let mut h = shown(app_with_doc(large_map(direction)), vec2(1400.0, 900.0));
-        tap(&mut h);
+        h.key_press_modifiers(modifiers, key);
+        h.run();
         h.state_mut().push(Action::TogglePanel(Panel::Left));
         h.run();
         assert_at_the_start(&mut h, direction, "panel closed");
@@ -210,13 +213,16 @@ fn a_whole_map_keeps_its_zoom_in_use() {
         doc.add_card(root, CardKind::Reason, &format!("Reason {i}"))
             .unwrap();
     }
-    let mut h = shown(app_with_doc(doc), vec2(1500.0, 900.0));
-    let before = view(&mut h).0;
-    assert!((0.75..1.0).contains(&before), "fitted at {before}");
-    tap(&mut h);
-    h.set_size(vec2(1300.0, 900.0));
-    h.run();
-    assert_eq!(view(&mut h).0, before);
+    for (modifiers, key) in KEYS {
+        let mut h = shown(app_with_doc(doc.clone()), vec2(1500.0, 900.0));
+        let before = view(&mut h).0;
+        assert!((0.75..1.0).contains(&before), "fitted at {before}");
+        h.key_press_modifiers(modifiers, key);
+        h.run();
+        h.set_size(vec2(1300.0, 900.0));
+        h.run();
+        assert_eq!(view(&mut h).0, before, "{key:?}");
+    }
 }
 
 /// An edit makes the view the user's: it follows the middle again.
