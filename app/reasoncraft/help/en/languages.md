@@ -33,6 +33,7 @@ You can write in any language. For scripts that ReasonCraft has no letters for, 
 
 - **Hebrew, Arabic and other scripts written from right to left are only partly supported.** The letters of a word stand in the right order and Arabic letters join, but the words of a line stand from left to right. A line of more than one word is therefore in the wrong order, on the map and in PNG, SVG and PDF exports.
 - Chinese, Japanese and Korean share many characters that each language draws a little differently. The first text you use decides: with Japanese kana in it a Japanese font comes first, with Korean hangul a Korean one, otherwise a Chinese one. The choice holds until you close ReasonCraft.
+- Accents that the font of a letter lacks, such as stress marks in Russian, are missing on the map but do show in PNG, SVG and PDF exports.
 - A font whose licence does not allow it in a PDF is not used on the map either.
 
 ## Theme and size
