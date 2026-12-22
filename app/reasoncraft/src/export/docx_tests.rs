@@ -221,6 +221,20 @@ fn outline_docx_dutch_words() {
     assert!(part(&en, "word/document.xml").contains("because "));
 }
 
+/// Past 15 levels (9 cm) lines stay at that indent: deeper ones would
+/// leave the page.
+#[test]
+fn outline_docx_indents_at_most_fifteen_levels() {
+    let (doc, _) = reasoncraft_core::fixtures::deep_chain(40);
+    let opts = OutlineOptions::default();
+    let bytes = outline_docx(&build_outline(&doc, &opts), &opts, "en", "").unwrap();
+    let xml = part(&bytes, "word/document.xml");
+    let widest = (xml.split("w:left=\"").skip(1))
+        .filter_map(|s| s.split('"').next()?.parse::<i32>().ok())
+        .max();
+    assert_eq!(widest, Some(15 * INDENT_TWIPS));
+}
+
 #[test]
 fn outline_docx_options_and_parked_heading() {
     let (mut doc, _) = sample();
