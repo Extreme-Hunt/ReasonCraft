@@ -16,6 +16,7 @@ mod backstage_keys;
 mod backstage_small;
 mod box_group;
 mod building;
+mod canvas_kept;
 mod canvas_scene;
 mod check;
 mod clipboard;
