@@ -110,6 +110,17 @@ fn tab_strip(ui: &mut Ui, app: &mut ReasonCraftApp) {
     });
 }
 
+/// What the "on" look of a large button means, if it can have one.
+#[derive(Clone, Copy)]
+enum State {
+    /// Just a button.
+    Plain,
+    /// A click turns it on or off.
+    Toggle(bool),
+    /// One of several choices, of which one holds.
+    Choice(bool),
+}
+
 /// A large button for the registry command `id` (its label, action and
 /// tooltip, see [`tips`]); a click queues the action.
 fn command(
@@ -117,11 +128,11 @@ fn command(
     tk: &Tokens,
     id: &str,
     enabled: bool,
-    selected: bool,
+    state: State,
     out: &mut Vec<Action>,
 ) -> Response {
     let cmd = commands::get(id);
-    let resp = large(ui, tk, cmd.ribbon_icon(), &t(cmd.label), enabled, selected);
+    let resp = large(ui, tk, cmd.ribbon_icon(), &t(cmd.label), enabled, state);
     let resp = tips::command(resp, cmd, enabled);
     if resp.clicked() {
         out.push(cmd.action.clone());
@@ -189,14 +200,14 @@ fn large(
     icon: Icon,
     label: &str,
     enabled: bool,
-    selected: bool,
+    state: State,
 ) -> Response {
-    large_button(ui, tk, icon, label, enabled, selected, false)
+    large_button(ui, tk, icon, label, enabled, state, false)
 }
 
 /// A large button that opens a dropdown: a "▾" follows its label.
 fn large_menu(ui: &mut Ui, tk: &Tokens, icon: Icon, label: &str, enabled: bool) -> Response {
-    large_button(ui, tk, icon, label, enabled, false, true)
+    large_button(ui, tk, icon, label, enabled, State::Plain, true)
 }
 
 /// Width of a dropdown arrow and its gap to the label.
@@ -209,7 +220,7 @@ fn large_button(
     icon: Icon,
     label: &str,
     enabled: bool,
-    selected: bool,
+    state: State,
     dropdown: bool,
 ) -> Response {
     let colour = if enabled { tk.box_text } else { tk.text_muted };
@@ -225,7 +236,20 @@ fn large_button(
         Sense::hover()
     };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
-    resp.widget_info(|| WidgetInfo::selected(Role::Button, enabled, selected, label));
+    let selected = match state {
+        State::Plain => {
+            resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+            false
+        }
+        State::Toggle(on) => {
+            resp.widget_info(|| WidgetInfo::selected(Role::Button, enabled, on, label));
+            on
+        }
+        State::Choice(on) => {
+            resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, enabled, on, label));
+            on
+        }
+    };
     overflow::follow_focus(ui, &resp);
     if ui.is_rect_visible(rect) {
         let surface = button_bg(ui, tk, rect, &resp, enabled, selected);

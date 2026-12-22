@@ -37,7 +37,7 @@ fn chips(h: &H) -> Vec<(bool, egui::Rect)> {
         .query_all_by_role(Role::Tab)
         .filter(|n| (36.0..66.0).contains(&n.rect().center().y))
         .map(|n| {
-            let on = n.accesskit_node().toggled() == Some(egui::accesskit::Toggled::True);
+            let on = n.accesskit_node().is_selected() == Some(true);
             (on, n.rect())
         })
         .collect();

@@ -2,10 +2,7 @@
 //! Search commands box (Alt+Q).
 
 use crate::common::build;
-use eframe::egui::{
-    self, Key, Modifiers,
-    accesskit::{Role, Toggled},
-};
+use eframe::egui::{self, Key, Modifiers, accesskit::Role};
 use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
@@ -53,7 +50,7 @@ fn row_name(id: &str) -> String {
 fn row(h: &Harness<'static, ReasonCraftApp>, id: &str) -> Option<Row> {
     h.query_by_role_and_label(Role::ListItem, &row_name(id))
         .map(|n| Row {
-            highlighted: n.accesskit_node().toggled() == Some(Toggled::True),
+            highlighted: n.accesskit_node().is_selected() == Some(true),
             disabled: n.accesskit_node().is_disabled(),
         })
 }

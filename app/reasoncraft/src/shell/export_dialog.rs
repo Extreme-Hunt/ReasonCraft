@@ -3,6 +3,7 @@
 
 use eframe::egui::{self, DragValue, RichText, Ui};
 
+use crate::a11y::{choice, labelled};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::export::{
@@ -149,7 +150,7 @@ fn image_options(
                     let mut args = FluentArgs::new();
                     args.set("scale", scale);
                     let label = t_args("export.png.scale_value", &args);
-                    ui.selectable_value(&mut opts.png_scale, scale, label);
+                    choice(ui.selectable_value(&mut opts.png_scale, scale, label));
                 }
             });
             ui.checkbox(&mut opts.transparent, t("export.png.transparent"));
@@ -205,7 +206,8 @@ fn page_options(ui: &mut Ui, tk: &Tokens, page: &mut PageSetup) {
                 .range(range)
                 .speed(5.0)
                 .suffix(" %");
-            if ui.add(field).changed() {
+            let field = labelled(ui.add(field), t("export.page.scale_name"));
+            if field.changed() {
                 *scale = percent / 100.0;
             }
         }
@@ -216,7 +218,7 @@ fn page_options(ui: &mut Ui, tk: &Tokens, page: &mut PageSetup) {
             .range(MARGIN_MM)
             .speed(0.5)
             .suffix(" mm");
-        ui.add(field);
+        labelled(ui.add(field), t("export.page.margin_name"));
     });
 }
 

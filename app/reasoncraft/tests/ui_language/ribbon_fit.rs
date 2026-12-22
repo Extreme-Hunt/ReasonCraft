@@ -75,8 +75,7 @@ fn ribbon_fits_in_dutch_at_1280() {
         args.set("group", t("group.debug"));
         debug.push(i18n::t_args("ribbon.group_more", &args));
         let shown = |name: &String, r: Rect| in_ribbon(r) && !debug.contains(name);
-        let buttons: Vec<(String, Rect)> = h
-            .query_all_by_role(Role::Button)
+        let buttons: Vec<(String, Rect)> = crate::common::buttons(&h)
             .map(|n| (n.accesskit_node().label().unwrap_or_default(), n.rect()))
             .filter(|(name, r)| shown(name, *r))
             .collect();

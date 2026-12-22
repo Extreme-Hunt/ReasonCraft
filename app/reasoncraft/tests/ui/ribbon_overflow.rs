@@ -55,8 +55,7 @@ fn buttons(h: &H) -> Vec<(String, Rect)> {
         .rect();
     let canvas = h.get_by_label(&t("canvas.label")).rect();
     let arrows = ["ribbon.scroll_left", "ribbon.scroll_right"].map(t);
-    let mut out: Vec<(String, Rect)> = h
-        .query_all_by_role(Role::Button)
+    let mut out: Vec<(String, Rect)> = crate::common::buttons(&h)
         .map(|n| (n.accesskit_node().label().unwrap_or_default(), n.rect()))
         .filter(|(name, r)| {
             r.center().y > strip.bottom() && r.center().y < canvas.top() && !arrows.contains(name)

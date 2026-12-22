@@ -4,7 +4,7 @@
 use eframe::egui::Ui;
 use reasoncraft_core::{Acceptance, CardStrength, ClearScope, SourceRating};
 
-use super::{close_drop_down, command, group, large};
+use super::{State, close_drop_down, command, group, large};
 use crate::a11y::{in_group, labelled};
 use crate::actions::{Action, Rate, Rated, is_enabled, rated};
 use crate::app::ReasonCraftApp;
@@ -97,7 +97,7 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
             Icon::Clear,
             &t("eval.clear_selection"),
             enabled,
-            false,
+            State::Plain,
         )
         .on_hover_text(tip("eval.tip.clear_selection"))
         .clicked()
@@ -109,7 +109,7 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
         }
         let id = "evaluate.clear_map";
         let on = is_enabled(tab, &commands::get(id).action);
-        command(ui, &tk, id, on, false, &mut out).on_hover_text(tip("eval.tip.clear_map"));
+        command(ui, &tk, id, on, State::Plain, &mut out).on_hover_text(tip("eval.tip.clear_map"));
     });
     group(ui, &tk, Icon::Markers, &t("group.eval_view"), |ui| {
         display_toggles(ui, app, &mut out);
@@ -137,7 +137,14 @@ fn scale<T: Copy + PartialEq>(
         let action = cmd.action.clone();
         let enabled = is_enabled(tab, &action);
         let label = t(cmd.label);
-        let button = large(ui, tk, cmd.ribbon_icon(), &label, enabled, on);
+        let button = large(
+            ui,
+            tk,
+            cmd.ribbon_icon(),
+            &label,
+            enabled,
+            State::Toggle(on),
+        );
         if labelled(button, in_group(group, &label))
             .on_hover_text(tip)
             .clicked()
@@ -156,7 +163,7 @@ pub(super) fn display_toggles(ui: &mut Ui, app: &ReasonCraftApp, out: &mut Vec<A
         ("evaluate.shading", app.settings.eval_shading),
     ];
     for (id, on) in toggles {
-        command(ui, &tk, id, true, on, out);
+        command(ui, &tk, id, true, State::Toggle(on), out);
     }
 }
 

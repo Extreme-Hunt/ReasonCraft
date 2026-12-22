@@ -75,7 +75,7 @@ fn every_tab_scrolls_to_its_last_button() {
         h.run();
         let (top, bottom) = (110.0, 200.0);
         let last = |h: &Harness<'static, ReasonCraftApp>| {
-            h.query_all_by_role(egui::accesskit::Role::Button)
+            crate::common::buttons(&h)
                 .map(|n| (n.accesskit_node().label().unwrap_or_default(), n.rect()))
                 .filter(|(name, r)| {
                     r.center().y > top && r.center().y < bottom && !arrows.contains(name)

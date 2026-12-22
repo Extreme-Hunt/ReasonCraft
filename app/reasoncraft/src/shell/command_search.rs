@@ -209,7 +209,7 @@ fn result_row(
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(LIST_W, ROW_H), sense);
     // Named with its group, as a label may stand in two groups (Nil).
     let name = crate::a11y::in_group(&group, &label);
-    resp.widget_info(|| WidgetInfo::selected(Role::ListItem, enabled, on, &name));
+    crate::a11y::item(&resp, Role::ListItem, enabled, on, &name);
     if !ui.is_rect_visible(rect) {
         return resp;
     }

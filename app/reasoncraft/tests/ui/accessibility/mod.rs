@@ -27,6 +27,7 @@ mod keyboard;
 mod map;
 mod order;
 mod settings;
+mod toggles;
 
 use crate::common::H;
 
@@ -81,7 +82,8 @@ const SAME_COMMAND_TWICE: [&str; 3] = ["file.save", "home.undo", "home.redo"];
 
 /// The problems of the tree shown now: unnamed controls, controls
 /// sharing a name with a sibling, and controls (other than text, which
-/// can be selected) sharing a role and a name anywhere in the window.
+/// can be selected) sharing a role and a name anywhere in the window, and
+/// controls announced as toggles that are none.
 fn problems(h: &H, state: &str) -> Vec<String> {
     let mut out = Vec::new();
     let root = h.root();
@@ -103,6 +105,7 @@ fn problems(h: &H, state: &str) -> Vec<String> {
             out.push(format!("{n} in the window {role:?} {name:?}"));
         }
     }
+    out.extend(toggles::false_toggles(h));
     out.sort();
     out.dedup();
     out.into_iter().map(|p| format!("{state}: {p}")).collect()
@@ -216,6 +219,27 @@ fn every_interactive_widget_has_a_name() {
     act(&mut h, Action::OpenExport(ExportFormat::Png));
     all.extend(problems(&h, "export dialog"));
     act(&mut h, Action::CloseExportDialog);
+    // Pages that are not automatic, so every page field shows.
+    for (action, state) in [
+        (Action::OpenExport(ExportFormat::Pdf), "PDF dialog"),
+        (Action::OpenPageSetup, "page setup"),
+    ] {
+        act(&mut h, action);
+        for choice in [
+            "export.page.letter",
+            "export.page.landscape",
+            "export.page.tile",
+        ] {
+            h.get_by_label(&t(choice)).click();
+            h.run();
+        }
+        all.extend(problems(&h, state));
+        // Named by their full label, not by their unit.
+        for field in ["export.page.scale_name", "export.page.margin_name"] {
+            h.get_by_role_and_label(accesskit::Role::SpinButton, &t(field));
+        }
+        act(&mut h, Action::CloseExportDialog);
+    }
     h.state_mut().modal = Some(Modal::ImportReport(vec![ImportNote {
         line: 3,
         kind: ImportNoteKind::Contradiction,

@@ -4,7 +4,7 @@
 
 use eframe::egui::Ui;
 
-use super::{command, group, home::source_menu, small_column, small_command};
+use super::{State, command, group, home::source_menu, small_column, small_command};
 use crate::actions::is_enabled;
 use crate::app::ReasonCraftApp;
 use crate::commands;
@@ -23,7 +23,7 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
             "home.add_objection",
             "home.add_co_premise",
         ] {
-            command(ui, &tk, id, enabled(id), false, &mut out);
+            command(ui, &tk, id, enabled(id), State::Plain, &mut out);
         }
         small_column(ui, |ui| {
             for id in ["home.add_category", "home.add_note"] {

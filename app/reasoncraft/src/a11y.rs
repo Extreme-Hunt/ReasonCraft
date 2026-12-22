@@ -34,6 +34,33 @@ pub fn labelled(response: Response, name: impl Into<String>) -> Response {
     response
 }
 
+/// `response` announced as `role` (a tab, a row of a list) `name` that is
+/// selected or not. egui's own `WidgetInfo::selected` would announce it as
+/// a toggle, which a second click turns off.
+pub fn item(response: &Response, role: Role, enabled: bool, selected: bool, name: &str) {
+    response.widget_info(|| WidgetInfo::labeled(role, enabled, name));
+    (response.ctx).accesskit_node_builder(response.id, |node| node.set_selected(selected));
+}
+
+/// `response`, a button that looks "on" at times but only ever does the
+/// same thing, announced as a plain button.
+pub fn not_a_toggle(response: Response) -> Response {
+    (response.ctx).accesskit_node_builder(response.id, |node| node.clear_toggled());
+    response
+}
+
+/// `response`, a button that shows whether it is on, as one of several
+/// choices of which one holds: a radio button, not a toggle.
+pub fn choice(response: Response) -> Response {
+    (response.ctx).accesskit_node_builder(response.id, |node| node.set_role(Role::RadioButton));
+    response
+}
+
+/// `button` as a [`choice`], on when `on`.
+pub fn choice_button<'a>(on: bool, button: egui::Button<'a>) -> impl egui::Widget + 'a {
+    move |ui: &mut egui::Ui| choice(ui.add(button.selected(on)))
+}
+
 /// Name the widget `id` that egui made itself (a panel's resize handle),
 /// for which there is no [`Response`] to hand to [`labelled`]. Does
 /// nothing when the widget is not shown this frame.

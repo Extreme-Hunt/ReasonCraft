@@ -209,7 +209,7 @@ fn contents(
         for (verdict, key) in VERDICTS {
             let dot = dot_atom(verdict_colour(verdict, tk), verdict.is_none());
             let chip = Button::selectable(draft.verdict == verdict, (dot, t(key)));
-            if ui.add(chip).clicked() {
+            if crate::a11y::choice(ui.add(chip)).clicked() {
                 draft.verdict = verdict;
             }
         }

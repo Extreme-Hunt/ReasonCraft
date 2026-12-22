@@ -3,7 +3,7 @@
 
 use eframe::egui::{self, RichText, TextEdit};
 
-use crate::a11y::{in_group, labelled};
+use crate::a11y::{choice, in_group, labelled};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::i18n::t;
@@ -19,7 +19,7 @@ pub(super) fn language_picker(ui: &mut egui::Ui, group: &str, current: &str) -> 
             let on = current == lang;
             let name = t(&format!("lang.{lang}"));
             let resp = ui.selectable_label(on, &name);
-            if labelled(resp, in_group(group, &name)).clicked() && !on {
+            if labelled(choice(resp), in_group(group, &name)).clicked() && !on {
                 picked = Some(lang.to_owned());
             }
         }

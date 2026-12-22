@@ -98,7 +98,7 @@ pub fn tab_button(
             .layout_no_wrap(label.to_owned(), FontId::proportional(13.0), tk.box_text);
     let size = Vec2::new(galley.size().x + pad, height);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, active, label));
+    crate::a11y::item(&resp, Role::Tab, true, active, label);
     if resp.hovered() && !active {
         ui.painter()
             .rect_filled(rect.shrink(2.0), 4.0, hover_fill(tk, surface));

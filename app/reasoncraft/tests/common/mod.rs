@@ -4,7 +4,8 @@
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, epaint::Shape};
-use egui_kittest::{Harness, HarnessBuilder};
+use egui_kittest::kittest::NodeT;
+use egui_kittest::{Harness, HarnessBuilder, Node};
 use reasoncraft::ReasonCraftApp;
 use reasoncraft::doc_tab::DocTab;
 use reasoncraft_core::Document;
@@ -116,4 +117,15 @@ pub fn settle(h: &mut H) {
         }
         h.run_ok().is_some() && !h.state().background_busy()
     });
+}
+
+/// Every button shown, with those that are one of several choices (radio
+/// buttons to a screen reader).
+pub fn buttons<'h>(h: &'h Harness<'_, ReasonCraftApp>) -> impl Iterator<Item = Node<'h>> {
+    let button = |n: &Node<'h>| {
+        let role = n.accesskit_node().role();
+        matches!(role, egui::Role::Button | egui::Role::RadioButton)
+    };
+    let nodes: Vec<_> = h.root().children_recursive().collect();
+    nodes.into_iter().filter(button)
 }

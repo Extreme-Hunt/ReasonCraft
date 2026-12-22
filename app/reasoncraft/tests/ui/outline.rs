@@ -55,7 +55,7 @@ fn outline_click_selects_box() {
     assert!(has_row(&h, "Claim"));
     assert!(has_row(&h, "1 because Robots help"));
     let row = || "2 but Robots break";
-    assert!(!toggled(&h, row()));
+    assert!(!selected(&h, row()));
 
     // Pan the map far away, so the click must bring the box back into view.
     h.state_mut().tabs[0].camera.offset = egui::vec2(-20_000.0, -20_000.0);
@@ -65,15 +65,15 @@ fn outline_click_selects_box() {
     let tab = &h.state().tabs[0];
     assert_eq!(tab.selection, Some(Item::Box(premise)));
     assert_ne!(tab.camera.offset, before, "the canvas revealed the box");
-    assert!(toggled(&h, row()), "the selected row is highlighted");
-    assert!(!toggled(&h, "Claim"));
+    assert!(selected(&h, row()), "the selected row is highlighted");
+    assert!(!selected(&h, "Claim"));
 }
 
-fn toggled(h: &Harness<'static, ReasonCraftApp>, label: &str) -> bool {
+fn selected(h: &Harness<'static, ReasonCraftApp>, label: &str) -> bool {
     h.get_by_role_and_label(Role::ListItem, label)
         .accesskit_node()
-        .toggled()
-        == Some(egui::accesskit::Toggled::True)
+        .is_selected()
+        == Some(true)
 }
 
 #[test]

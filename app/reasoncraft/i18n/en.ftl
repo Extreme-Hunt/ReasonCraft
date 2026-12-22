@@ -699,6 +699,9 @@ export-page-fit = Fit
 export-page-one_page = One page
 export-page-tile = Across pages at
 export-page-margin = Margin
+# The names of the two number fields for screen readers.
+export-page-scale_name = Page scale in percent
+export-page-margin_name = Margin in millimetres
 export-done = Export done.
 export-open_folder = Open folder
 export-copied = Copied to the clipboard.
