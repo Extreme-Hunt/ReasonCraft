@@ -8,10 +8,12 @@ use eframe::egui::{
     Margin, Order, Popup, Pos2, Rect, RichText, ScrollArea, Sense, Shape, SizedAtomKind, Stroke,
     TextEdit, Ui, Vec2, vec2,
 };
+use reasoncraft_core::caps::MAX_COMMENT_CHARS;
 use reasoncraft_core::{Comment, Layout, NodeId, Verdict};
 
 use super::{PRESETS, verdict_colour};
 use crate::actions::Action;
+use crate::capped_text::CappedText;
 use crate::doc_tab::DocTab;
 use crate::i18n::t;
 use crate::shell::icon_button;
@@ -185,14 +187,18 @@ fn contents(
     }
     ui.separator();
     let mut layouter = spell.layouter(FieldStyle::default());
+    let mut buffer = CappedText::new(&mut draft.text, MAX_COMMENT_CHARS);
     let field = ui.add(
-        TextEdit::multiline(&mut draft.text)
+        TextEdit::multiline(&mut buffer)
             .id(field_id)
             .layouter(&mut layouter)
             .hint_text(t("comment.hint"))
             .desired_rows(3)
             .desired_width(f32::INFINITY),
     );
+    if buffer.cut {
+        pending.push(Action::TextCut { snippet: None });
+    }
     if focus {
         field.request_focus();
     }

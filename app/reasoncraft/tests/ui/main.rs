@@ -62,6 +62,7 @@ mod spelling_edit;
 mod spelling_esc;
 mod spelling_slices;
 mod tab_fields;
+mod text_limits;
 mod text_panel;
 mod ui_editing;
 mod ui_files;

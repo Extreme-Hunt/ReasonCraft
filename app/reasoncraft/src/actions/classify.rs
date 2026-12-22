@@ -122,9 +122,9 @@ impl Action {
             | Action::SetAuthor(_)
             | Action::OpenHelp(_)
             | Action::HelpBack => LOOKS,
-            // A finished image job is not the user's doing (`apply`
-            // handles it before looking at these).
-            Action::ImagePrepared { .. } => LOOKS,
+            // `apply` leaves everything alone for these, before looking
+            // at the traits.
+            Action::ImagePrepared { .. } | Action::TextCut { .. } => LOOKS,
             Action::NextPane | Action::PrevPane | Action::ContextHelp => editing(LOOKS),
             Action::NextTab | Action::PrevTab => editing(KEEPS_NOTES),
             Action::ActivateTab(_)

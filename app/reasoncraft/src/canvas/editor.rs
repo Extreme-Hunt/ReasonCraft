@@ -7,9 +7,10 @@ use eframe::egui::{
     text_edit::TextEditState,
 };
 use reasoncraft_core::layout::BOX_TEXT_PAD;
-use reasoncraft_core::{BoxKind, Layout, NodeId};
+use reasoncraft_core::{BoxKind, Layout, MAX_BOX_CHARS, NodeId};
 
 use crate::actions::Action;
+use crate::capped_text::CappedText;
 use crate::doc_tab::DocTab;
 use crate::i18n::t;
 use crate::scene::SOURCE_HEADER;
@@ -24,7 +25,7 @@ pub fn editor_id(tab: &DocTab, b: NodeId) -> Id {
 }
 
 /// Show the editor over the box being edited, if any. Text changes go out
-/// as [`Action::EditText`] for this box; losing focus (a click elsewhere) commits.
+/// as [`Action::EditText`] for this box, within [`MAX_BOX_CHARS`]; losing focus (a click elsewhere) commits.
 pub(super) fn show(
     ui: &mut egui::Ui,
     tab: &mut DocTab,
@@ -63,6 +64,9 @@ pub(super) fn show(
         let mut state = TextEditState::load(ui.ctx(), id).unwrap_or_default();
         let end = CCursor::new(tab.edit_text.chars().count());
         state.cursor.set_char_range(Some(CCursorRange::one(end)));
+        // Undo goes back within this edit only: the box may have changed
+        // since an earlier one.
+        state.clear_undoer();
         state.store(ui.ctx(), id);
         ui.memory_mut(|m| m.request_focus(id));
         tab.edit_focus = false;
@@ -72,7 +76,8 @@ pub(super) fn show(
         colour: Some(colour),
         halign: Align::Center,
     });
-    let editor = TextEdit::multiline(&mut tab.edit_text)
+    let mut buffer = CappedText::new(&mut tab.edit_text, MAX_BOX_CHARS);
+    let editor = TextEdit::multiline(&mut buffer)
         .id(id)
         .font(font)
         .text_color(colour)
@@ -86,6 +91,7 @@ pub(super) fn show(
         .align(Align2::CENTER_CENTER)
         .lock_focus(true);
     let response = ui.put(rect, editor);
+    let cut = buffer.cut;
     // Named by the box it edits ("Text of Reason, …"), not by its hint.
     if ui.ctx().accesskit_node_builder(id, |_| ()).is_some() {
         let name = super::access::Tree::new(&tab.doc).editor_name(b);
@@ -97,6 +103,9 @@ pub(super) fn show(
             node: b,
             text: tab.edit_text.clone(),
         });
+    }
+    if cut {
+        pending.push(Action::TextCut { snippet: None });
     }
     if response.lost_focus() {
         pending.push(Action::StopEditing);

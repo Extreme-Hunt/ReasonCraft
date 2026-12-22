@@ -3,11 +3,13 @@
 use crate::app::ReasonCraftApp;
 
 mod action;
+mod args;
 mod classify;
 mod dispatch;
 
 mod box_group;
-pub use action::{Action, Dir, Panel, UnsavedChoice};
+pub use action::{Action, Dir};
+pub use args::{Panel, UnsavedChoice};
 mod enabled;
 pub use box_group::{FakeOpener, LinkOpener, SystemOpener};
 pub use enabled::{can_run, is_enabled};
@@ -51,9 +53,14 @@ pub use crate::canvas::camera::{ZOOM_MAX, ZOOM_MIN};
 /// history before anything else happens, except live text for that same
 /// kind of session; then it clears the status note and ends "Move to…"
 /// in the active tab unless it keeps them (see `Action::traits`). A
-/// finished image job is not the user's doing: it leaves all of that alone.
+/// finished image job is not the user's doing, and a note about cut text
+/// belongs to the live text before it: they leave all of that alone.
 pub fn apply(app: &mut ReasonCraftApp, action: Action) {
-    if !matches!(action, Action::ImagePrepared { .. }) {
+    let aside = matches!(
+        action,
+        Action::ImagePrepared { .. } | Action::TextCut { .. }
+    );
+    if !aside {
         let traits = action.traits();
         if !traits.keeps_notes {
             app.status_note = None;
