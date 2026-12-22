@@ -31,6 +31,7 @@ mod document;
 mod drag_cancel;
 mod essay;
 mod essay_grouping;
+mod essay_words;
 mod examples;
 mod export;
 mod export_fixture;

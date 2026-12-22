@@ -24,7 +24,7 @@ const LINK: &str = "https://example.org/";
 fn typed_over() -> H {
     let mut d = Document::new("Claim");
     let id = d.add_snippet("Quote");
-    let source = SnippetSource::new(SourceType::Source, "", Some(LINK.into()));
+    let source = SnippetSource::new(SourceType::Source, "", Some(LINK));
     d.set_snippet_source(id, Some(source)).unwrap();
     let mut h = harness_with(d);
     retype(&mut h, "javascript:x");
