@@ -288,9 +288,9 @@ fn land(
         if let Some(note) = open_note(&pkg) {
             crate::shell::statusbar::add_note(app, note);
         }
-        let cut = pkg.cut_on_open;
+        let changed = pkg.cut_on_open || pkg.repaired;
         let mut tab = DocTab::from_package(pkg);
-        if cut {
+        if changed {
             as_unsaved_copy(&mut tab);
         } else {
             tab.path = Some(path.to_path_buf());

@@ -9,20 +9,24 @@ use zip::write::SimpleFileOptions;
 
 use super::atomic::atomic_write;
 use super::{DOCUMENT_ENTRY, FileError, GENERATOR, IMAGES_DIR, zip_to_io};
-use crate::model::Document;
+use crate::model::{Document, is_default};
 use crate::package::Package;
 
 /// `document.json`: the document, led by the build that wrote it.
 #[derive(Serialize)]
 struct Saved<'a> {
     generator: &'static str,
+    /// See [`super::REPAIRED_FIELD`]; left out unless true.
+    #[serde(skip_serializing_if = "is_default")]
+    recovery_repaired: bool,
     #[serde(flatten)]
     doc: &'a Document,
 }
 
-fn write_archive(pkg: &Package, file: &mut File) -> Result<(), FileError> {
+fn write_archive(pkg: &Package, repaired: bool, file: &mut File) -> Result<(), FileError> {
     let saved = Saved {
         generator: GENERATOR,
+        recovery_repaired: repaired,
         doc: &pkg.doc,
     };
     let json =
@@ -71,7 +75,7 @@ pub fn save_package(pkg: &Package, path: &Path) -> Result<(), FileError> {
     if chars > max {
         return Err(FileError::TooMuchText { chars, max });
     }
-    atomic_write(path, false, |file| write_archive(pkg, file))
+    atomic_write(path, false, |file| write_archive(pkg, false, file))
 }
 
 /// [`save_package`] for a private copy: on Unix only the user may read it
@@ -79,14 +83,17 @@ pub fn save_package(pkg: &Package, path: &Path) -> Result<(), FileError> {
 /// map's length: a cut copy is better than none (a restored copy that
 /// was cut opens untitled, with a note). An unsound document is written
 /// repaired (see [`Document::repaired`]): as it is, the copy would replace
-/// the last good one and not open.
+/// the last good one and not open. The copy itself says so
+/// ([`Package::repaired`]), as it no longer is the map the user saved.
 pub fn save_package_private(pkg: &Package, path: &Path) -> Result<(), FileError> {
     let repaired = pkg.doc.validate().is_err().then(|| Package {
         doc: pkg.doc.repaired(),
         ..pkg.clone()
     });
-    let pkg = repaired.as_ref().unwrap_or(pkg);
-    atomic_write(path, true, |file| write_archive(pkg, file))
+    let written = repaired.as_ref().unwrap_or(pkg);
+    atomic_write(path, true, |file| {
+        write_archive(written, repaired.is_some(), file)
+    })
 }
 
 /// Save `doc` alone (no assets) to `path`.

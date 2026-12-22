@@ -85,9 +85,9 @@ pub fn error_text(op: FileOp, err: &FileError) -> String {
             args.set("detail", io_detail(e));
             args.set("save_as", crate::i18n::t("action.save_as"));
         }
-        FileError::Malformed(detail) | FileError::InternalFault(detail) => {
-            args.set("detail", detail.clone());
-        }
+        FileError::Malformed(detail) => args.set("detail", detail.clone()),
+        // Its detail is for the console (see `show_error`), not the user.
+        FileError::InternalFault(_) => {}
         FileError::NotAReasonCraftFile | FileError::MissingDocument => {
             args.set("detail", err.to_string());
         }
@@ -96,6 +96,9 @@ pub fn error_text(op: FileOp, err: &FileError) -> String {
 }
 
 pub(crate) fn show_error(app: &mut ReasonCraftApp, op: FileOp, path: &Path, err: &FileError) {
+    if let FileError::InternalFault(detail) = err {
+        eprintln!("warning: the map is not saved: {detail}");
+    }
     let mut args = FluentArgs::new();
     let file = path.file_name().unwrap_or(path.as_os_str());
     args.set("file", file.to_string_lossy().into_owned());

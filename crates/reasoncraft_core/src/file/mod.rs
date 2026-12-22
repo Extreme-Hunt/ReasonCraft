@@ -28,6 +28,8 @@ const DOCUMENT_ENTRY: &str = "document.json";
 pub const GENERATOR: &str = concat!("ReasonCraft ", env!("CARGO_PKG_VERSION"));
 /// The field of `document.json` that names the build that wrote it.
 const GENERATOR_FIELD: &str = "generator";
+/// The field of `document.json` that marks a repaired recovery copy.
+const REPAIRED_FIELD: &str = "recovery_repaired";
 const IMAGES_DIR: &str = "images/";
 
 /// Largest `document.json` that [`open`] will read (64 MiB, far beyond

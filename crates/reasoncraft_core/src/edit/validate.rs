@@ -2,7 +2,7 @@
 
 use crate::ids::Item;
 use crate::model::{BoxKind, BoxNode, Document};
-use crate::rules::{BoxRating, NewItem, kind_accepts};
+use crate::rules::{BoxRating, kind_accepts};
 
 impl Document {
     /// Check that the document is structurally sound:
@@ -140,21 +140,10 @@ impl Document {
 
 impl Document {
     /// Check that `owner` may hold `item` under the structure rules (the
-    /// table in [`crate::rules`]);
+    /// table in [`crate::rules`]).
     fn check_attachment(&self, owner: &BoxNode, item: Item) -> Result<(), String> {
-        let child = match item {
-            Item::Card(c) => NewItem::Card(self.cards[&c].kind.clone()),
-            Item::Box(b) => match self.boxes[&b].kind {
-                BoxKind::Category => NewItem::Category,
-                BoxKind::Source { .. } => NewItem::Source,
-                BoxKind::Note => NewItem::Note,
-                // Premises are refused by the caller; a claim is only the root.
-                BoxKind::Claim | BoxKind::Premise => {
-                    return Err(format!("{item:?} cannot be under box {:?}", owner.id));
-                }
-            },
-        };
-        if !kind_accepts(&owner.kind, &child) {
+        let allowed = |child| kind_accepts(&owner.kind, &child);
+        if !self.new_item(item).is_some_and(allowed) {
             return Err(format!("{item:?} cannot be under box {:?}", owner.id));
         }
         Ok(())

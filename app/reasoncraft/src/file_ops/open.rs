@@ -114,11 +114,15 @@ fn is_untouched(tab: &DocTab) -> bool {
 }
 
 /// What the status bar says about an opened `pkg`: that something was
-/// cut or left out, that branches were parked; `None` when neither.
+/// cut or left out, that it is a repaired recovery copy, that branches
+/// were parked; `None` when none of these.
 pub(crate) fn open_note(pkg: &reasoncraft_core::Package) -> Option<String> {
     let mut notes = Vec::new();
     if pkg.cut_on_open {
         notes.push(crate::i18n::t("status.open_cut"));
+    }
+    if pkg.repaired {
+        notes.push(crate::i18n::t("status.open_repaired"));
     }
     if pkg.parked_on_open {
         let mut args = fluent_bundle::FluentArgs::new();
@@ -128,9 +132,9 @@ pub(crate) fn open_note(pkg: &reasoncraft_core::Package) -> Option<String> {
     (!notes.is_empty()).then(|| notes.join(" "))
 }
 
-/// A document that lost part of its file on opening is an unsaved copy:
-/// untitled and dirty, so no save overwrites the file (which still holds
-/// what was cut) without the user choosing it in the save dialog.
+/// A document that lost part of its file on opening, or was rearranged by a
+/// repair, is an unsaved copy: untitled and dirty, so no save overwrites the
+/// file (which still holds what was cut, or the last good map) without the user choosing it in the save dialog.
 pub(crate) fn as_unsaved_copy(tab: &mut DocTab) {
     tab.path = None;
     tab.resolved_path = None;

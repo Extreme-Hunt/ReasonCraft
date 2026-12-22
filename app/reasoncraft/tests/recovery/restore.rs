@@ -389,3 +389,41 @@ fn recovery_prompt_enter_restores() {
         "the crashed document is back"
     );
 }
+
+/// The copy of a map with an internal fault is rearranged to be readable.
+/// Restored, it says so and is untitled, so that Save asks for a name and
+/// never replaces the last good file with it.
+#[test]
+fn a_repaired_copy_restores_untitled_with_a_note() {
+    let rec = tempfile::tempdir().unwrap();
+    let docs = tempfile::tempdir().unwrap();
+    let path = docs.path().join("robots.rcraft");
+    file::save(&reasoncraft_core::Document::new("Saved"), &path).unwrap();
+    let mut app = app_with_recovery(rec.path());
+    reasoncraft::file_ops::open_into_app(&mut app, &path);
+    reasoncraft::file_ops::wait_for_opens(&mut app);
+    set_claim(&mut app, "Edited");
+    let tab = &mut app.tabs[0];
+    // A fault no edit makes: a box that nothing holds.
+    let lost = reasoncraft_core::NodeId::new();
+    let node = reasoncraft_core::BoxNode::new(lost, reasoncraft_core::BoxKind::Note, "lost");
+    tab.doc.boxes.insert(lost, node);
+    tab.bump_revision();
+    autosave(&mut app, 0.0);
+    drop(app);
+
+    let mut app = app_with_recovery(rec.path());
+    let restore = Action::ResolveRecovery(RecoveryChoice::RestoreAll);
+    actions::apply(&mut app, restore);
+    wait(&app);
+    assert!(app.modal.is_none(), "{:?}", app.modal);
+    let tab = app.active_tab();
+    assert_eq!(tab.doc.parking, [reasoncraft_core::Item::Box(lost)]);
+    assert_eq!(tab.path, None);
+    assert!(tab.is_dirty());
+    let note = app.status_note.clone().expect("the user is told");
+    assert!(note.contains(&t("status.open_repaired")), "{note}");
+    actions::apply(&mut app, Action::Save);
+    reasoncraft::file_ops::wait_for_saves(&mut app);
+    assert_eq!(root_text(&path), "Saved");
+}

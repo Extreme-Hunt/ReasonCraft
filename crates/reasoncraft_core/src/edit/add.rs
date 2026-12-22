@@ -56,12 +56,10 @@ impl Document {
         kind: BoxKind,
         text: &str,
     ) -> Result<NodeId, EditError> {
-        let new = match kind {
-            BoxKind::Category => NewItem::Category,
-            BoxKind::Source { .. } => NewItem::Source,
-            BoxKind::Note => NewItem::Note,
-            BoxKind::Claim | BoxKind::Premise => return Err(EditError::NotAllowed),
-        };
+        let new = NewItem::of(&kind);
+        if new == NewItem::Claim {
+            return Err(EditError::NotAllowed);
+        }
         self.check_parent(parent)?;
         if !can_attach(self, parent, new) {
             return Err(EditError::NotAllowed);

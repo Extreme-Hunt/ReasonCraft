@@ -70,3 +70,22 @@ fn the_box_editor_keeps_the_keys() {
     h.run();
     assert_eq!(h.state().tabs[0].doc.cards.len(), 1, "no card pasted");
 }
+
+/// Ctrl+V where nothing fits says why too.
+#[test]
+fn ctrl_v_on_a_note_says_why_nothing_is_pasted() {
+    let (mut d, card) = doc();
+    let root = Parent::Box(d.root);
+    let note = d
+        .add_box(root, reasoncraft_core::BoxKind::Note, "n")
+        .unwrap();
+    let mut h = harness_with_doc(d);
+    h.state_mut().tabs[0].selection = Some(card);
+    h.event(egui::Event::Copy);
+    h.run();
+    h.state_mut().tabs[0].selection = Some(Item::Box(note));
+    h.event(egui::Event::Paste("Robots are cheap\n".into()));
+    h.run();
+    assert_eq!(h.state().tabs[0].doc.cards.len(), 1);
+    assert!(h.state().status_note.is_some());
+}

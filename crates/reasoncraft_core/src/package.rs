@@ -108,7 +108,9 @@ pub fn asset_key(ext: &str, bytes: &[u8]) -> String {
 /// `cut_on_open` is true when opening the file cut an over-long text or
 /// left out data that was too large or unsafe (see [`crate::file::open`]);
 /// `parked_on_open` is true when it moved branches nested deeper than
-/// [`crate::MAX_DEPTH`] levels to the parking area. Saving ignores both.
+/// [`crate::MAX_DEPTH`] levels to the parking area; `repaired` is true for
+/// a recovery copy that was rearranged to be readable (see
+/// [`crate::file::save_package_private`]). Saving ignores all three.
 ///
 /// `generator` names the build that wrote the opened file (its
 /// `"generator"` field, such as `"ReasonCraft 0.1.0"`), `None` for a file
@@ -121,6 +123,7 @@ pub struct Package {
     pub other_entries: Vec<(String, Arc<[u8]>)>,
     pub cut_on_open: bool,
     pub parked_on_open: bool,
+    pub repaired: bool,
     pub generator: Option<String>,
 }
 
@@ -132,6 +135,7 @@ impl Package {
             other_entries: Vec::new(),
             cut_on_open: false,
             parked_on_open: false,
+            repaired: false,
             generator: None,
         }
     }

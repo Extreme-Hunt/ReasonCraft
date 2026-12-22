@@ -8,12 +8,13 @@
 //! clipboard holds other text by then (copied in another program), Paste
 //! adds that text as a new box instead, like text dropped on the map.
 
-use reasoncraft_core::{Assets, Fragment, Item, Parent, RemoveMode};
+use reasoncraft_core::{Assets, BoxKind, Document, Fragment, Item, Parent, RemoveMode};
 
 use super::insert::{self, Insertable, target_allowed};
 use super::structure::delete;
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
+use crate::i18n::{FluentArgs, t_args};
 
 /// What Copy and Cut keep, shared by every tab.
 #[derive(Clone, Debug)]
@@ -55,7 +56,9 @@ fn paste_target(tab: &DocTab) -> Parent {
 }
 
 /// Whether Paste could add something at the selection: the copied item
-/// fits there, or text from another program would.
+/// fits there, or text from another program would (whether the system
+/// clipboard holds any is only looked up on pasting; [`paste`] says so when
+/// the copied item is refused).
 pub(super) fn can_paste(app: &ReasonCraftApp) -> bool {
     let Some(tab) = app.tabs.get(app.active) else {
         return false;
@@ -133,13 +136,34 @@ pub(super) fn paste(app: &mut ReasonCraftApp, text: Option<String>) {
     }
 }
 
-/// Paste a fresh copy of the copied item, with its images, and select it.
+/// Why the copied item may not go under `to`: what that takes instead.
+fn refused_note(doc: &Document, to: Parent) -> String {
+    let target = match to {
+        Parent::Box(b) => match doc.boxes.get(&b).map(|n| &n.kind) {
+            Some(BoxKind::Premise) => "premise",
+            Some(BoxKind::Category) => "category",
+            Some(BoxKind::Source { .. }) => "source",
+            Some(BoxKind::Note) => "note",
+            Some(BoxKind::Claim) | None => "claim",
+        },
+        Parent::Card(_) => "card",
+        // Takes anything.
+        Parent::Parking => "claim",
+    };
+    let mut args = FluentArgs::new();
+    args.set("target", target);
+    t_args("status.paste_refused", &args)
+}
+
+/// Paste a fresh copy of the copied item, with its images, and select it;
+/// where it may not go, say why.
 fn paste_copied(app: &mut ReasonCraftApp) {
     let (Some(copied), Some(tab)) = (&app.clipboard, app.tabs.get_mut(app.active)) else {
         return;
     };
     let to = paste_target(tab);
     if !tab.doc.can_paste(&copied.fragment, to) {
+        app.status_note = Some(refused_note(&tab.doc, to));
         return;
     }
     let Some(item) = tab.edit(|d| d.paste_fragment(&copied.fragment, to)) else {

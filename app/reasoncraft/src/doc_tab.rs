@@ -187,6 +187,7 @@ impl DocTab {
             other_entries,
             cut_on_open: _,
             parked_on_open: _,
+            repaired: _,
             generator: _,
         } = pkg;
         let selection = Some(Item::Box(doc.root));

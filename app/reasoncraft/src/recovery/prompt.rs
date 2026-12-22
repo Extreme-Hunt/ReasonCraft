@@ -90,20 +90,21 @@ pub(crate) fn resolve(app: &mut ReasonCraftApp, choice: RecoveryChoice) {
 /// recovered. It is autosaved under this session at once; the orphaned
 /// copy is deleted only once that write succeeded. A relative original
 /// path (from an older build) is dropped: it named a folder that is not
-/// known any more, so the tab is untitled.
+/// known any more, so the tab is untitled; so is a copy that lost
+/// something or was repaired.
 fn restore(app: &mut ReasonCraftApp, doc: &RecoveredDoc) -> Result<(), FileError> {
     let pkg = file::open_package(&doc.package)?;
     if let Some(note) = file_ops::open_note(&pkg) {
         crate::shell::statusbar::add_note(app, note);
     }
-    let cut = pkg.cut_on_open;
+    let changed = pkg.cut_on_open || pkg.repaired;
     let mut tab = DocTab::from_package(pkg);
     tab.path = doc.meta.original.clone().filter(|p| p.is_absolute());
     if tab.path.is_some() {
         tab.disk_mtime = doc.meta.original_mtime;
     }
     tab.history.saved_marker = None;
-    if cut {
+    if changed {
         file_ops::as_unsaved_copy(&mut tab);
     }
     tab.recovered_from = Some(doc.meta.clone());

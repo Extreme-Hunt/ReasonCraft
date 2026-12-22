@@ -16,6 +16,30 @@ pub enum NewItem {
     Note,
 }
 
+impl NewItem {
+    /// What a box of `kind` is for the structure rules. A premise, like a
+    /// claim, goes under no box; the card around it is a
+    /// [`NewItem::Card`].
+    pub(crate) fn of(kind: &BoxKind) -> Self {
+        match kind {
+            BoxKind::Category => NewItem::Category,
+            BoxKind::Source { .. } => NewItem::Source,
+            BoxKind::Note => NewItem::Note,
+            BoxKind::Claim | BoxKind::Premise => NewItem::Claim,
+        }
+    }
+}
+
+impl Document {
+    /// What `item` is for the structure rules; `None` when it is missing.
+    pub(crate) fn new_item(&self, item: Item) -> Option<NewItem> {
+        match item {
+            Item::Card(c) => self.cards.get(&c).map(|c| NewItem::Card(c.kind.clone())),
+            Item::Box(b) => self.boxes.get(&b).map(|n| NewItem::of(&n.kind)),
+        }
+    }
+}
+
 /// Whether `new` may be attached under `parent`.
 ///
 /// Root claim: cards or categories, never both (the first child decides);

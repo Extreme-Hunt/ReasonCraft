@@ -6,8 +6,9 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 ## [Unreleased]
 
 ### Fixed
+- Pasting a copied item where it cannot go says why in the status bar instead of doing nothing.
 - Pasting a loose claim (Argdown import makes one for every further top-level statement) no longer gives a file that cannot be opened: it becomes a reason under a claim, premise or card, and a category under a category.
-- A map with an internal fault is no longer saved over a good file; a message says so, and the recovery copy of such a map can be restored.
+- A map with an internal fault is no longer saved over a good file; a message says so, and the recovery copy of such a map is repaired and restores as an unsaved copy, with a note.
 - Files with an unusable image shape or box width open, also those an earlier version wrote.
 - A file with two entries of the same name can be saved again after opening; only the first is kept, and the status bar says something was left out.
 - An image that does not match its name in the file is no longer left out silently.

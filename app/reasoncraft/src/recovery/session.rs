@@ -102,6 +102,7 @@ pub(super) fn autosave_tab(
         other_entries: tab.other_entries.clone(),
         cut_on_open: false,
         parked_on_open: false,
+        repaired: false,
         generator: None,
     };
     match replaces {
