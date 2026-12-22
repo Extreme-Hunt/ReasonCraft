@@ -54,8 +54,10 @@ pub fn link_label(url: &str) -> String {
 
 impl Pass<'_> {
     /// The chain glyph of a box at `world` that has a link. A link that
-    /// will not be opened (`safe`: false) is greyed out and struck through.
-    pub(super) fn link_glyph(&self, world: Rect, row: f32, lead: f32, safe: bool) {
+    /// will not be opened (`safe` says no) is greyed out and struck through;
+    /// `safe` is only asked for a glyph in view, as checking a long link
+    /// takes a while.
+    pub(super) fn link_glyph(&self, world: Rect, row: f32, lead: f32, safe: impl FnOnce() -> bool) {
         if self.cam.zoom < MARKER_MIN_ZOOM {
             return;
         }
@@ -63,6 +65,7 @@ impl Pass<'_> {
         if !self.visible(r) {
             return;
         }
+        let safe = safe();
         let tk = self.t;
         self.painter
             .circle_filled(r.center(), r.width() * 0.62, tk.box_fill);
@@ -125,6 +128,40 @@ mod tests {
     use super::*;
     use crate::canvas::plus_menu::BUTTON_PX;
     use eframe::egui::Vec2;
+
+    #[test]
+    fn only_links_in_view_are_checked() {
+        let ctx = egui::Context::default();
+        let checked = std::cell::Cell::new(0);
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let mut cam = crate::canvas::Camera::default();
+            let glyphs = |cam: &crate::canvas::Camera| {
+                checked.set(0);
+                let clip = Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 300.0));
+                let pass = Pass {
+                    painter: &ui.painter_at(clip),
+                    cam,
+                    t: &crate::theme::Tokens::dark(),
+                    clip,
+                };
+                for i in 0..100 {
+                    let at = pos2(10.0, 10.0 + 100.0 * i as f32);
+                    let world = Rect::from_min_size(at, vec2(156.0, 40.0));
+                    pass.link_glyph(world, 16.0, 0.0, || {
+                        checked.set(checked.get() + 1);
+                        true
+                    });
+                }
+                checked.get()
+            };
+            assert_eq!(glyphs(&cam), 3);
+            cam.zoom = 0.5;
+            assert_eq!(glyphs(&cam), 6);
+            cam.zoom = 0.9 * MARKER_MIN_ZOOM;
+            assert_eq!(glyphs(&cam), 0, "too small to draw");
+        });
+        out.textures_delta.clear();
+    }
 
     #[test]
     fn glyph_sits_left_in_the_indicator_row_clear_of_plus_button() {
