@@ -51,10 +51,17 @@ pub(crate) fn escape(s: &str, line_start: bool) -> String {
     out
 }
 
-/// The lines of `s` without its leading and trailing blank
+/// The lines of `s`, ended by a line feed, a carriage return or both, as
+/// Markdown reads them ([`str::lines`] keeps a lone carriage return).
+fn markdown_lines(s: &str) -> impl Iterator<Item = &str> {
+    s.split('\n')
+        .flat_map(|line| line.strip_suffix('\r').unwrap_or(line).split('\r'))
+}
+
+/// The [`markdown_lines`] of `s` without its leading and trailing blank
 /// (whitespace-only) lines; blank lines inside are kept.
 pub(crate) fn content_lines(s: &str) -> Vec<&str> {
-    let lines: Vec<&str> = s.lines().collect();
+    let lines: Vec<&str> = markdown_lines(s).collect();
     let blank = |l: &&str| l.trim().is_empty();
     let Some(first) = lines.iter().position(|l| !blank(l)) else {
         return Vec::new();
@@ -131,7 +138,7 @@ pub fn outline_markdown(
             out.push_str("\n\n");
         }
         if matches!(line.kind, LineKind::Claim) && !line.parked {
-            let text = line.text.lines().collect::<Vec<_>>().join(" ");
+            let text = markdown_lines(&line.text).collect::<Vec<_>>().join(" ");
             out.push('#');
             let text = escape(text.trim(), false);
             if !text.is_empty() {
