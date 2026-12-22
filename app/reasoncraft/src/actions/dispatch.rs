@@ -123,6 +123,8 @@ pub(super) fn run(app: &mut ReasonCraftApp, action: Action) {
         // `apply` has already committed the edit.
         Action::StopEditing => {}
         Action::EditText { node, text } => noting_cut(app, |t| t.set_edit_text(node, text)),
+        Action::TextCut { snippet: None } => noting_cut(app, |_| true),
+        Action::TextCut { snippet } => on_tab(app, |t| t.snippet_capped = snippet),
         Action::TypeText(typed) => noting_cut(app, |t| editing::type_text(t, &typed)),
 
         // The Box group, images and sources.

@@ -11,7 +11,7 @@ use reasoncraft_core::{
     Verdict,
 };
 
-use super::{Insertable, Rate};
+use super::{Insertable, Panel, Rate, UnsavedChoice};
 use crate::canvas::images::ImageResult;
 use crate::export::{ExportFormat, ExportRequest, PageSetup};
 use crate::help::HelpPage;
@@ -21,20 +21,6 @@ use crate::settings::{MinimapMode, OutlineToggle, TextTab};
 use crate::theme::ThemeChoice;
 
 pub use reasoncraft_core::nav::Dir;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Panel {
-    Left,
-    Right,
-}
-
-/// The answer to "save changes before closing?".
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UnsavedChoice {
-    Save,
-    Discard,
-    Cancel,
-}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
@@ -108,6 +94,12 @@ pub enum Action {
     },
     /// Text typed while a box is selected: start editing it (if needed) and append.
     TypeText(String),
+    /// Part of what was put in a text field did not fit: say so, under
+    /// `snippet` when it was that snippet's text, else in the status bar.
+    /// Queued after the field's own live text.
+    TextCut {
+        snippet: Option<Uuid>,
+    },
     /// Add a snippet (an empty one takes focus); text is cut at the limit.
     AddSnippet(String),
     /// Snippet `id`'s text, citation or link field changed: show it live,

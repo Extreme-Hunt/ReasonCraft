@@ -4,15 +4,16 @@
 
 use eframe::egui::{
     self, Button, CursorIcon, Frame, Id, Margin, Popup, Rect, Response, RichText, Role, ScrollArea,
-    Sense, Stroke, TextEdit, Ui, WidgetInfo,
+    Sense, Stroke, TextBuffer, TextEdit, Ui, WidgetInfo,
     text::{CCursor, CCursorRange},
     text_edit::TextEditState,
 };
-use reasoncraft_core::{MAX_SNIPPET_CHARS, Snippet, SnippetSource, SourceType};
+use reasoncraft_core::{MAX_BOX_CHARS, MAX_SNIPPET_CHARS, Snippet, SnippetSource, SourceType};
 
 use super::drag_chip;
 use crate::actions::Action;
 use crate::canvas::plus_menu::source_button;
+use crate::capped_text::CappedText;
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args};
 use crate::shell::icon_button;
@@ -143,6 +144,7 @@ fn text_field(
         ui.memory_mut(|m| m.request_focus(id));
     }
     let mut text = snippet.text.clone();
+    let mut buffer = CappedText::new(&mut text, MAX_SNIPPET_CHARS);
     // The wheel scrolls the list, not a long text it passes over; it
     // scrolls the text while it is being edited (the scroll bar always).
     let editing = focus || ui.memory(|m| m.has_focus(id));
@@ -157,7 +159,7 @@ fn text_field(
         .auto_shrink([false, true])
         .show(ui, |ui| {
             let mut layouter = spell.layouter(FieldStyle::default());
-            let edit = TextEdit::multiline(&mut text)
+            let edit = TextEdit::multiline(&mut buffer)
                 .id(id)
                 .layouter(&mut layouter)
                 .hint_text(t("snippet.hint"))
@@ -169,6 +171,7 @@ fn text_field(
     // A new snippet at the end of a long list comes into view: the list
     // scrolls to the row that takes the focus (see `virtual_rows`).
     let resp = output.response.response;
+    let cut = buffer.cut;
     let label = t("snippet.text");
     resp.widget_info(|| WidgetInfo::labeled(Role::MultilineTextInput, true, &label));
     if resp.changed() {
@@ -176,6 +179,10 @@ fn text_field(
             id: snippet.id,
             text,
         });
+    }
+    if cut {
+        let snippet = Some(snippet.id);
+        out.push(Action::TextCut { snippet });
     }
     if resp.lost_focus() {
         out.push(Action::StopEditing);
@@ -221,9 +228,14 @@ fn source_line(ui: &mut Ui, tab: &DocTab, snippet: &Snippet, tk: &Tokens, out: &
         });
         let mut citation = current.citation.clone();
         let field = tab.widget_id(("snippet_citation", id));
-        let resp = line_field(ui, field, &mut citation, &t("snippet.citation"));
+        let mut buffer = CappedText::new(&mut citation, MAX_BOX_CHARS);
+        let resp = line_field(ui, field, &mut buffer, &t("snippet.citation"));
+        let cut = buffer.cut;
         if resp.changed() {
             out.push(Action::EditSnippetCitation { id, citation });
+        }
+        if cut {
+            out.push(Action::TextCut { snippet: None });
         }
         if resp.lost_focus() {
             out.push(Action::StopEditing);
@@ -264,7 +276,7 @@ fn source_line(ui: &mut Ui, tab: &DocTab, snippet: &Snippet, tk: &Tokens, out: &
 }
 
 /// A one-line field for `text`, with `label` as its hint and accessible name.
-fn line_field(ui: &mut Ui, id: Id, text: &mut String, label: &str) -> Response {
+fn line_field(ui: &mut Ui, id: Id, text: &mut dyn TextBuffer, label: &str) -> Response {
     let edit = TextEdit::singleline(text)
         .id(id)
         .hint_text(label)

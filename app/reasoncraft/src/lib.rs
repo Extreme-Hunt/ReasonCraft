@@ -8,6 +8,7 @@ pub mod a11y;
 pub mod actions;
 pub mod app;
 pub mod canvas;
+mod capped_text;
 pub mod cli;
 pub mod commands;
 pub mod crash_log;

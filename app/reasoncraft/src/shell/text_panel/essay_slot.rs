@@ -6,11 +6,12 @@ use eframe::egui::{
     self, Color32, FontId, Id, Rect, Role, Sense, TextEdit, Ui, WidgetInfo, pos2, text::LayoutJob,
     vec2,
 };
-use reasoncraft_core::essay::EssaySlot;
+use reasoncraft_core::essay::{EssaySlot, MAX_ESSAY_CHARS};
 use reasoncraft_core::{Item, SourceType};
 
 use crate::actions::Action;
 use crate::canvas::scene_paint::paint_mark;
+use crate::capped_text::CappedText;
 use crate::doc_tab::DocTab;
 use crate::i18n::t;
 use crate::scene::rating::Mark;
@@ -139,7 +140,8 @@ pub(super) fn paragraph(
     let pad = 4.0 + indent(depth, ui.available_width()) + BAR_W + GAP;
     ui.horizontal(|ui| {
         ui.add_space(pad);
-        let mut buffer = tab.doc.essay.text(slot).unwrap_or("").to_owned();
+        let mut text = tab.doc.essay.text(slot).unwrap_or("").to_owned();
+        let mut buffer = CappedText::new(&mut text, MAX_ESSAY_CHARS);
         let mut layouter = spell.layouter(FieldStyle::default());
         let resp = ui.add(
             TextEdit::multiline(&mut buffer)
@@ -150,8 +152,12 @@ pub(super) fn paragraph(
                 .desired_rows(2),
         );
         resp.widget_info(|| WidgetInfo::labeled(Role::MultilineTextInput, true, label));
+        let cut = buffer.cut;
         if resp.changed() {
-            out.push(Action::EditEssayText { slot, text: buffer });
+            out.push(Action::EditEssayText { slot, text });
+        }
+        if cut {
+            out.push(Action::TextCut { snippet: None });
         }
         if resp.lost_focus() {
             out.push(Action::StopEditing);
