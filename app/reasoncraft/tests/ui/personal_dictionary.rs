@@ -148,3 +148,32 @@ fn thousands_of_words_are_reached_and_found() {
     let field = h.get_by_role_and_label(Role::TextInput, &find);
     assert!(field.accesskit_node().is_focused());
 }
+
+/// The field stays while it is used, also when few words are left.
+#[test]
+fn the_find_field_stays_while_it_has_focus_or_text() {
+    let words: Vec<String> = (0..9).map(|i| format!("woord{i}")).collect();
+    let mut h = settings_page(&words);
+    let find = t("settings.dictionary.find");
+    h.get_by_role_and_label(Role::TextInput, &find).focus();
+    h.run();
+    h.get_by_role_and_label(Role::TextInput, &find)
+        .type_text("woord");
+    h.run();
+    h.get_by_label(&remove_name("woord0")).click();
+    h.run();
+    assert_eq!(h.state().settings.spell_words.len(), 8);
+    h.get_by_role_and_label(Role::TextInput, &find).focus();
+    h.run();
+    for _ in 0.."woord".len() {
+        h.key_press(Key::Backspace);
+        h.run();
+    }
+    let field = h.get_by_role_and_label(Role::TextInput, &find);
+    assert!(field.accesskit_node().is_focused(), "emptied, still in use");
+    // Left empty, it goes: eight words need no search.
+    h.get_by_label(&remove_name("woord1")).focus();
+    h.run();
+    assert!(h.query_by_role_and_label(Role::TextInput, &find).is_none());
+    assert_eq!(buttons(&h).len(), 8);
+}
