@@ -1,17 +1,17 @@
-//! One snippet in the Snippets tab: drag handle, delete button, text,
+//! One snippet in the Snippets tab: drag handle, order and delete buttons, text,
 //! "Drag to map" chip (while text is selected) and source line (type,
 //! citation, link).
 
 use eframe::egui::{
     self, Button, CursorIcon, Frame, Id, Margin, Popup, Rect, Response, RichText, Role, ScrollArea,
-    Sense, Stroke, TextBuffer, TextEdit, Ui, WidgetInfo,
+    Sense, Stroke, TextBuffer, TextEdit, Ui, UiBuilder, WidgetInfo, accesskit,
     text::{CCursor, CCursorRange},
     text_edit::TextEditState,
 };
 use reasoncraft_core::{MAX_BOX_CHARS, MAX_SNIPPET_CHARS, Snippet, SnippetSource, SourceType};
 
 use super::drag_chip;
-use crate::a11y::choice_button;
+use crate::a11y::{choice_button, labelled};
 use crate::actions::Action;
 use crate::canvas::plus_menu::source_button;
 use crate::capped_text::CappedText;
@@ -40,6 +40,8 @@ pub(super) struct Card {
     /// The handle is carrying the whole snippet to the map (Alt+drag),
     /// not reordering it.
     pub to_map: bool,
+    /// Move up or Move down was pressed: keep it in view.
+    pub moved: bool,
 }
 
 /// How a card shows this frame.
@@ -48,6 +50,8 @@ pub(super) struct State {
     pub focus: bool,
     /// Show the length-limit notice.
     pub capped: bool,
+    /// Its place in the list, from 0, and how many snippets there are.
+    pub place: (usize, usize),
 }
 
 /// Draw one snippet card, misspellings in its text underlined.
@@ -60,7 +64,11 @@ pub(super) fn show(
     spell: &mut SpellFields,
     out: &mut Vec<Action>,
 ) -> Card {
-    let State { focus, capped } = state;
+    let State {
+        focus,
+        capped,
+        place,
+    } = state;
     let id = snippet.id;
     let frame = Frame::new()
         .fill(tk.box_fill)
@@ -68,6 +76,7 @@ pub(super) fn show(
         .corner_radius(6.0)
         .inner_margin(Margin::same(6));
     let mut handle = None;
+    let mut moved = false;
     let resp = frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
@@ -76,6 +85,16 @@ pub(super) fn show(
                 let label = t("snippet.delete");
                 if icon_button(ui, Icon::Delete, &label, 20.0, true, tk, tk.box_fill).clicked() {
                     out.push(Action::RemoveSnippet(id));
+                }
+                // The ids go by the snippet, so the keyboard focus moves
+                // along with it.
+                let own = UiBuilder::new().scope_id(tab.widget_id(("snippet_order", id)));
+                if let Some(index) = ui
+                    .scope_builder(own, |ui| order_buttons(ui, place, tk))
+                    .inner
+                {
+                    out.push(Action::MoveSnippet { id, index });
+                    moved = true;
                 }
             });
         });
@@ -90,6 +109,7 @@ pub(super) fn show(
     Card {
         rect: resp.response.rect,
         to_map: drag_chip::whole_snippet_drag(ui, &handle, snippet),
+        moved,
         handle,
     }
 }
@@ -99,6 +119,38 @@ pub fn capped_notice() -> String {
     let mut args = FluentArgs::new();
     args.set("max", MAX_SNIPPET_CHARS);
     t_args("snippet.capped", &args)
+}
+
+/// Move up and Move down for the snippet at `place`; returns the index to
+/// move it to. When it reaches an end, where the pressed button is greyed
+/// out, the other button takes the keyboard focus.
+fn order_buttons(ui: &mut Ui, (index, count): (usize, usize), tk: &Tokens) -> Option<usize> {
+    let mut args = FluentArgs::new();
+    args.set("n", index + 1);
+    args.set("count", count);
+    let button = |ui: &mut Ui, icon, key: &str, enabled| {
+        let tip = t(&format!("snippet.{key}"));
+        let resp = icon_button(ui, icon, &tip, 20.0, enabled, tk, tk.box_fill);
+        labelled(resp, t_args(&format!("snippet.{key}_name"), &args))
+    };
+    let (can_up, can_down) = (index > 0, index + 1 < count);
+    // Read first: a button drawn greyed out gives the focus up.
+    let focus = ui.memory(|m| m.focused());
+    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        let up = button(ui, Icon::Up, "move_up", can_up);
+        let down = button(ui, Icon::More, "move_down", can_down);
+        if focus == Some(up.id) && !can_up && can_down {
+            down.request_focus();
+        } else if focus == Some(down.id) && !can_down && can_up {
+            up.request_focus();
+        }
+        if up.clicked() {
+            Some(index - 1)
+        } else {
+            down.clicked().then_some(index + 1)
+        }
+    })
+    .inner
 }
 
 /// The ⋮⋮ grip, painted as two columns of dots.
@@ -198,7 +250,7 @@ fn text_field(
 
 /// Type picker and citation on one row, the link below it. Citation and
 /// link typing shows live, in the snippet's editing session; a typed link
-/// that is not valid is not stored and shows a hint while its field has focus.
+/// that is not valid is not stored, and stays in its field with a hint.
 fn source_line(ui: &mut Ui, tab: &DocTab, snippet: &Snippet, tk: &Tokens, out: &mut Vec<Action>) {
     let id = snippet.id;
     let current = snippet
@@ -246,21 +298,23 @@ fn source_line(ui: &mut Ui, tab: &DocTab, snippet: &Snippet, tk: &Tokens, out: &
             out.push(Action::StopEditing);
         }
     });
-    // While the field has focus it shows the typed text (kept in temp
-    // memory, since an invalid link is not stored); otherwise the stored link.
+    // While the field has focus it shows the text as typed (kept in temp
+    // memory: a valid link is stored in full, with its https://). An
+    // invalid link stays, also without the focus, until it is corrected.
     let field = tab.widget_id(("snippet_link", id));
     let stored = current
         .link
         .as_deref()
         .map(visible_link)
         .unwrap_or_default();
+    let shown = tab.invalid_link(snippet).map_or(stored, str::to_owned);
     let mut text = if ui.memory(|m| m.has_focus(field)) {
-        ui.data(|d| d.get_temp::<String>(field)).unwrap_or(stored)
+        ui.data(|d| d.get_temp::<String>(field)).unwrap_or(shown)
     } else {
-        stored
+        shown
     };
     let resp = line_field(ui, field, &mut text, &t("snippet.link"));
-    let invalid = resp.has_focus() && normalize_link(&text).is_err();
+    let invalid = normalize_link(&text).is_err();
     if resp.changed() {
         out.push(Action::EditSnippetLink {
             id,
@@ -276,7 +330,12 @@ fn source_line(ui: &mut Ui, tab: &DocTab, snippet: &Snippet, tk: &Tokens, out: &
         out.push(Action::StopEditing);
     }
     if invalid {
-        ui.label(RichText::new(t("link.invalid")).small().color(tk.objection));
+        let hint = t("link.invalid");
+        ui.ctx().accesskit_node_builder(resp.id, |node| {
+            node.set_invalid(accesskit::Invalid::True);
+            node.set_description(hint.as_str());
+        });
+        ui.label(RichText::new(hint).small().color(tk.objection));
     }
 }
 

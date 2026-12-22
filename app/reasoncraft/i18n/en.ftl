@@ -418,6 +418,11 @@ snippet-empty = No snippets yet. Keep pieces of source text here, beside your ma
 snippet-hint = Type or paste text
 snippet-text = Snippet text
 snippet-delete = Delete snippet
+snippet-move_up = Move up
+snippet-move_down = Move down
+# The same buttons for screen readers: which snippet they move.
+snippet-move_up_name = Move up snippet { $n } of { $count }
+snippet-move_down_name = Move down snippet { $n } of { $count }
 snippet-drag = Drag to reorder; hold Alt to drag the whole snippet onto the map
 snippet-drag_to_map = Drag to map: “{ $text }”
 snippet-tip-drag_to_map = Drag the selected text onto the map; it keeps this snippet's source

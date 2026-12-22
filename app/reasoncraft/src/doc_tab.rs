@@ -94,6 +94,9 @@ pub struct DocTab {
     /// The snippet whose last text was cut at the length limit (a notice
     /// shows under it).
     pub snippet_capped: Option<Uuid>,
+    /// What is typed in snippets' link fields and is not a valid link, so
+    /// not stored (see [`Self::invalid_link`]).
+    snippet_links: HashMap<Uuid, snippet_edit::InvalidLink>,
     /// Counts changes to [`Self::doc`], so text derived from it (outline,
     /// checks) and the canvas's layout can be cached until the next
     /// change: anything that changes the document must bump it. Starts at 0.
@@ -216,6 +219,7 @@ impl DocTab {
             connect_mode: None,
             snippet_focus: None,
             snippet_capped: None,
+            snippet_links: HashMap::new(),
             revision: 0,
             outline_cache: Memo::default(),
             access_cache: Memo::default(),

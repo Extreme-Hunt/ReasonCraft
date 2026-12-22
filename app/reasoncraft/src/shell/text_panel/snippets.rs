@@ -1,5 +1,6 @@
 //! The Snippets tab: pieces of source text kept beside the map, each
-//! tagged with where it came from, in an order the user drags into place.
+//! tagged with where it came from, in an order the user changes by dragging
+//! or with the buttons on each.
 //!
 //! "Paste as snippet" asks the window for a paste (`RequestPaste`); the
 //! clipboard text then arrives as a paste event on the next frame and
@@ -82,7 +83,12 @@ pub fn show(
         }
         let focus = focus == Some(snippet.id);
         let capped = tab_ref.snippet_capped == Some(snippet.id);
-        let state = snippet_card::State { focus, capped };
+        let place = (i, snippets.len());
+        let state = snippet_card::State {
+            focus,
+            capped,
+            place,
+        };
         let card = snippet_card::show(ui, tab_ref, snippet, state, tk, spell, out);
         cards.push((i, card));
     };
@@ -94,6 +100,9 @@ pub fn show(
         draw,
     };
     let rects = virtual_rows::show(ui, &mut heights, rows);
+    if let Some((i, _)) = cards.iter().find(|(_, c)| c.moved) {
+        heights.reveal = Some(snippets[*i].id);
+    }
     let dragged = cards
         .into_iter()
         .find(|(_, c)| c.handle.dragged_by(PointerButton::Primary) || c.handle.drag_stopped());
