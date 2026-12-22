@@ -11,9 +11,9 @@ use reasoncraft_core::{ConnectorStyle, Document, Item, Layout, NodeId};
 use super::Camera;
 use super::images::ImageCache;
 use super::scene_paint::paint_scene;
+use crate::link::safe_link;
 use crate::scene::metrics::{FRAME_RADIUS, parking_frame};
 use crate::scene::{BOX_RADIUS, SceneOptions, TextRows, box_radius, build_scene};
-use crate::shell::link_modal::safe_link;
 use crate::theme::Tokens;
 
 const SELECT_OFFSET: f32 = 2.0;

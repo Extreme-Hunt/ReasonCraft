@@ -5,14 +5,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use reasoncraft_core::{CardKind, Item, NodeId};
+use reasoncraft_core::{CardKind, NodeId};
 
 use super::{Action, selected_card};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
 use crate::file_ops::Modal;
 use crate::i18n::{FluentArgs, t, t_args};
-use crate::shell::link_modal::{LinkEdit, LinkError, normalize_link, safe_link, visible_link};
+use crate::link::{LinkEdit, LinkError, normalize_link, safe_link, visible_link};
 
 /// Opens a link in the user's browser or mail program.
 pub trait LinkOpener {
@@ -70,14 +70,6 @@ impl LinkOpener for FakeOpener {
     }
 }
 
-/// The selected box, if a box is selected.
-fn selected_box(tab: &DocTab) -> Option<NodeId> {
-    match tab.selection? {
-        Item::Box(b) => tab.doc.boxes.contains_key(&b).then_some(b),
-        Item::Card(_) => None,
-    }
-}
-
 /// A link to store: normalized, `None` for no link, `Err` when refused.
 fn checked(link: Option<&str>) -> Result<Option<String>, LinkError> {
     link.map_or(Ok(None), normalize_link)
@@ -92,13 +84,13 @@ fn stored_safe_link(tab: &DocTab, b: NodeId) -> Option<String> {
 pub(super) fn is_enabled(tab: &DocTab, action: &Action) -> Option<bool> {
     Some(match action {
         Action::SetCardKind(_) => selected_card(tab).is_some(),
-        Action::EditLink => selected_box(tab).is_some(),
-        Action::SetLink(link) => selected_box(tab).is_some() && checked(link.as_deref()).is_ok(),
+        Action::EditLink => tab.selected_box().is_some(),
+        Action::SetLink(link) => tab.selected_box().is_some() && checked(link.as_deref()).is_ok(),
         Action::OpenLink(b) => stored_safe_link(tab, *b).is_some(),
         // A refused link says why when opened, as from its glyph.
-        Action::OpenSelectedLink => {
-            selected_box(tab).is_some_and(|b| tab.doc.boxes[&b].link.is_some())
-        }
+        Action::OpenSelectedLink => tab
+            .selected_box()
+            .is_some_and(|b| tab.doc.boxes[&b].link.is_some()),
         _ => return None,
     })
 }
@@ -115,7 +107,7 @@ pub(super) fn set_card_kind(tab: &mut DocTab, kind: CardKind) {
 
 /// Open the selected box's link, like a click on its glyph.
 pub(super) fn open_selected_link(app: &mut ReasonCraftApp) {
-    if let Some(b) = app.tabs.get(app.active).and_then(selected_box) {
+    if let Some(b) = app.tabs.get(app.active).and_then(DocTab::selected_box) {
         open_link(app, b);
     }
 }
@@ -125,7 +117,7 @@ pub(super) fn edit_link(app: &mut ReasonCraftApp) {
     let Some(tab) = app.tabs.get(app.active) else {
         return;
     };
-    if let Some(b) = selected_box(tab) {
+    if let Some(b) = tab.selected_box() {
         app.link_edit = Some(LinkEdit::new(b, tab.doc.boxes[&b].link.as_deref()));
     }
 }
@@ -142,7 +134,7 @@ pub(super) fn set_link(app: &mut ReasonCraftApp, link: Option<String>) {
     let Some(tab) = app.tabs.get_mut(app.active) else {
         return;
     };
-    if let Some(b) = target.or_else(|| selected_box(tab))
+    if let Some(b) = target.or_else(|| tab.selected_box())
         && tab.doc.boxes.get(&b).is_some_and(|n| n.link != link)
     {
         tab.edit(|d| d.set_link(b, link));

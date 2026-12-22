@@ -97,12 +97,9 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         tab.fit_pending = false;
     }
     if std::mem::take(&mut tab.reveal_pending)
-        && let Some(target) = tab.selection.and_then(|item| match item {
-            Item::Box(b) => layout.boxes.get(&b),
-            Item::Card(c) => layout.cards.get(&c),
-        })
+        && let Some(target) = tab.selection.and_then(|i| layout.item_rect(i))
     {
-        tab.camera.reveal(*target, rect, camera::REVEAL_MARGIN);
+        tab.camera.reveal(target, rect, camera::REVEAL_MARGIN);
     }
     if std::mem::take(&mut tab.fit_selection_pending)
         && let Some(target) = tab.selection.and_then(|i| item_bounds(&tab.doc, layout, i))
@@ -192,17 +189,13 @@ pub const MIN_EDIT_PX: f32 = 9.0;
 /// The world rect of `item` in `layout`: a box's own rect, or a card's
 /// frame with everything under it.
 pub fn item_bounds(doc: &Document, layout: &Layout, item: Item) -> Option<Rect> {
-    let rect = |i: Item| match i {
-        Item::Box(b) => layout.boxes.get(&b).copied(),
-        Item::Card(c) => layout.cards.get(&c).copied(),
-    };
-    let own = rect(item)?;
+    let own = layout.item_rect(item)?;
     Some(match item {
         Item::Box(_) => own,
         Item::Card(_) => doc
             .descendants(item)
             .into_iter()
-            .filter_map(rect)
+            .filter_map(|i| layout.item_rect(i))
             .fold(own, Rect::union),
     })
 }

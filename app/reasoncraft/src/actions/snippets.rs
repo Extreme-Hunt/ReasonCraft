@@ -3,7 +3,7 @@
 use reasoncraft_core::{Snippet, SnippetSource, SourceType, Uuid};
 
 use crate::doc_tab::{DocTab, EditSession, cap_snippet, tidy_source};
-use crate::shell::link_modal::normalize_link;
+use crate::link::normalize_link;
 
 // Changes that leave the snippet list as it was (same text, source or
 // place) record nothing.

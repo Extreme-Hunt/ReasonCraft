@@ -1,5 +1,5 @@
-//! Comments on boxes: the preset texts, the speech-bubble badge with the
-//! comment count, and the popover that lists, adds and removes comments.
+//! Comments on boxes: the speech-bubble badge with the comment count, and
+//! the popover that lists, adds and removes comments.
 
 use std::collections::HashMap;
 
@@ -20,22 +20,6 @@ use crate::theme::Tokens;
 mod popover;
 pub(super) use popover::show;
 pub use popover::{POPOVER_WIDTH, popover_id};
-
-/// The preset comments: i18n key of the text, and the verdict it carries.
-pub const PRESETS: [(&str, Verdict); 12] = [
-    ("comment.preset.great_work", Verdict::Positive),
-    ("comment.preset.good_structure", Verdict::Positive),
-    ("comment.preset.strong_evidence", Verdict::Positive),
-    ("comment.preset.excellent_evaluation", Verdict::Positive),
-    ("comment.preset.getting_there", Verdict::NeedsWork),
-    ("comment.preset.refinement_needed", Verdict::NeedsWork),
-    ("comment.preset.more_evidence_needed", Verdict::NeedsWork),
-    ("comment.preset.too_accepting", Verdict::NeedsWork),
-    ("comment.preset.unclear", Verdict::Problem),
-    ("comment.preset.rethink_structure", Verdict::Problem),
-    ("comment.preset.source_not_appropriate", Verdict::Problem),
-    ("comment.preset.inconsistent_evaluation", Verdict::Problem),
-];
 
 /// Badge height and its width for one, two or three characters (world px).
 const BADGE_H: f32 = 12.0;
@@ -197,7 +181,6 @@ pub(super) fn badges(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::i18n::t;
     use reasoncraft_core::Uuid;
     use reasoncraft_core::layout::BOX_TEXT_PAD;
 
@@ -253,20 +236,7 @@ mod tests {
     }
 
     #[test]
-    fn presets_have_texts_and_keys_match_en_ftl() {
-        assert_eq!(
-            PRESETS.iter().filter(|p| p.1 == Verdict::Positive).count(),
-            4
-        );
-        assert_eq!(
-            PRESETS.iter().filter(|p| p.1 == Verdict::NeedsWork).count(),
-            4
-        );
-        for (key, _) in PRESETS {
-            let text = t(key);
-            assert_ne!(text, key, "en.ftl lacks `{key}`");
-            assert!(text.chars().count() <= 40, "`{key}` is short");
-        }
+    fn badge_label_counts() {
         assert_eq!(badge_label(1), "1 comment");
         assert_eq!(badge_label(3), "3 comments");
     }

@@ -309,6 +309,14 @@ impl DocTab {
         Some(out)
     }
 
+    /// The selected box, if a box is selected (and still there).
+    pub fn selected_box(&self) -> Option<NodeId> {
+        match self.selection? {
+            Item::Box(b) => self.doc.boxes.contains_key(&b).then_some(b),
+            Item::Card(_) => None,
+        }
+    }
+
     pub fn contains(&self, item: Item) -> bool {
         match item {
             Item::Box(b) => self.doc.boxes.contains_key(&b),

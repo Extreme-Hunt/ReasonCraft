@@ -15,8 +15,8 @@ use reasoncraft_core::examples::Template;
 use super::hover_fill;
 use super::icons::{self, Icon};
 use super::source_icons::paint_source_icon;
-use crate::actions::{Action, Insertable, is_enabled};
-use crate::canvas::comments::{PRESETS, verdict_colour};
+use crate::actions::{Action, COMMENT_PRESETS, Insertable, is_enabled};
+use crate::canvas::comments::verdict_colour;
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args};
 use crate::theme::Tokens;
@@ -47,7 +47,7 @@ pub fn label(what: &Insertable) -> String {
         Insertable::Category => t("action.add_category"),
         Insertable::Note => t("action.add_note"),
         Insertable::Source(st) => t(&format!("source.{}", st.key())),
-        Insertable::Comment(i) => PRESETS.get(*i).map_or_else(String::new, |p| t(p.0)),
+        Insertable::Comment(i) => COMMENT_PRESETS.get(*i).map_or_else(String::new, |p| t(p.0)),
         Insertable::Text { text, .. } => super::text_panel::excerpt(text),
     }
 }
@@ -65,7 +65,7 @@ fn paint_glyph(painter: &Painter, rect: Rect, what: &Insertable, enabled: bool, 
         Insertable::Note => Icon::Note,
         Insertable::Source(st) => return paint_source_icon(painter, rect, st, fg),
         Insertable::Comment(i) => {
-            let colour = verdict_colour(PRESETS.get(*i).map(|p| p.1), tk);
+            let colour = verdict_colour(COMMENT_PRESETS.get(*i).map(|p| p.1), tk);
             let colour = if enabled {
                 colour
             } else {
@@ -110,7 +110,7 @@ pub fn show(ui: &mut Ui, tab: &DocTab, tk: &Tokens, out: &mut Vec<Action>) {
             }
         });
         section(ui, tk, "building.comments", |ui| {
-            for i in 0..PRESETS.len() {
+            for i in 0..COMMENT_PRESETS.len() {
                 row(ui, tab, tk, Insertable::Comment(i), out);
             }
         });

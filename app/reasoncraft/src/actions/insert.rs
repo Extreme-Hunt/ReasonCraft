@@ -7,9 +7,8 @@ use reasoncraft_core::{
     CardKind, Item, NewItem, NodeId, Parent, SnippetSource, SourceType, can_attach,
 };
 
-use super::Action;
+use super::{Action, COMMENT_PRESETS};
 use crate::app::ReasonCraftApp;
-use crate::canvas::comments::PRESETS;
 use crate::doc_tab::DocTab;
 use crate::i18n::t;
 
@@ -22,7 +21,7 @@ pub enum Insertable {
     Category,
     Note,
     Source(SourceType),
-    /// A preset comment, by its index in [`PRESETS`].
+    /// A preset comment, by its index in [`COMMENT_PRESETS`].
     Comment(usize),
     /// Text dragged from a snippet, with the snippet's source.
     Text {
@@ -82,20 +81,14 @@ pub fn target_allowed(
         (Insertable::CoPremise, None, Some(n)) => {
             matches!(doc.owner_of(Item::Box(n)), Some(Parent::Card(_)))
         }
-        (Insertable::Comment(i), None, Some(n)) => *i < PRESETS.len() && doc.boxes.contains_key(&n),
+        (Insertable::Comment(i), None, Some(n)) => {
+            *i < COMMENT_PRESETS.len() && doc.boxes.contains_key(&n)
+        }
         (Insertable::Text { text, .. }, Some(parent), None) => text::allowed(doc, text, parent),
         (_, Some(parent), None) => what
             .new_item()
             .is_some_and(|new| can_attach(doc, parent, new)),
         _ => false,
-    }
-}
-
-/// The box a comment at the selection goes on.
-fn selected_box(tab: &DocTab) -> Option<NodeId> {
-    match tab.selection? {
-        Item::Box(b) => tab.doc.boxes.contains_key(&b).then_some(b),
-        Item::Card(_) => None,
     }
 }
 
@@ -107,7 +100,7 @@ pub(super) fn is_enabled(tab: &DocTab, action: &Action) -> Option<bool> {
     Some(match (to, on) {
         (None, None) => match (what, what.ribbon_action()) {
             (_, Some(a)) => super::is_enabled(tab, &a),
-            (Insertable::Comment(_), None) => selected_box(tab).is_some(),
+            (Insertable::Comment(_), None) => tab.selected_box().is_some(),
             _ => false,
         },
         _ => target_allowed(&tab.doc, what, *to, *on),
@@ -152,7 +145,8 @@ pub(super) fn apply(
     }
     let action = match what {
         Insertable::Comment(i) => {
-            let (Some(node), Some(&(key, verdict))) = (selected_box(tab), PRESETS.get(i)) else {
+            let (Some(node), Some(&(key, verdict))) = (tab.selected_box(), COMMENT_PRESETS.get(i))
+            else {
                 return;
             };
             Action::AddComment {

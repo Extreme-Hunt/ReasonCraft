@@ -86,12 +86,9 @@ pub(super) fn show(
     if tab.editing().is_some() {
         return;
     }
-    let world = match tab.selection {
-        Some(Item::Box(b)) => layout.boxes.get(&b),
-        Some(Item::Card(c)) => layout.cards.get(&c),
-        None => None,
+    let Some(world) = tab.selection.and_then(|i| layout.item_rect(i)) else {
+        return;
     };
-    let Some(&world) = world else { return };
     let corner = tab.camera.world_rect_to_screen(world).right_bottom();
     let rect = Rect::from_center_size(corner, Vec2::splat(BUTTON_PX));
     let label = t("plus.open");

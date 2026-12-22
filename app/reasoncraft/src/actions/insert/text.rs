@@ -13,7 +13,7 @@ use reasoncraft_core::{
 };
 
 use crate::doc_tab::DocTab;
-use crate::shell::link_modal::safe_link;
+use crate::link::safe_link;
 
 /// What text dropped on `to` becomes, for [`can_attach`].
 fn new_item(doc: &Document, to: Parent) -> Option<NewItem> {
