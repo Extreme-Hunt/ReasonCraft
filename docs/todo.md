@@ -26,12 +26,13 @@
 - [x] On 2026-12-21, after the repository moved, the tags v0.1.0 and v0.2.0 were moved from the commits above to `bdc28eb` and `31be419`, which differ in app ID, copyright line and URLs. Dry runs on them (50886804907 and 50886798159) built the files that replaced the ones described above. The checksums on the release pages are of the new files, and those have no provenance attestation: only a run on `release` attests
 - [x] v0.2.1 was drafted although `macos (universal, run)` never got a runner, so CI never started that DMG's app. Fixed 2026-12-22: the `draft` job runs only when every job succeeded (ruling RF-12-5)
 - [ ] After the review fixes are merged: look at the first runs of `test (windows-gnu)`, the weekly dependency check and the packaging lint's reproducibility step, which only CI can show, and do a Release dry run (the Linux job now asks git for the commit's date)
-- [ ] Owner: decide on a British English dictionary (its licence is not on `deny.toml`'s list), and on making `test (windows-gnu)` a required check
+- [x] British English dictionary: the owner approved its licence, and it is bundled (done 2026-12-22, ruling RF-8-7)
+- [ ] Owner: decide on making `test (windows-gnu)` a required check
 - [ ] By hand, from the review fixes: a minimised window comes back when it is closed from the taskbar with unsaved work (Windows, macOS, X11); an exported SVG with images in a browser and in Inkscape
 
 ## Review — review fixes (2026-12-22)
 - **Done:** data integrity of files and paste, closing and hidden windows, settings, dictionary and recovery, a crash log, canvas and editing, speed of large maps, exports, spelling, accessibility and texts, look and layout, fonts for other scripts, and the toolchain, CI and packaging. What users notice is in [CHANGELOG.md](../CHANGELOG.md) under "Unreleased".
-- **Left out:** the British dictionary (above); smaller findings of the task reviews are for a last round before merging.
+- **Left out:** smaller findings of the task reviews are for a last round before merging.
 
 ## Review — open-items pass (2026-11-29)
 - **Closed:** the Smaller items (UNC paths in Recent, visible profile warning, Fluent lookups, thousands separators), Open and screen-reader tree (OI-4, B7-8), `chrono` to `jiff` (OI-1), branch delete, layout caching (OI-3), NOTICE files (OI-6), file splits, the handover queue (OI-5), the release checks for the MSI, 200 % scale, LibreOffice and Wayland start.

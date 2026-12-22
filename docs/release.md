@@ -320,6 +320,7 @@ cargo xtask notices
 ```
 
 The licences accepted are MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, BSL-1.0 and Unicode-3.0; MPL-2.0 only for `spellbook` (ruling Y2), and OFL-1.1 and the Ubuntu Font Licence only for egui's bundled fonts (`epaint_default_fonts`, ruling S6-T13-4).
+The dictionaries are not crates, so neither list covers them: the owner approved the licence of the English ones (ruling RF-8-7), and THIRD-PARTY.md says what is in it.
 `xtask/about.toml` and `deny.toml` hold the same list and the same targets (Windows x64, x86 and arm64, Linux x86_64 and aarch64, macOS x86_64 and aarch64); change them together.
 [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) checks it in CI, with the RustSec advisories, yanked versions and the crates' sources (`cargo deny check`; an advisory that does not apply is ignored in `deny.toml` with its reason).
 
