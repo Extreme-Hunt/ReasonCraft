@@ -4,6 +4,7 @@
 //! from where it is instead.
 
 use reasoncraft_core::{EditError, FindHit, FindOptions, find_all};
+use reasoncraft_spell::lookup_form;
 
 use super::SpellService;
 use super::pass::{SpellPass, advance, current, resume_at};
@@ -66,6 +67,7 @@ pub(crate) fn add_word(app: &mut ReasonCraftApp, word: &str) {
         active,
         spell,
         settings,
+        store,
         status_note,
         ..
     } = app;
@@ -76,6 +78,7 @@ pub(crate) fn add_word(app: &mut ReasonCraftApp, word: &str) {
         Some((hit, word)) => {
             match spell.add_word(&word) {
                 Some(word) if !settings.spell_words.contains(&word) => {
+                    store.word_added(&word);
                     settings.spell_words.push(word);
                 }
                 Some(_) => {}
@@ -85,6 +88,18 @@ pub(crate) fn add_word(app: &mut ReasonCraftApp, word: &str) {
         }
         None => advance(tab, spell),
     }
+}
+
+/// Take `word` out of the personal dictionary, with every other way of
+/// writing it that is looked up as the same word. It stays out when the app
+/// crashes right after (see [`crate::settings_store`]).
+pub(crate) fn remove_word(app: &mut ReasonCraftApp, word: &str) {
+    let form = lookup_form(word);
+    let mut same = app.settings.spell_words.clone();
+    same.retain(|w| lookup_form(w) == form);
+    app.store.remove_words(&mut app.settings, &same);
+    app.spell.set_personal(&app.settings.spell_words);
+    crate::settings_store::announce(app);
 }
 
 /// Replace the current misspelling `hit` with `with` (one history step)

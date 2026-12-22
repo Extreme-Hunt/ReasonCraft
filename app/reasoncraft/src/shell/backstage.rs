@@ -14,6 +14,7 @@ use reasoncraft_core::checks::CheckKind;
 use reasoncraft_core::meta::LANGUAGES;
 
 mod choice;
+mod dictionary;
 mod document;
 mod entries;
 mod new_page;
@@ -157,7 +158,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
 }
 
 /// The interface language, the author name, the theme and interface
-/// size, the default language, spellcheck, autosave, which checks run,
+/// size, the default language, spellcheck, the personal dictionary, autosave, which checks run,
 /// and Reset to defaults.
 fn settings_page(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     let tk = app.tokens;
@@ -194,13 +195,14 @@ fn settings_page(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     default_doc_language(ui, app, &tk);
     ui.add_space(8.0);
     let mut spellcheck = app.settings.spellcheck;
-    if ui
+    let spelling = ui
         .checkbox(&mut spellcheck, t("settings.spellcheck"))
-        .on_hover_text(t("settings.spellcheck_hint"))
-        .changed()
-    {
+        .on_hover_text(t("settings.spellcheck_hint"));
+    if spelling.changed() {
         app.push(Action::SetSpellcheck(spellcheck));
     }
+    ui.add_space(8.0);
+    dictionary::section(ui, app, &tk, &spelling);
     ui.add_space(8.0);
     autosave(ui, app, &tk);
     ui.add_space(8.0);

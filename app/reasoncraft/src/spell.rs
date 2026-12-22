@@ -10,7 +10,9 @@ mod line_cache;
 mod pass;
 mod service;
 
-pub(crate) use commands::{add_word, change, change_all, close, ignore, ignore_all, open};
+pub(crate) use commands::{
+    add_word, change, change_all, close, ignore, ignore_all, open, remove_word,
+};
 pub use layouter::{FieldStyle, SpellFields, UNDERLINE_WIDTH, spell_layouter};
 pub use pass::{CONTEXT_CHARS, MAX_SUGGESTIONS, SpellPass, context};
 pub use service::{Ranges, SpellService};
@@ -21,7 +23,8 @@ use crate::i18n::{FluentArgs, t_args};
 /// Once a frame: pick up loaded dictionaries, report a load failure (once,
 /// in the status bar), let a spelling pass go on that waits for its
 /// dictionary, walks on from the last frame or whose misspelling the
-/// document no longer holds, and pick up its suggestions. The pass waits
+/// document no longer holds, or whose document got another language, and
+/// pick up its suggestions. The pass waits
 /// while a box is being edited inline: walking on would move the selection
 /// away from the box being edited (it goes on once the edit ends).
 pub fn poll(app: &mut ReasonCraftApp) {

@@ -383,6 +383,8 @@ impl eframe::App for ReasonCraftApp {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.store.save(&mut self.settings, storage);
+        // Other copies of the app may have changed the words.
+        self.spell.set_personal(&self.settings.spell_words);
         settings_store::announce(self);
     }
 

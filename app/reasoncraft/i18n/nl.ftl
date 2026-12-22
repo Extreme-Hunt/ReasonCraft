@@ -282,6 +282,17 @@ settings-default_language_hint = Gebruikt door de taalgevoelige controles. Wijzi
 settings-default_language-ui = Zelfde als de interface
 settings-spellcheck = Spelling controleren in de taal van het document
 settings-spellcheck_hint = Onderstreept fout gespelde woorden terwijl je typt en zet Spelling (F7) aan.
+settings-dictionary = Eigen woordenlijst
+settings-dictionary-hint = De woorden die je hebt toegevoegd met Aan woordenlijst toevoegen. Ze gelden in elke taal.
+settings-dictionary-empty = Er staan nog geen woorden in.
+settings-dictionary-count = { $count ->
+    [one] { $count } woord
+   *[other] { $count } woorden
+}
+settings-dictionary-find = Een woord zoeken
+settings-dictionary-none = Geen woord gevonden.
+settings-dictionary-remove = Verwijderen
+settings-dictionary-remove_name = “{ $word }” uit je eigen woordenlijst verwijderen
 settings-autosave = Automatisch opslaan elke
 settings-autosave_unit = { " " }seconden
 settings-autosave_interval = Seconden tussen automatisch opslaan

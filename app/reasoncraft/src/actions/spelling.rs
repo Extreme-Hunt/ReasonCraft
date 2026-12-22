@@ -1,4 +1,5 @@
-//! The commands of the spelling pass (see [`crate::spell`]).
+//! The commands of the spelling pass (see [`crate::spell`]) and of the
+//! personal dictionary.
 
 use reasoncraft_core::FindHit;
 
@@ -25,6 +26,8 @@ pub enum Spelling {
     /// Add this word to the personal dictionary (kept beside the settings),
     /// and go on.
     AddWord(String),
+    /// Take this word out of the personal dictionary, on disk at once.
+    RemoveWord(String),
 }
 
 pub(super) fn run(app: &mut ReasonCraftApp, command: Spelling) {
@@ -40,5 +43,6 @@ pub(super) fn run(app: &mut ReasonCraftApp, command: Spelling) {
         Spelling::Ignore => spell::ignore(app),
         Spelling::IgnoreAll(word) => spell::ignore_all(app, &word),
         Spelling::AddWord(word) => spell::add_word(app, &word),
+        Spelling::RemoveWord(word) => spell::remove_word(app, &word),
     }
 }

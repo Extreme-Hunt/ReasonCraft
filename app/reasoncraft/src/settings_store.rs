@@ -188,10 +188,39 @@ impl Store {
         // read just before counts then, and is written back.
         let at_start = self.at_start.take();
         let mut settings = stored.or(at_start).unwrap_or_default();
-        self.seen.extend(settings.spell_words.iter().cloned());
+        let listed = settings.spell_words.clone();
+        self.seen.extend(listed.iter().cloned());
         self.add_unseen(&mut settings, Vec::new());
-        self.sync_words(&mut settings);
+        if self.sync_words(&mut settings)
+            && !self.locked
+            && let Some(dictionary) = &self.dictionary
+        {
+            dictionary.prune_removed(&listed);
+        }
         settings
+    }
+
+    /// Take `words` out of the personal dictionary, on disk at once. What
+    /// still lists one of them (the settings file until it is saved, the
+    /// dictionary's backup, another copy of the app) does not bring it back.
+    pub fn remove_words(&mut self, settings: &mut Settings, words: &[String]) {
+        if words.is_empty() {
+            return;
+        }
+        settings.spell_words.retain(|w| !words.contains(w));
+        self.seen.extend(words.iter().cloned());
+        if let Some(dictionary) = &mut self.dictionary {
+            dictionary.remove(words);
+        }
+        self.sync_words(settings);
+    }
+
+    /// The user added `word` to the settings' words: it counts again if it
+    /// was removed before.
+    pub fn word_added(&mut self, word: &str) {
+        if let Some(dictionary) = &mut self.dictionary {
+            dictionary.restore(word);
+        }
     }
 
     /// Store `settings` in eframe's `storage` (which writes them to the
@@ -277,5 +306,7 @@ pub fn storage_has_window(storage: Option<&dyn eframe::Storage>) -> bool {
 
 #[cfg(test)]
 mod failure_tests;
+#[cfg(test)]
+mod removal_tests;
 #[cfg(test)]
 mod tests;
