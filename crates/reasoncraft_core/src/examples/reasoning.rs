@@ -3,7 +3,8 @@
 //! Three reasons and two objections under the claim. The first reason has
 //! a co-premise, an objection to one premise and an objection to the
 //! whole card; the first objection is rebutted. Every premise rests on a
-//! source, and everything is rated.
+//! source, and everything is rated. Every reason and objection keeps the key
+//! words of the statement it is about, so the Check tab finds nothing here.
 
 use super::{Lang, card, rate, source, start};
 use crate::edit::EditError;
@@ -53,12 +54,12 @@ fn fewer_cars(d: &mut Document, l: Lang) -> Result<(), EditError> {
         Reason,
         &[
             l.s(
-                "Free public transport would tempt many drivers to leave their cars at home",
-                "Gratis openbaar vervoer zou het voor veel automobilisten aantrekkelijk maken om hun auto te laten staan",
+                "Free public transport would replace many car trips",
+                "Gratis openbaar vervoer zou veel autoritten vervangen",
             ),
             l.s(
                 "Cities should make cutting car traffic a priority",
-                "Steden moeten voorrang geven aan het terugdringen van autoverkeer",
+                "Steden moeten werk maken van minder autoverkeer",
             ),
         ],
     )?;
@@ -88,8 +89,8 @@ fn fewer_cars(d: &mut Document, l: Lang) -> Result<(), EditError> {
         Parent::Box(p[0]),
         Objection,
         &[l.s(
-            "Many of the new passengers would be people who used to walk",
-            "Veel nieuwe reizigers zouden mensen zijn die vroeger liepen",
+            "Free public transport would replace walks more often than car trips",
+            "Gratis openbaar vervoer zou vaker wandelingen vervangen dan autoritten",
         )],
     )?;
     rate(d, walkers, Weak, &q, &[Accept])?;
@@ -209,8 +210,8 @@ fn lost_income(d: &mut Document, l: Lang) -> Result<(), EditError> {
         Parent::Box(d.root),
         Objection,
         &[l.s(
-            "Cities would lose a large source of income for public transport",
-            "Steden zouden een grote bron van inkomsten voor het openbaar vervoer verliezen",
+            "Cities that make public transport free lose the income from fares",
+            "Steden die het openbaar vervoer gratis maken, verliezen de inkomsten uit kaartjes",
         )],
     )?;
     rate(d, card_id, Weak, &p, &[Unsure])?;
@@ -229,8 +230,8 @@ fn lost_income(d: &mut Document, l: Lang) -> Result<(), EditError> {
         Parent::Box(p[0]),
         Objection,
         &[l.s(
-            "In some cities, fares pay for only a small part of the costs",
-            "In sommige steden betalen de kaartjes maar een klein deel van de kosten",
+            "Some cities that make public transport free lose little income, because fares paid only a small part of the costs",
+            "Sommige steden die het openbaar vervoer gratis maken, verliezen weinig inkomsten, omdat kaartjes maar een klein deel van de kosten dekten",
         )],
     )?;
     rate(d, rebuttal, Weak, &r, &[Accept])?;
@@ -254,8 +255,8 @@ fn better_service(d: &mut Document, l: Lang) -> Result<(), EditError> {
         Parent::Box(d.root),
         Objection,
         &[l.s(
-            "The money for free fares would do more good if spent on more frequent services",
-            "Het geld voor gratis reizen doet meer goed als het wordt besteed aan vervoer dat vaker rijdt",
+            "Cities that make public transport free have less money left for more frequent services",
+            "Steden die het openbaar vervoer gratis maken, houden minder geld over om het vaker te laten rijden",
         )],
     )?;
     rate(d, card_id, Weak, &p, &[Unsure])?;
