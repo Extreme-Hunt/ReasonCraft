@@ -6,7 +6,7 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 ## [Unreleased]
 
 ### Added
-- A crash log: after a crash or an internal fault, `crash.log` beside the recovery folder holds technical details for a bug report, without text from your maps, file names or your user folder. The next start after a crash says where it is, and File → About has **Open log folder**. Nothing is sent.
+- A crash log: after a crash or an internal fault, `crash.log` beside the recovery folder holds technical details for a bug report, without text from your maps, file names or your user folder. The next start after a crash says where it is, or that it could not be written, and File → About has **Open log folder**. Nothing is sent.
 
 ### Fixed
 - When drawing the window fails while ReasonCraft runs, a message says so instead of the window just disappearing.
