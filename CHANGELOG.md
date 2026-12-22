@@ -9,6 +9,7 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - A crash log: after a crash or an internal fault, `crash.log` beside the recovery folder holds technical details for a bug report, without text from your maps, file names or your user folder. The next start after a crash says where it is, or that it could not be written, and File → About has **Open log folder**. Nothing is sent.
 - Page setup has the orientation **Automatic**, the new default: landscape for a map that is wider than tall, otherwise portrait. An orientation saved by an earlier version is kept.
 - File → Settings lists the words of the personal dictionary, each with **Remove**.
+- British spelling is right in English maps, beside American: "colour" and "organise" as well as "color" and "organize". Suggestions come from both dictionaries.
 - Snippets have **Move up** and **Move down**, so their order can be changed without dragging.
 - The Essay tab says above each statement what it is and how it is rated, in words. A rated line of the Outline does so in its tooltip and for screen readers.
 - Text in Chinese, Japanese, Korean, Hebrew, Arabic, Thai, Devanagari and other scripts shows in a font of your computer instead of as empty boxes, on the map, in the rest of the window and in PNG, SVG and PDF exports. Nothing is downloaded. Right-to-left text is only partly supported: the words of a line still stand from left to right.

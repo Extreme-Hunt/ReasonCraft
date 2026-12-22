@@ -9,7 +9,7 @@ Deliberate decisions, with what they cost, are in [docs/rulings.md](docs/rulings
 | Crate | What it holds |
 |---|---|
 | `crates/reasoncraft_core` | Everything without a UI: the document model and its rules (`model`, `rules`), editing and undo (`edit`, `history`), layout and connector geometry (`layout`, `connector`), checks, outline and essay plan, find, Argdown import and export (`argdown`), link safety (`link`) and the `.rcraft` file format (`file`, `package`). Integration tests in `tests/`. |
-| `crates/reasoncraft_spell` | Spell checking on the bundled English and Dutch Hunspell dictionaries (`dict/`), through spellbook. |
+| `crates/reasoncraft_spell` | Spell checking on the bundled English (American and British) and Dutch Hunspell dictionaries (`dict/`), through spellbook. |
 | `app/reasoncraft` | The egui app. `actions` (every command and the one place that runs it), `commands` (the registry the ribbon, backstage and Search commands read), `canvas` (camera, painting, hit testing, keyboard and mouse), `scene` (the shapes the canvas and the exports draw), `shell` (title bar, tabs, ribbon, panels, backstage, status bar), `export`, `file_ops`, `fonts` (fonts of the computer for scripts egui lacks), `recovery` (autosave), `spell`, `help`, `i18n`, `instance` (one running copy), `settings`. Strings in `i18n/*.ftl`, help pages in `help/<lang>/`. |
 | `xtask` | Developer chores, never shipped (see below). |
 | `packaging/` | The installers: WiX MSI and zip (Windows), tar.gz, deb, rpm, AppImage and Flatpak (Linux), the app bundle and DMG (macOS). See [docs/release.md](docs/release.md). |
