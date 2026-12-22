@@ -209,7 +209,7 @@ error-save-read_only = The file is read-only or another program is using it, so 
 error-save-disk_full = The disk is full, so the file was not saved. Make room or use { $save_as } to save the map somewhere else. Your changes are still open and unsaved.
 error-save-io = The file could not be written: { $detail }. Your changes are still open and unsaved.
 error-save-too_much_text = This map holds { $chars } characters of text, more than ReasonCraft opens from one file ({ $max }), so it was not saved: it would be cut the next time it is opened. Move part of it to another map or shorten some texts. Your changes are still open and unsaved.
-error-save-internal_fault = The map has an internal fault, so it was not saved and the file was not changed. Undo your last steps and save again. Your changes are still open and unsaved. Details: { $detail }.
+error-save-internal_fault = The map has an internal fault, so it was not saved and the file was not changed. Undo your last steps and save again. Your changes are still open and unsaved.
 error-save-other = The map could not be saved: { $detail }. Your changes are still open and unsaved.
 
 ## Argdown import
@@ -687,8 +687,17 @@ status-opening = Opening…
 clipboard-empty_item = (empty)
 status-text_cut = Text was cut to 50,000 characters.
 status-open_cut = Some of this file was too large, damaged or unsafe: long texts were shortened and the rest left out. It is open as an unsaved copy, so the file itself stays as it was.
+status-open_repaired = This map had an internal fault and was repaired: check its structure, parts of it may be in the parking area. It is open as an unsaved copy, so the last saved file stays as it was.
 status-open_too_deep = Parts of this map were nested more than { $max } levels deep; they are in the parking area.
 status-too_deep = That would nest the map more than { $max } levels deep.
+status-paste_refused = { $target ->
+    [note] Not pasted: nothing can go under a note.
+    [source] Not pasted: only notes can go under a source.
+    [category] Not pasted: only categories and notes can go under a category, or a claim that holds nothing else.
+    [premise] Not pasted: a premise cannot hold categories.
+    [card] Not pasted: only reasons and objections can go on a whole card.
+   *[claim] Not pasted: a claim holds either categories or reasons and objections, not both.
+}
 status-jobs-exports = { $count ->
     [one] One export running
    *[other] { $count } exports running

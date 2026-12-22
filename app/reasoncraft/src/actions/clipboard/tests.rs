@@ -214,3 +214,44 @@ fn an_imported_loose_claim_pastes_and_reopens() {
         assert_eq!(doc.boxes[&premise].text, "Second statement.");
     }
 }
+
+/// A copied item that may not go under the selection is not pasted, and
+/// the status bar says why: Paste stays on there when text from another
+/// program would fit.
+#[test]
+fn a_refused_paste_says_why() {
+    let mut d = Document::new("Claim");
+    let root = Parent::Box(d.root);
+    let category = d.add_box(root, BoxKind::Category, "C").unwrap();
+    let note = d.add_box(root, BoxKind::Note, "n").unwrap();
+    let card = d.add_loose(reasoncraft_core::NewLoose::Card(CardKind::Reason), "r");
+    // A loose claim with a reason under it, as Argdown import makes.
+    let claim = NodeId::new();
+    let node = reasoncraft_core::BoxNode::new(claim, BoxKind::Claim, "loose");
+    d.boxes.insert(claim, node);
+    d.parking.push(Item::Box(claim));
+    d.add_card(Parent::Box(claim), CardKind::Reason, "why")
+        .unwrap();
+    let mut a = ReasonCraftApp::new_for_test();
+    a.tabs[0] = DocTab::from_document(d);
+    for (item, target) in [
+        (Item::Box(claim), category),
+        (card, category),
+        (card, note),
+        (Item::Box(category), note),
+    ] {
+        select(&mut a, item);
+        apply(&mut a, Action::Copy);
+        let before = tab(&a).doc.clone();
+        select(&mut a, Item::Box(target));
+        assert_eq!(a.status_note, None);
+        apply(&mut a, Action::Paste(None));
+        assert_eq!(tab(&a).doc, before, "nothing pasted");
+        let said = a.status_note.clone().expect("a note says why");
+        assert!(!said.contains("paste_refused"), "{said}");
+    }
+    // Pasted where it fits, nothing is said.
+    apply(&mut a, Action::Select(None));
+    apply(&mut a, Action::Paste(None));
+    assert_eq!(a.status_note, None);
+}

@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use crate::ids::{Item, Parent};
-use crate::model::{BoxKind, Document};
+use crate::model::Document;
 use crate::rules::{NewItem, can_attach};
 
 use super::{EditError, RemoveMode};
@@ -52,15 +52,10 @@ impl Document {
         if self.is_premise(item) {
             self.move_premise(item, owner, to, index)?;
         } else {
-            let new = match item {
-                Item::Card(c) => NewItem::Card(self.cards[&c].kind.clone()),
-                Item::Box(b) => match self.boxes[&b].kind {
-                    BoxKind::Category => NewItem::Category,
-                    BoxKind::Source { .. } => NewItem::Source,
-                    BoxKind::Note => NewItem::Note,
-                    BoxKind::Claim | BoxKind::Premise => return Err(EditError::NotAllowed),
-                },
-            };
+            let new = self.new_item(item).ok_or(EditError::NotFound)?;
+            if new == NewItem::Claim {
+                return Err(EditError::NotAllowed);
+            }
             let target = match to {
                 Parent::Box(b) => Some(Item::Box(b)),
                 Parent::Card(c) => Some(Item::Card(c)),

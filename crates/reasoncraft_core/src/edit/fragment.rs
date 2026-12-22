@@ -34,13 +34,7 @@ impl Fragment {
     fn kind_of(&self, item: Item) -> NewItem {
         let kind = match item {
             Item::Card(c) => self.cards.get(&c).map(|c| NewItem::Card(c.kind.clone())),
-            Item::Box(b) => self.boxes.get(&b).and_then(|n| match n.kind {
-                BoxKind::Category => Some(NewItem::Category),
-                BoxKind::Source { .. } => Some(NewItem::Source),
-                BoxKind::Note => Some(NewItem::Note),
-                // A copied premise is a card (see `premise_of`).
-                BoxKind::Claim | BoxKind::Premise => None,
-            }),
+            Item::Box(b) => self.boxes.get(&b).map(|n| NewItem::of(&n.kind)),
         };
         kind.unwrap_or(NewItem::Claim)
     }

@@ -209,7 +209,8 @@ pub fn clipboard_events(ctx: &egui::Context, app: &ReasonCraftApp) -> Vec<Action
             false
         });
     });
-    out.retain(|a| can_run(app, a));
+    // A refused paste goes through: it says why nothing was pasted.
+    out.retain(|a| matches!(a, Action::Paste(_)) || can_run(app, a));
     out
 }
 

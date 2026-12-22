@@ -210,7 +210,7 @@ error-save-read_only = Het bestand is alleen-lezen of een ander programma gebrui
 error-save-disk_full = De schijf is vol, dus het bestand is niet opgeslagen. Maak ruimte vrij of gebruik { $save_as } om de kaart ergens anders op te slaan. Je wijzigingen staan nog open en zijn niet opgeslagen.
 error-save-io = Het bestand kon niet worden geschreven: { $detail }. Je wijzigingen staan nog open en zijn niet opgeslagen.
 error-save-too_much_text = Deze kaart bevat { $chars } tekens tekst, meer dan ReasonCraft uit één bestand opent ({ $max }), dus hij is niet opgeslagen: bij de volgende keer openen zou hij worden ingekort. Zet een deel in een andere kaart of maak teksten korter. Je wijzigingen staan nog open en zijn niet opgeslagen.
-error-save-internal_fault = De kaart bevat een interne fout, dus hij is niet opgeslagen en het bestand is niet gewijzigd. Maak je laatste stappen ongedaan en sla opnieuw op. Je wijzigingen staan nog open en zijn niet opgeslagen. Details: { $detail }.
+error-save-internal_fault = De kaart bevat een interne fout, dus hij is niet opgeslagen en het bestand is niet gewijzigd. Maak je laatste stappen ongedaan en sla opnieuw op. Je wijzigingen staan nog open en zijn niet opgeslagen.
 error-save-other = De kaart kon niet worden opgeslagen: { $detail }. Je wijzigingen staan nog open en zijn niet opgeslagen.
 
 ## Argdown import
@@ -686,8 +686,17 @@ status-opening = Openen…
 clipboard-empty_item = (leeg)
 status-text_cut = Tekst is ingekort tot 50.000 tekens.
 status-open_cut = Een deel van dit bestand was te groot, beschadigd of onveilig: lange teksten zijn ingekort en de rest is weggelaten. Het is geopend als niet-opgeslagen kopie, dus het bestand zelf blijft zoals het was.
+status-open_repaired = Deze kaart had een interne fout en is hersteld: controleer de opbouw, delen ervan kunnen bij Niet verbonden staan. Hij is geopend als niet-opgeslagen kopie, dus het laatst opgeslagen bestand blijft zoals het was.
 status-open_too_deep = Delen van deze kaart zaten meer dan { $max } niveaus diep; ze staan nu bij Niet verbonden.
 status-too_deep = Dan zou de kaart meer dan { $max } niveaus diep worden.
+status-paste_refused = { $target ->
+    [note] Niet geplakt: onder een notitie kan niets komen.
+    [source] Niet geplakt: onder een bron kunnen alleen notities komen.
+    [category] Niet geplakt: onder een categorie kunnen alleen categorieën en notities komen, of een bewering die niets anders bevat.
+    [premise] Niet geplakt: een premisse kan geen categorieën bevatten.
+    [card] Niet geplakt: bij een heel blok kunnen alleen redenen en bezwaren komen.
+   *[claim] Niet geplakt: een bewering bevat categorieën, of redenen en bezwaren, maar niet allebei.
+}
 status-jobs-exports = { $count ->
     [one] Eén export bezig
    *[other] { $count } exports bezig

@@ -41,10 +41,17 @@ fn a_recovery_copy_of_a_faulty_map_opens() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("copy.rcraft");
     save_package_private(&Package::new(faulty()), &path).unwrap();
-    let back = open(&path).expect("the copy opens");
+    let copy = open_package(&path).expect("the copy opens");
+    assert!(copy.repaired, "it says that it was rearranged");
+    let back = &copy.doc;
     let mut texts: Vec<_> = back.boxes.values().map(|b| b.text.as_str()).collect();
     texts.sort_unstable();
     assert_eq!(texts, ["Claim", "lost?", "why"]);
+    // Saved again it is a map like any other, as is a sound map's copy.
+    save_package(&copy, &path).unwrap();
+    assert!(!open_package(&path).unwrap().repaired);
+    save_package_private(&copy, &path).unwrap();
+    assert!(!open_package(&path).unwrap().repaired);
 }
 
 #[test]

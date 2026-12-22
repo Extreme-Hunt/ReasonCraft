@@ -10,7 +10,7 @@ use zip::result::ZipError;
 
 use super::{
     DOCUMENT_ENTRY, FileError, GENERATOR_FIELD, IMAGES_DIR, MAX_ASSET_BYTES, MAX_DOCUMENT_BYTES,
-    MAX_JSON_VALUES, MAX_TOTAL_BYTES, sanitize, zip_to_io,
+    MAX_JSON_VALUES, MAX_TOTAL_BYTES, REPAIRED_FIELD, sanitize, zip_to_io,
 };
 use crate::essay::EssaySlot;
 use crate::ids::Item;
@@ -161,6 +161,7 @@ pub(super) fn open_package_with_limits(
         }
         _ => None,
     };
+    let repaired = doc.extra.remove(REPAIRED_FIELD) == Some(true.into());
     let (boxes, cards) = (&doc.boxes, &doc.cards);
     doc.essay.salvage_orphans(|slot| match slot {
         EssaySlot::Item(Item::Box(b)) => boxes.contains_key(b),
@@ -245,6 +246,7 @@ pub(super) fn open_package_with_limits(
         other_entries,
         cut_on_open,
         parked_on_open,
+        repaired,
         generator,
     })
 }

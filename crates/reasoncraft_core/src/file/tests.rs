@@ -206,6 +206,7 @@ fn package_roundtrip_keeps_ratings_comments_links() {
         other_entries: vec![("extra/x.bin".into(), vec![7; 10].into())],
         cut_on_open: false,
         parked_on_open: false,
+        repaired: false,
         // What a reopened file says.
         generator: Some(GENERATOR.into()),
     };
