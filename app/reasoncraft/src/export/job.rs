@@ -11,6 +11,7 @@ use std::collections::VecDeque;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use reasoncraft_core::argdown::reads_back;
 use reasoncraft_core::outline::{OutlineOptions, build_outline};
@@ -279,6 +280,10 @@ impl Running {
     }
 }
 
+/// How long [`ExportJobs::stop`] waits, on the UI thread, for files being
+/// written.
+const STOP_WAIT: Duration = Duration::from_secs(1);
+
 /// The exports running in the background, where they may go, and what
 /// the status bar says about the last one.
 pub struct ExportJobs {
@@ -357,10 +362,11 @@ impl ExportJobs {
     }
 
     /// For quitting while exports run: no export writes a file from now
-    /// on. Returns once a write in progress is complete, which is quick:
-    /// the export is made in memory before its file is written.
+    /// on. Returns once the writes in progress are complete, which is quick,
+    /// as an export is made in memory before its file is written; but after
+    /// [`STOP_WAIT`] at the latest, as a disk may hang.
     pub fn stop(&self) {
-        self.gate.close();
+        self.gate.close(STOP_WAIT);
     }
 
     /// The results of the exports that ended since the last call. An
