@@ -160,15 +160,17 @@ fn the_user_is_told_in_the_status_bar() {
     let (dir, file) = folder();
     std::fs::write(&file, b"damaged").unwrap();
     let mut app = ReasonCraftApp::new_for_test();
-    app.status_note = Some("First.".into());
     app.store = Store::open(Some(file));
     announce(&mut app);
-    let note = app.status_note.clone().unwrap();
-    assert!(note.starts_with("First. "), "{note}");
+    let notes = app.lasting_notes.clone();
+    let [note] = notes.as_slice() else {
+        panic!("one note: {notes:?}")
+    };
+    let note = &note.text;
     let bad = dir.path().join("app.ron.bad");
     assert!(note.contains(&*bad.to_string_lossy()), "{note}");
     announce(&mut app);
-    assert_eq!(app.status_note, Some(note), "said once");
+    assert_eq!(app.lasting_notes, notes, "said once");
     for key in ["locked", "dictionary_failed", "dictionary_damaged"] {
         let key = format!("settings.{key}");
         assert_ne!(crate::i18n::t(&key), key);

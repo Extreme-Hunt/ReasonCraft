@@ -426,7 +426,8 @@ fn a_repaired_copy_restores_untitled_with_a_note() {
     assert_eq!(tab.doc.parking, [reasoncraft_core::Item::Box(lost)]);
     assert_eq!(tab.path, None);
     assert!(tab.is_dirty());
-    let note = app.status_note.clone().expect("the user is told");
+    let note = (app.lasting_notes.first()).expect("the user is told");
+    let note = note.text.clone();
     assert!(note.contains(&t("status.open_repaired")), "{note}");
     actions::apply(&mut app, Action::Save);
     reasoncraft::file_ops::wait_for_saves(&mut app);

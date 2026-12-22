@@ -161,10 +161,8 @@ fn unavailable_recovery_folder_is_noted() {
     std::fs::write(&not_a_dir, b"x").unwrap();
     let app = app_with_recovery(&not_a_dir);
     assert!(app.recovery.is_none());
-    assert_eq!(
-        app.status_note.as_deref(),
-        Some(t("recovery.unavailable").as_str())
-    );
+    let notes: Vec<_> = app.lasting_notes.iter().map(|n| &n.text).collect();
+    assert_eq!(notes, [&t("recovery.unavailable")]);
 }
 
 #[test]
@@ -206,7 +204,10 @@ fn failed_write_is_noted_and_retried() {
     assert!(!copy.exists());
     // The next frame picks up the failure.
     recovery::tick(&mut app, 47.0);
-    let note = app.status_note.clone().unwrap_or_default();
+    let [note] = app.lasting_notes.as_slice() else {
+        panic!("one note: {:?}", app.lasting_notes)
+    };
+    let note = note.text.clone();
     let prefix = t("recovery.write_failed");
     let prefix = prefix.split(':').next().unwrap();
     assert!(note.starts_with(prefix), "{note}");

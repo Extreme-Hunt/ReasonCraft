@@ -108,10 +108,16 @@ fn is_untouched(tab: &DocTab) -> bool {
             .is_some_and(|b| b.text.is_empty())
 }
 
-/// What the status bar says about an opened `pkg`: that something was
-/// cut or left out, that it is a repaired recovery copy, that branches
-/// were parked; `None` when none of these.
-pub(crate) fn open_note(pkg: &reasoncraft_core::Package) -> Option<String> {
+/// Say above the status bar what opening `pkg` did to it: that something
+/// was cut or left out, that it is a repaired recovery copy, that branches
+/// were parked. The note stays while the user works in other maps, so it
+/// names the file (`name`); `about` is the file it is about.
+pub(crate) fn note_changes(
+    app: &mut ReasonCraftApp,
+    pkg: &reasoncraft_core::Package,
+    about: &str,
+    name: &str,
+) {
     let mut notes = Vec::new();
     if pkg.cut_on_open {
         notes.push(crate::i18n::t("status.open_cut"));
@@ -124,7 +130,10 @@ pub(crate) fn open_note(pkg: &reasoncraft_core::Package) -> Option<String> {
         args.set("max", reasoncraft_core::MAX_DEPTH);
         notes.push(crate::i18n::t_args("status.open_too_deep", &args));
     }
-    (!notes.is_empty()).then(|| notes.join(" "))
+    if !notes.is_empty() {
+        let note = crate::a11y::in_group(name, &notes.join(" "));
+        crate::shell::statusbar::add_lasting_note(&mut app.lasting_notes, about, note);
+    }
 }
 
 /// A document that lost part of its file on opening, or was rearranged by a

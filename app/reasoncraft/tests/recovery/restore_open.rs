@@ -66,10 +66,9 @@ fn a_restored_copy_that_was_cut_opens_as_an_unsaved_copy() {
     let tab = app.active_tab();
     assert_eq!(tab.path, None, "a save never overwrites the file unasked");
     assert!(tab.is_dirty());
-    assert_eq!(
-        app.status_note,
-        Some(reasoncraft::i18n::t("status.open_cut"))
-    );
+    let notes: Vec<_> = app.lasting_notes.iter().map(|n| n.text.clone()).collect();
+    let cut = reasoncraft::i18n::t("status.open_cut");
+    assert_eq!(notes, [format!("long: {cut}")]);
     assert_eq!(super::root_text(&path), "Saved");
 }
 
@@ -134,10 +133,16 @@ fn an_open_note_follows_the_startup_note() {
     file::save(&doc, &path).unwrap();
     let mut app = reasoncraft::ReasonCraftApp::new_for_test();
     app.status_note = Some("Startup note.".into());
+    let taken = docs.path().join("taken");
+    std::fs::write(&taken, "").unwrap();
+    app.lasting_notes = app_with_recovery(&taken).lasting_notes;
     open_paths(&mut app, [path.into_os_string()]);
     wait_for_opens(&mut app);
+    let notes: Vec<_> = app.lasting_notes.iter().map(|n| n.text.clone()).collect();
+    let off = reasoncraft::i18n::t("recovery.unavailable");
     let cut = reasoncraft::i18n::t("status.open_cut");
-    assert_eq!(app.status_note, Some(format!("Startup note. {cut}")));
+    assert_eq!(notes, [off, format!("huge.rcraft: {cut}")]);
+    assert_eq!(app.status_note.as_deref(), Some("Startup note."));
 }
 
 /// Restoring reads the copy and resolves its file's path on a worker, as

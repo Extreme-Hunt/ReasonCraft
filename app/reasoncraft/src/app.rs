@@ -1,26 +1,25 @@
 //! The application: open tabs, settings and the per-frame loop.
 
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 mod clock;
 mod logic;
 #[cfg(test)]
 pub(crate) mod logic_tests;
+mod start;
 mod testing;
 mod window;
 pub use clock::Clock;
 pub(crate) use logic::bring_to_front;
 pub use window::{FIRST_SIZE, MIN_WINDOW, min_window_size};
 
-use crate::actions::{self, Action, LinkOpener, SystemOpener};
+use crate::actions::{self, Action, LinkOpener};
 use crate::canvas::images::{ImageCache, ImageJobs};
 use crate::canvas::input::Os;
 use crate::canvas::measure::MeasureCache;
 use crate::doc_tab::DocTab;
-use crate::export::{ExportJobs, SharedClipboard, SystemClipboard};
-use crate::file_ops::{FileDialogs, Modal, OpenJobs, RfdDialogs, SaveJobs};
+use crate::export::ExportJobs;
+use crate::file_ops::{FileDialogs, Modal, OpenJobs, SaveJobs};
 use crate::link::LinkEdit;
 pub use crate::settings::{SETTINGS_KEY, Settings};
 use crate::settings_store::{self, Store};
@@ -91,6 +90,9 @@ pub struct ReasonCraftApp {
     /// discarded, say). It and the export notice go after
     /// [`shell::statusbar::NOTE_SECS`] or with the next action.
     pub status_note: Option<String>,
+    /// Notes about the safety of the user's work (autosave off, a map cut
+    /// on open), above the status bar until the user dismisses them.
+    pub lasting_notes: Vec<shell::statusbar::LastingNote>,
     /// The status note and export notice on show, and since when (egui
     /// time), so they can expire.
     pub(crate) notes_shown: Option<(f64, Option<String>, Option<crate::export::Notice>)>,
@@ -139,109 +141,10 @@ pub struct ReasonCraftApp {
 }
 
 impl ReasonCraftApp {
-    fn with_settings(
-        settings: Settings,
-        os_locale: fn() -> Option<String>,
-        dialogs: Box<dyn FileDialogs>,
-        link_opener: Box<dyn LinkOpener>,
-        clipboard: SharedClipboard,
-    ) -> Self {
-        let app = Self {
-            tabs: vec![DocTab::with_language(settings.new_doc_language(os_locale))],
-            active: 0,
-            // The first frame resolves System with the OS's theme.
-            tokens: theme::resolve(settings.theme, theme::os_dark(None)),
-            spell: SpellService::new(&settings.spell_words),
-            settings,
-            os_locale,
-            os: Os::current(),
-            left_panel: true,
-            right_panel: true,
-            pending: Vec::new(),
-            ribbon_tab: RibbonTab::default(),
-            measure_cache: MeasureCache::default(),
-            images: ImageCache::default(),
-            dialogs,
-            modal: None,
-            link_edit: None,
-            clipboard: None,
-            link_opener,
-            export: ExportJobs::new(clipboard, std::env::temp_dir()),
-            image_jobs: ImageJobs::default(),
-            saves: SaveJobs::default(),
-            opens: OpenJobs::default(),
-            status_note: None,
-            notes_shown: None,
-            recovery: None,
-            clock: Clock::default(),
-            autosave_clock: None,
-            recovery_offer: None,
-            restoring: None,
-            export_dialog: None,
-            help: crate::help::HelpState::default(),
-            panes: shell::panes::Panes::default(),
-            export_measure: (egui::Context::default(), MeasureCache::default()),
-            egui_ctx: None,
-            applied: None,
-            window_title: String::new(),
-            close_confirmed: false,
-            close_now: false,
-            fit_window: false,
-            incoming: crate::instance::Incoming::default(),
-            store: Store::default(),
-            crash_log: crate::crash_log::CrashLog::default(),
-            #[cfg(debug_assertions)]
-            show_source_icons: false,
-        };
-        app.apply_ui_language();
-        app
-    }
-
     /// Show the interface in the language the settings ask for. The OS
     /// locale is read only when they follow the OS.
     pub(crate) fn apply_ui_language(&self) {
         crate::i18n::set_ui_language(self.settings.resolved_ui_language(self.os_locale));
-    }
-
-    /// Build the app, restoring the settings `store` keeps in eframe's
-    /// storage, with autosave to `recovery_dir` (see [`crate::recovery`]). `os_locale` reads the
-    /// OS locale (a BCP 47 tag such as `nl-NL`), called only while the UI
-    /// language follows the OS.
-    pub fn new(
-        cc: &eframe::CreationContext<'_>,
-        mut store: Store,
-        recovery_dir: Option<PathBuf>,
-        os_locale: fn() -> Option<String>,
-    ) -> Self {
-        let settings = store.load(cc.storage);
-        // Print files from earlier runs; off the UI thread, as the temp
-        // folder can be large.
-        std::thread::spawn(crate::export::clean_old_print_files);
-        let mut app = Self::with_settings(
-            settings,
-            os_locale,
-            Box::new(RfdDialogs::default()),
-            Box::new(SystemOpener),
-            Arc::new(Mutex::new(SystemClipboard::default())),
-        );
-        app.fit_window = !settings_store::storage_has_window(cc.storage);
-        app.store = store;
-        app.start_recovery(recovery_dir);
-        settings_store::announce(&mut app);
-        app
-    }
-
-    /// Start autosaving to `dir` and offer what crashed sessions left
-    /// there. Without a usable folder the app runs without autosave and
-    /// says so in the status bar.
-    pub(crate) fn start_recovery(&mut self, dir: Option<PathBuf>) {
-        match dir.map(crate::recovery::RecoveryStore::open) {
-            Some(Ok(store)) => {
-                self.recovery = Some(store);
-                crate::recovery::offer(self);
-            }
-            _ => self.status_note = Some(crate::i18n::t("recovery.unavailable")),
-        }
     }
 
     /// Whether a dialog is open: a message or prompt, the export dialog

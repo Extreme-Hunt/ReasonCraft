@@ -65,9 +65,7 @@ impl Profile {
 }
 
 /// Tell the user in the status bar when the profile variable was set but
-/// ignored: release builds have no console for the warning on stderr. The
-/// note follows one that is already showing (such as the recovery
-/// folder being unusable).
+/// ignored: release builds have no console for the warning on stderr.
 pub fn announce(app: &mut crate::app::ReasonCraftApp, profile: &Profile) {
     let Some(value) = &profile.ignored else {
         return;
@@ -75,7 +73,7 @@ pub fn announce(app: &mut crate::app::ReasonCraftApp, profile: &Profile) {
     let mut args = fluent_bundle::FluentArgs::new();
     args.set("value", value.to_string_lossy().into_owned());
     let note = crate::i18n::t_args("profile.not_absolute", &args);
-    crate::shell::statusbar::add_note(app, note);
+    crate::shell::statusbar::add_lasting_note(&mut app.lasting_notes, PROFILE_DIR_VAR, note);
 }
 
 #[cfg(test)]
@@ -139,7 +137,10 @@ mod tests {
         let mut app = crate::app::ReasonCraftApp::new_for_test();
         let profile = Profile::resolve(Some("rel/profile".into()), default_recovery());
         announce(&mut app, &profile);
-        let note = app.status_note.expect("a note");
+        let [note] = app.lasting_notes.as_slice() else {
+            panic!("one note: {:?}", app.lasting_notes)
+        };
+        let note = &note.text;
         assert!(note.contains("rel/profile"), "{note}");
         assert!(note.contains(PROFILE_DIR_VAR), "{note}");
     }
@@ -147,16 +148,18 @@ mod tests {
     #[test]
     fn the_note_follows_an_existing_one() {
         let mut app = crate::app::ReasonCraftApp::new_for_test();
-        app.status_note = Some("First.".into());
+        app.start_recovery(None);
         let profile = Profile::resolve(Some("rel".into()), default_recovery());
         announce(&mut app, &profile);
-        assert!(app.status_note.unwrap().starts_with("First. "));
+        let texts: Vec<_> = app.lasting_notes.iter().map(|n| &n.text).collect();
+        assert_eq!(texts.len(), 2);
+        assert_eq!(*texts[0], crate::i18n::t("recovery.unavailable"));
     }
 
     #[test]
     fn a_used_or_unset_profile_adds_no_note() {
         let mut app = crate::app::ReasonCraftApp::new_for_test();
         announce(&mut app, &defaults());
-        assert_eq!(app.status_note, None);
+        assert!(app.lasting_notes.is_empty());
     }
 }

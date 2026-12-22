@@ -38,7 +38,8 @@ pub fn tick(app: &mut ReasonCraftApp, now: f64) {
     if let Some(last) = failures.last() {
         let mut args = FluentArgs::new();
         args.set("detail", last.reason.clone());
-        app.status_note = Some(t_args("recovery.write_failed", &args));
+        let note = t_args("recovery.write_failed", &args);
+        crate::shell::statusbar::add_lasting_note(&mut app.lasting_notes, "autosave", note);
     }
     for failure in &failures {
         let tab = app

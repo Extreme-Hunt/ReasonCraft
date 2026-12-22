@@ -110,9 +110,7 @@ pub(super) fn poll(app: &mut ReasonCraftApp) {
 /// orphaned copy is deleted only once that write succeeded. A copy that
 /// lost something or was repaired is untitled.
 fn land(app: &mut ReasonCraftApp, doc: &RecoveredDoc, pkg: Package, resolved: Option<PathBuf>) {
-    if let Some(note) = file_ops::open_note(&pkg) {
-        crate::shell::statusbar::add_note(app, note);
-    }
+    file_ops::note_changes(app, &pkg, &doc.tab_key.to_string(), &doc.meta.title);
     let changed = pkg.cut_on_open || pkg.repaired;
     let mut tab = DocTab::from_package(pkg);
     tab.path = original(doc).map(Path::to_path_buf);

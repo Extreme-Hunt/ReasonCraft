@@ -1,9 +1,10 @@
 //! Status bar: box count, issue count (or the "Move to…" hint), the
 //! busy chip of background jobs (saves, exports, images) or the last
-//! export's notice, a status note, theme toggle and zoom slider.
+//! export's notice, a status note, theme toggle and zoom slider; above
+//! them the notes that stay until dismissed (see [`notes`]).
 
 use eframe::egui::{
-    self, Align, FontId, Frame, Layout, Margin, Response, RichText, Role, Sense, Slider,
+    self, Align, FontId, Frame, Label, Layout, Margin, Response, RichText, Role, Sense, Slider,
     WidgetInfo, vec2,
 };
 
@@ -16,16 +17,33 @@ use crate::i18n::{FluentArgs, t, t_args};
 use crate::settings::TextTab;
 use crate::theme::{ThemeChoice, Tokens};
 
+mod notes;
+pub use notes::{LastingNote, NOTE_SECS};
+pub(crate) use notes::{add_lasting_note, add_note, expire_notes};
+
+/// The height of the bar itself, without the notes above it.
+const BAR_H: f32 = 26.0;
+
+/// What the theme button and the zoom controls need at the right of the
+/// bar besides the slider: a long note leaves them this room.
+const RIGHT_ROOM: f32 = 120.0;
+
+/// The room left and right in the bar.
+const MARGIN_X: f32 = 12.0;
+
 pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     let tk = app.tokens;
+    let width = ui.available_width() - 2.0 * MARGIN_X;
+    let notes = notes::Rows::new(ui, app, width);
     let shown = egui::Panel::bottom("statusbar")
         .frame(
             Frame::new()
                 .fill(tk.panel)
-                .inner_margin(Margin::symmetric(12, 2)),
+                .inner_margin(Margin::symmetric(MARGIN_X as i8, 2)),
         )
-        .exact_size(26.0)
+        .exact_size(BAR_H + notes.height())
         .show(ui, |ui| {
+            let to_bar = notes.show(ui, app, &tk);
             ui.horizontal_centered(|ui| {
                 let now = ui.input(|i| i.time);
                 let tab = &mut app.tabs[app.active];
@@ -43,13 +61,19 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
                         .color(tk.text_muted),
                 );
                 ui.add_space(12.0);
-                if issue_chip(ui, issues, &tk).clicked() {
+                let chip = issue_chip(ui, issues, &tk);
+                if to_bar {
+                    chip.request_focus();
+                }
+                if chip.clicked() {
                     app.pending.push(Action::SetTextTab(TextTab::Check));
                     app.pending.push(Action::ShowPanel(Panel::Right));
                 }
                 // Read out as it changes: the Move to… hint, "Saving…",
                 // "Copied", an export done, an autosave that failed.
                 crate::a11y::live_region(ui, "status_live", |ui| {
+                    let right = RIGHT_ROOM + ui.spacing().slider_width;
+                    ui.set_max_width((ui.available_width() - right).max(0.0));
                     if app.active_tab().connect_mode.is_some() {
                         ui.add_space(16.0);
                         ui.label(
@@ -99,46 +123,6 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         });
     let pane = crate::shell::panes::Pane::Status;
     app.panes.shown(pane, shown.response.rect);
-}
-
-/// Show `note` in the status bar after the note already showing, if any
-/// (one from the start, such as an unusable recovery folder, must not be
-/// wiped by what opening a file says); a note showing already stays once.
-pub(crate) fn add_note(app: &mut ReasonCraftApp, note: String) {
-    app.status_note = Some(match app.status_note.take() {
-        Some(existing) if existing.contains(&note) => existing,
-        Some(existing) => format!("{existing} {note}"),
-        None => note,
-    });
-}
-
-/// How long a status note or export notice stays, in seconds.
-pub const NOTE_SECS: f64 = 6.0;
-
-/// Clears the status note and the export notice once they have shown for
-/// [`NOTE_SECS`]; a new note starts the time again.
-pub(crate) fn expire_notes(ctx: &egui::Context, app: &mut ReasonCraftApp) {
-    if app.status_note.is_none() && app.export.notice.is_none() {
-        app.notes_shown = None;
-        return;
-    }
-    let now = ctx.input(|i| i.time);
-    let current = (app.status_note.clone(), app.export.notice.clone());
-    let since = match &app.notes_shown {
-        Some((since, note, notice)) if (note, notice) == (&current.0, &current.1) => *since,
-        _ => {
-            app.notes_shown = Some((now, current.0, current.1));
-            now
-        }
-    };
-    let left = NOTE_SECS - (now - since);
-    if left <= 0.0 {
-        app.status_note = None;
-        app.export.notice = None;
-        app.notes_shown = None;
-    } else {
-        ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
-    }
 }
 
 /// A spinner while background jobs run ("Saving…" first, then
@@ -198,7 +182,12 @@ fn job_status(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens) {
     }
     if let Some(note) = &app.status_note {
         ui.add_space(16.0);
-        ui.label(text(note.clone()));
+        // A long note is cut off at the zoom controls; its tooltip has
+        // all of it.
+        let label = Label::new(text(note.clone()))
+            .truncate()
+            .show_tooltip_when_elided(false);
+        ui.add(label).on_hover_text(note);
     }
 }
 

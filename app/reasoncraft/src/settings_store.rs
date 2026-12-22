@@ -291,14 +291,14 @@ impl Store {
     }
 }
 
-/// Tell the user in the status bar what [`Store`] found since the last
-/// call, after a note already showing.
+/// Tell the user above the status bar what [`Store`] found since the last
+/// call.
 pub(crate) fn announce(app: &mut ReasonCraftApp) {
     for (key, path) in std::mem::take(&mut app.store.notes) {
         let mut args = crate::i18n::FluentArgs::new();
         args.set("file", path.display().to_string());
         let note = crate::i18n::t_args(key, &args);
-        crate::shell::statusbar::add_note(app, note);
+        crate::shell::statusbar::add_lasting_note(&mut app.lasting_notes, key, note);
     }
 }
 
