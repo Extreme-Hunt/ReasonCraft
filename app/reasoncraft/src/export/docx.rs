@@ -22,6 +22,9 @@ use crate::theme::Tokens;
 
 /// Left indent per outline level: 0.6 cm in twentieths of a point.
 pub(crate) const INDENT_TWIPS: i32 = 340;
+/// The deepest level that is still indented further: past it (9 cm) the
+/// text would become a narrow strip and then leave the page.
+pub(crate) const MAX_INDENT_LEVELS: usize = 15;
 
 /// Half-points: 11 pt text, 26 pt title, 16 pt headings.
 const TEXT_SIZE: usize = 22;
@@ -150,7 +153,7 @@ pub fn outline_docx(
             docx = docx.add_paragraph(styled("Title", &line.text));
             continue;
         }
-        let depth = i32::try_from(line.depth.min(1000)).unwrap_or(1000);
+        let depth = line.depth.min(MAX_INDENT_LEVELS) as i32;
         let mut p =
             Paragraph::new()
                 .style("Normal")
