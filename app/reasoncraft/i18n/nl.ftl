@@ -189,6 +189,7 @@ unsaved-cancel = Annuleren
 unsaved-waiting_images = Afbeelding voorbereiden…
 closing-work-title = Opslaan en exporteren afronden
 closing-work-message = Er worden nog kaarten opgeslagen of geëxporteerd. Het venster sluit zodra dat klaar is. Met Toch afsluiten breek je het af.
+closing-work-message_lost = Er worden nog kaarten opgeslagen en de herstelmap kan niet worden gebruikt. Het venster sluit zodra alles klaar is. Met Toch afsluiten raak je de kaarten kwijt die nog worden opgeslagen.
 closing-work-waiting = Wachten tot het klaar is…
 closing-work-quit = Toch afsluiten
 replace-title = { $file } bestaat al. Vervangen?
@@ -299,6 +300,8 @@ recovery-title = Niet-opgeslagen werk herstellen?
 recovery-message = ReasonCraft is de vorige keer niet normaal afgesloten. Deze documenten hadden niet-opgeslagen wijzigingen:
 recovery-entry = { $title } ({ $file }), automatisch opgeslagen { $time }
 recovery-never_saved = nooit opgeslagen
+recovery-no_title = Kaart zonder gegevens
+recovery-file_unknown = bestand onbekend
 recovery-restore_all = Alles herstellen
 recovery-discard_all = Alles weggooien
 recovery-later = Later beslissen
@@ -306,6 +309,7 @@ recovery-tab_title = { $name } (hersteld)
 recovery-original_changed = Het bestand is gewijzigd sinds je het opende of voor het laatst opsloeg. Vervangen overschrijft die wijzigingen.
 recovery-unavailable = Automatisch opslaan staat uit: de herstelmap kan niet worden gebruikt.
 recovery-session_gone = de map van de herstelsessie is verdwenen
+recovery-worker_fault = een interne fout
 recovery-write_failed = Automatisch opslaan kon geen kopie schrijven: { $detail }. Bij de volgende keer automatisch opslaan wordt het opnieuw geprobeerd.
 
 ## Document page

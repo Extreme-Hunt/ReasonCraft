@@ -109,7 +109,7 @@ fn take_u32(from: &mut &[u8]) -> Option<usize> {
 }
 
 #[cfg(windows)]
-fn path_bytes(path: &Path) -> Vec<u8> {
+pub(crate) fn path_bytes(path: &Path) -> Vec<u8> {
     use std::os::windows::ffi::OsStrExt as _;
     path.as_os_str()
         .encode_wide()
@@ -118,7 +118,7 @@ fn path_bytes(path: &Path) -> Vec<u8> {
 }
 
 #[cfg(windows)]
-fn path_from_bytes(bytes: &[u8]) -> Option<PathBuf> {
+pub(crate) fn path_from_bytes(bytes: &[u8]) -> Option<PathBuf> {
     use std::os::windows::ffi::OsStringExt as _;
     let (pairs, []) = bytes.as_chunks::<2>() else {
         return None;
@@ -128,13 +128,13 @@ fn path_from_bytes(bytes: &[u8]) -> Option<PathBuf> {
 }
 
 #[cfg(unix)]
-fn path_bytes(path: &Path) -> Vec<u8> {
+pub(crate) fn path_bytes(path: &Path) -> Vec<u8> {
     use std::os::unix::ffi::OsStrExt as _;
     path.as_os_str().as_bytes().to_vec()
 }
 
 #[cfg(unix)]
-fn path_from_bytes(bytes: &[u8]) -> Option<PathBuf> {
+pub(crate) fn path_from_bytes(bytes: &[u8]) -> Option<PathBuf> {
     use std::os::unix::ffi::OsStrExt as _;
     Some(std::ffi::OsStr::from_bytes(bytes).into())
 }

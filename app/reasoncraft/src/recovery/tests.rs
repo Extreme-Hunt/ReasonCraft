@@ -7,7 +7,7 @@ use reasoncraft_core::{Document, Package, Uuid};
 
 use super::{RecoveryMeta, RecoveryStore};
 
-fn meta(title: &str) -> RecoveryMeta {
+pub(super) fn meta(title: &str) -> RecoveryMeta {
     RecoveryMeta {
         original: None,
         original_mtime: None,
@@ -16,14 +16,14 @@ fn meta(title: &str) -> RecoveryMeta {
     }
 }
 
-fn write(store: &RecoveryStore, title: &str) -> Uuid {
+pub(super) fn write(store: &RecoveryStore, title: &str) -> Uuid {
     let key = Uuid::new_v4();
     store.write(key, Package::new(Document::new(title)), meta(title));
     store.wait_idle();
     key
 }
 
-fn entries(dir: &Path) -> usize {
+pub(super) fn entries(dir: &Path) -> usize {
     std::fs::read_dir(dir).map_or(0, |d| d.count())
 }
 

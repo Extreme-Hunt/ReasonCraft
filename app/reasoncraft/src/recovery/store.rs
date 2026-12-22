@@ -20,34 +20,19 @@ use std::fs::{self, File};
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
-use std::time::SystemTime;
 
-use crate::jobs::Hold;
-use jiff::Timestamp;
+use crate::jobs::{self, Hold};
 use reasoncraft_core::{Package, Uuid};
-use serde::{Deserialize, Serialize};
 
+use super::RecoveryMeta;
 use super::disk::{LOCK_FILE, create_locked_session, is_lock_file, remove_entry, write_entry};
 
 /// A copy of a tab's document, assets and unknown entries, taken on the
 /// UI thread (assets share their bytes, so it is cheap).
 pub type PackageSnapshot = Package;
-
-/// What the recovery prompt shows about an autosaved document, and what a
-/// save of the restored document checks.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct RecoveryMeta {
-    /// The file the tab was saved to or opened from, if any.
-    pub original: Option<PathBuf>,
-    /// That file's modification time when the tab last opened or saved it.
-    pub original_mtime: Option<SystemTime>,
-    /// The tab's name.
-    pub title: String,
-    pub saved_at: Timestamp,
-}
 
 /// An autosaved document left behind by an app that did not exit normally.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,6 +40,8 @@ pub struct RecoveredDoc {
     pub session: Uuid,
     pub tab_key: Uuid,
     pub meta: RecoveryMeta,
+    /// The metadata was gone or unreadable: `meta` is a stand-in.
+    pub meta_lost: bool,
     /// The autosaved `.rcraft` file.
     pub package: PathBuf,
 }
@@ -71,6 +58,7 @@ pub struct WriteFailure {
 pub(super) struct WriteHooks {
     hold: Option<Hold>,
     fail: bool,
+    panic: bool,
 }
 
 /// Work for the worker thread.
@@ -109,6 +97,10 @@ pub struct RecoveryStore {
     /// Writes and removals sent and not yet done.
     pending: Arc<AtomicUsize>,
     failures: Receiver<WriteFailure>,
+    /// Reports a write that could not be sent to the worker.
+    unsent: Sender<WriteFailure>,
+    /// Whether the last write failed.
+    failing: Arc<AtomicBool>,
     hooks: WriteHooks,
 }
 
@@ -122,6 +114,9 @@ impl RecoveryStore {
         let (failed, failures) = mpsc::channel();
         let pending = Arc::new(AtomicUsize::new(0));
         let done = Arc::clone(&pending);
+        let unsent = failed.clone();
+        let failing = Arc::new(AtomicBool::new(false));
+        let last_failed = Arc::clone(&failing);
         let worker = std::thread::spawn(move || {
             // Per tab, the orphaned copy a failed write was to delete: the
             // tab's next write deletes it instead.
@@ -147,7 +142,12 @@ impl RecoveryStore {
                 if let Op::Remove { tab_key, .. } = &op {
                     kept_discards.remove(tab_key);
                 }
-                match (run(op), write) {
+                // A panic ends only this piece of work, as a failure.
+                let result = jobs::catch(|| run(op)).unwrap_or_else(|_| Err(fault()));
+                if write.is_some() {
+                    last_failed.store(result.is_err(), Ordering::SeqCst);
+                }
+                match (result, write) {
                     (Ok(()), _) => {}
                     (Err(err), Some((tab_key, discard))) => {
                         if let Some(discard) = discard {
@@ -169,6 +169,8 @@ impl RecoveryStore {
             worker,
             pending,
             failures,
+            unsent,
+            failing,
             hooks: WriteHooks::default(),
         })
     }
@@ -285,6 +287,11 @@ impl RecoveryStore {
         self.pending.load(Ordering::SeqCst) > 0
     }
 
+    /// Whether the last write failed: the folder cannot be used just now.
+    pub fn failing(&self) -> bool {
+        self.failing.load(Ordering::SeqCst)
+    }
+
     /// Block until the work sent so far is done (tests use it).
     pub fn wait_idle(&self) {
         let (tx, rx) = mpsc::channel();
@@ -304,12 +311,34 @@ impl RecoveryStore {
         self.hooks.fail = fail;
     }
 
+    /// Make each later write panic (tests only).
+    #[cfg(test)]
+    pub(super) fn set_panic_writes(&mut self, panic: bool) {
+        self.hooks.panic = panic;
+    }
+
+    /// Lose the worker thread (tests only).
+    #[cfg(test)]
+    pub(super) fn lose_worker(&mut self) {
+        self.ops = mpsc::channel().0;
+    }
+
     pub(super) fn send(&self, op: Op) {
         self.pending.fetch_add(1, Ordering::SeqCst);
-        if self.ops.send(op).is_err() {
+        if let Err(mpsc::SendError(op)) = self.ops.send(op) {
             self.pending.fetch_sub(1, Ordering::SeqCst);
+            if let Op::Write { tab_key, .. } = op {
+                self.failing.store(true, Ordering::SeqCst);
+                let reason = fault().to_string();
+                let _ = self.unsent.send(WriteFailure { tab_key, reason });
+            }
         }
     }
+}
+
+/// The error of work whose worker panicked or is gone.
+fn fault() -> io::Error {
+    io::Error::other(crate::i18n::t("recovery.worker_fault"))
 }
 
 /// Carry out a write or a removal.
@@ -329,6 +358,7 @@ fn run(op: Op) -> io::Result<()> {
             if hooks.fail {
                 return Err(io::Error::other("write failure (test)"));
             }
+            assert!(!hooks.panic, "write panic (test)");
             write_entry(&folder, tab_key, &pkg, &meta)?;
             match then_discard {
                 Some((orphan, key)) => remove_entry(&orphan, key, true),

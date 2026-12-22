@@ -143,11 +143,11 @@ fn recover_body(docs: &[RecoveredDoc]) -> String {
     for doc in docs {
         let mut args = FluentArgs::new();
         args.set("title", doc.meta.title.clone());
-        let file = doc
-            .meta
-            .original
-            .as_ref()
-            .map_or_else(|| t("recovery.never_saved"), |p| p.display().to_string());
+        let file = match &doc.meta.original {
+            Some(path) => path.display().to_string(),
+            None if doc.meta_lost => t("recovery.file_unknown"),
+            None => t("recovery.never_saved"),
+        };
         args.set("file", file);
         let time = doc.meta.saved_at.to_zoned(jiff::tz::TimeZone::system());
         args.set("time", time.strftime("%Y-%m-%d %H:%M").to_string());
