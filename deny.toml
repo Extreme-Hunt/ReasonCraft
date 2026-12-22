@@ -49,6 +49,8 @@ unknown-git = "deny"
 # "unmaintained" only for our direct dependencies (a transitive one is its
 # user's to replace). An ignored advisory names its reason.
 unmaintained = "workspace"
+# A yanked version is one its author withdrew, so it fails too.
+yanked = "deny"
 ignore = [
     # zip 8 under docx-rs 0.4.22 (the latest): the four concern
     # ZipArchive::extract, which docx-rs never calls and we only write
