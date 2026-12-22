@@ -238,6 +238,14 @@ impl Layout {
         self.indicator_rows.get(&id).copied().unwrap_or(0.0)
     }
 
+    /// The rect of a box, or a card's frame.
+    pub fn item_rect(&self, item: Item) -> Option<Rect> {
+        match item {
+            Item::Box(b) => self.boxes.get(&b).copied(),
+            Item::Card(c) => self.cards.get(&c).copied(),
+        }
+    }
+
     /// Box `id`'s rect below its indicator row: where its image and text go.
     pub fn body(&self, id: NodeId) -> Option<Rect> {
         let mut r = *self.boxes.get(&id)?;

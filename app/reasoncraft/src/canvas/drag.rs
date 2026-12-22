@@ -118,7 +118,7 @@ pub fn drop_target(
         Some(Hit::CardFrame(c)) => DropTarget::new(Parent::Card(c), layout.cards.get(&c).copied()),
         // Premises go into cards only, never into a row of box children.
         None => match gap_row(doc, layout, world).filter(|_| !is_premise) {
-            Some(to) => DropTarget::new(to, parent_item(to).and_then(|p| item_rect(layout, p))),
+            Some(to) => DropTarget::new(to, parent_item(to).and_then(|p| layout.item_rect(p))),
             None => DropTarget::new(Parent::Parking, parking_frame(layout)),
         },
     };
@@ -140,14 +140,6 @@ fn parent_item(to: Parent) -> Option<Item> {
     }
 }
 
-/// A box's rect, or a card's frame (world units).
-fn item_rect(layout: &Layout, item: Item) -> Option<Rect> {
-    match item {
-        Item::Box(b) => layout.boxes.get(&b).copied(),
-        Item::Card(c) => layout.cards.get(&c).copied(),
-    }
-}
-
 /// The parent whose row of children holds `world`, a point on no item:
 /// between two of the children or within half a gap past either end. Of
 /// overlapping rows the most nested (furthest from the root) wins.
@@ -156,7 +148,7 @@ fn gap_row(doc: &Document, layout: &Layout, world: Pos2) -> Option<Parent> {
     let along = Along(layout.dir);
     let row = |to: Parent, children: &mut dyn Iterator<Item = Item>| {
         let r = children
-            .filter_map(|c| item_rect(layout, c))
+            .filter_map(|c| layout.item_rect(c))
             .reduce(Rect::union)?;
         r.expand2(along.vec(half_gap))
             .contains(world)
@@ -249,7 +241,7 @@ fn insertion(
         .iter()
         .enumerate()
         .filter(|&(_, &i)| group(i))
-        .filter_map(|(at, &i)| Some((at, item_rect(layout, i)?)))
+        .filter_map(|(at, &i)| Some((at, layout.item_rect(i)?)))
         .collect();
     let (Some(&(_, first)), Some(&(last_at, last))) = (shown.first(), shown.last()) else {
         return (None, None);
@@ -363,11 +355,7 @@ fn paint_ghost(
     s: &DragState,
     pos: Pos2,
 ) {
-    let world = match s.item {
-        Item::Box(b) => layout.boxes.get(&b),
-        Item::Card(c) => layout.cards.get(&c),
-    };
-    if let Some(&world) = world {
+    if let Some(world) = layout.item_rect(s.item) {
         let r = tab
             .camera
             .world_rect_to_screen(world)

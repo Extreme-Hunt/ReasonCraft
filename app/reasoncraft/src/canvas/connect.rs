@@ -85,11 +85,7 @@ pub(super) fn update(
     };
     let cam = tab.camera;
     let painter = ui.painter_at(response.rect);
-    let own = match item {
-        Item::Box(b) => layout.boxes.get(&b),
-        Item::Card(c) => layout.cards.get(&c),
-    };
-    if let Some(&own) = own {
+    if let Some(own) = layout.item_rect(item) {
         let r = cam.world_rect_to_screen(own).expand(4.0);
         painter.rect_stroke(
             r,

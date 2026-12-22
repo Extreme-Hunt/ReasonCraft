@@ -246,7 +246,7 @@ fn e2e_build_save_reopen() {
         );
         let c = &doc.boxes[&r1].comments;
         assert_eq!(c.len(), 1);
-        assert_eq!(c[0].text, t(PRESETS[1].0));
+        assert_eq!(c[0].text, t(COMMENT_PRESETS[1].0));
         assert_eq!(c[0].verdict, Some(Verdict::Positive));
         assert!(app.active_tab().is_dirty());
     }

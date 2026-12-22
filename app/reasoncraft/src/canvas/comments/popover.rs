@@ -11,8 +11,8 @@ use eframe::egui::{
 use reasoncraft_core::caps::MAX_COMMENT_CHARS;
 use reasoncraft_core::{Comment, Layout, NodeId, Verdict};
 
-use super::{PRESETS, verdict_colour};
-use crate::actions::Action;
+use super::verdict_colour;
+use crate::actions::{Action, COMMENT_PRESETS};
 use crate::capped_text::CappedText;
 use crate::doc_tab::DocTab;
 use crate::i18n::t;
@@ -227,7 +227,7 @@ fn contents(
             });
         }
         ui.menu_button((t("comment.presets"), arrow_atom()), |ui| {
-            for (key, verdict) in PRESETS {
+            for (key, verdict) in COMMENT_PRESETS {
                 let dot = dot_atom(verdict_colour(Some(verdict), tk), false);
                 if ui.add(Button::new((dot, t(key)))).clicked() {
                     pending.push(Action::AddComment {

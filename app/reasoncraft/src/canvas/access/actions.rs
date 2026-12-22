@@ -4,7 +4,7 @@
 use eframe::egui::{self, Rect, accesskit};
 use reasoncraft_core::{Item, Layout};
 
-use super::{item_node_id, world_rect};
+use super::item_node_id;
 use crate::actions::Action;
 use crate::canvas::camera::{Camera, REVEAL_MARGIN};
 
@@ -48,7 +48,7 @@ pub(super) fn handle(
                 ui.memory_mut(|m| m.request_focus(crate::canvas::canvas_id()));
             }
             accesskit::Action::ScrollIntoView => {
-                if let Some(world) = world_rect(layout, item) {
+                if let Some(world) = layout.item_rect(item) {
                     camera.reveal(world, view, REVEAL_MARGIN);
                     ui.ctx().request_repaint();
                 }

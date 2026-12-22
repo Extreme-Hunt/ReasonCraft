@@ -35,15 +35,6 @@ fn item_node_id(item: Item) -> egui::Id {
     super::canvas_id().with(("map_item", item))
 }
 
-/// The world rect of `item` in `layout`.
-fn world_rect(layout: &Layout, item: Item) -> Option<Rect> {
-    match item {
-        Item::Box(b) => layout.boxes.get(&b),
-        Item::Card(c) => layout.cards.get(&c),
-    }
-    .copied()
-}
-
 /// Describe the map to AccessKit for this frame (see the module docs) and
 /// carry out what a screen reader asked of its items. `view` is the map's
 /// screen rect.
@@ -93,7 +84,7 @@ pub(super) fn expose(
     let cam = tab.camera;
     for (item, name) in names {
         let item = *item;
-        let Some(world) = world_rect(layout, item) else {
+        let Some(world) = layout.item_rect(item) else {
             continue;
         };
         let screen = cam.world_rect_to_screen(world);

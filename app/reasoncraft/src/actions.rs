@@ -20,6 +20,7 @@ pub use argdown::report_text as import_report_text;
 mod clipboard;
 pub use clipboard::Copied;
 mod comments;
+pub use comments::COMMENT_PRESETS;
 mod editing;
 mod essay;
 mod evaluate;

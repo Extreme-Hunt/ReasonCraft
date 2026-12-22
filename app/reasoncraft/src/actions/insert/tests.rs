@@ -1,9 +1,8 @@
 use reasoncraft_core::{BoxKind, CardKind, Document, Item, NodeId, Parent, SourceType, Verdict};
 
 use super::Insertable;
-use crate::actions::{Action, apply, is_enabled};
+use crate::actions::{Action, COMMENT_PRESETS, apply, is_enabled};
 use crate::app::ReasonCraftApp;
-use crate::canvas::comments::PRESETS;
 use crate::doc_tab::DocTab;
 use crate::i18n::t;
 
@@ -132,7 +131,7 @@ fn comment_preset_at_selection_and_on_node() {
     let tb = tab(&a);
     let c = &tb.doc.boxes[&p].comments;
     assert_eq!(c.len(), 1);
-    assert_eq!(c[0].text, t(PRESETS[8].0));
+    assert_eq!(c[0].text, t(COMMENT_PRESETS[8].0));
     assert_eq!(c[0].verdict, Some(Verdict::Problem));
     assert_eq!(c[0].author, "");
     let c = &tb.doc.boxes[&root].comments;

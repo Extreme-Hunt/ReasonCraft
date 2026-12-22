@@ -16,9 +16,10 @@ mod output;
 mod text_panel;
 mod zip_entries;
 
-use reasoncraft::actions::{Action, Dir, Insertable, Rate, apply, wait_for_images};
+use reasoncraft::actions::{
+    Action, COMMENT_PRESETS, Dir, Insertable, Rate, apply, wait_for_images,
+};
 use reasoncraft::app::ReasonCraftApp;
-use reasoncraft::canvas::comments::PRESETS;
 use reasoncraft::file_ops::FakeDialogs;
 use reasoncraft::i18n::t;
 use reasoncraft_core::fixtures::FixedMeasure;

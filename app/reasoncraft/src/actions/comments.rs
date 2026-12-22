@@ -6,13 +6,21 @@ use super::Action;
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
 
-/// The box that "Comment" (ribbon, Ctrl+Shift+M) opens comments for.
-fn selected_box(tab: &DocTab) -> Option<NodeId> {
-    match tab.selection? {
-        Item::Box(b) => tab.doc.boxes.contains_key(&b).then_some(b),
-        Item::Card(_) => None,
-    }
-}
+/// The preset comments: i18n key of the text, and the verdict it carries.
+pub const COMMENT_PRESETS: [(&str, Verdict); 12] = [
+    ("comment.preset.great_work", Verdict::Positive),
+    ("comment.preset.good_structure", Verdict::Positive),
+    ("comment.preset.strong_evidence", Verdict::Positive),
+    ("comment.preset.excellent_evaluation", Verdict::Positive),
+    ("comment.preset.getting_there", Verdict::NeedsWork),
+    ("comment.preset.refinement_needed", Verdict::NeedsWork),
+    ("comment.preset.more_evidence_needed", Verdict::NeedsWork),
+    ("comment.preset.too_accepting", Verdict::NeedsWork),
+    ("comment.preset.unclear", Verdict::Problem),
+    ("comment.preset.rethink_structure", Verdict::Problem),
+    ("comment.preset.source_not_appropriate", Verdict::Problem),
+    ("comment.preset.inconsistent_evaluation", Verdict::Problem),
+];
 
 /// Whether a comment action applies now; `None` for other actions.
 pub(super) fn is_enabled(tab: &DocTab, action: &Action) -> Option<bool> {
@@ -20,7 +28,7 @@ pub(super) fn is_enabled(tab: &DocTab, action: &Action) -> Option<bool> {
         Action::AddComment { node, text, .. } => can_add(tab, *node, text),
         Action::RemoveComment { node, comment } => can_remove(tab, *node, *comment),
         Action::OpenComments(node) => tab.doc.boxes.contains_key(node),
-        Action::CommentSelected => selected_box(tab).is_some(),
+        Action::CommentSelected => tab.selected_box().is_some(),
         _ => return None,
     })
 }
@@ -58,7 +66,7 @@ pub(super) fn remove(tab: &mut DocTab, node: NodeId, comment: Uuid) {
 
 /// Show the comment popover of the selected box (ribbon, Ctrl+Shift+M).
 pub(super) fn comment_selected(tab: &mut DocTab) {
-    if let Some(b) = selected_box(tab) {
+    if let Some(b) = tab.selected_box() {
         open(tab, b);
     }
 }

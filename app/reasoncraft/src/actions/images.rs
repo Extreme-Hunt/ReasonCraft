@@ -8,7 +8,7 @@
 
 use std::time::{Duration, Instant};
 
-use reasoncraft_core::{ImageRef, Item, NodeId};
+use reasoncraft_core::{ImageRef, NodeId};
 
 use super::{Action, UnsavedChoice};
 use crate::app::ReasonCraftApp;
@@ -20,10 +20,7 @@ use crate::jobs::JobId;
 
 /// The selected box, when it is a kind that can hold an image (not a note).
 fn image_box(tab: &DocTab) -> Option<NodeId> {
-    let Some(Item::Box(b)) = tab.selection else {
-        return None;
-    };
-    holds_images(tab, b).then_some(b)
+    tab.selected_box().filter(|&b| holds_images(tab, b))
 }
 
 /// Whether box `b` exists and is a kind that can hold an image.

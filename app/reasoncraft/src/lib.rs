@@ -20,6 +20,7 @@ pub mod help;
 pub mod i18n;
 pub mod instance;
 pub mod jobs;
+pub mod link;
 pub mod memo;
 pub mod profile;
 pub mod recovery;

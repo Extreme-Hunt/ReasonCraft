@@ -1,8 +1,9 @@
 use reasoncraft_core::{Item, NodeId, Verdict};
 
-use crate::actions::{Action, apply, is_enabled};
+use crate::actions::{Action, COMMENT_PRESETS, apply, is_enabled};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
+use crate::i18n::t;
 
 fn tab(app: &ReasonCraftApp) -> &DocTab {
     &app.tabs[app.active]
@@ -128,4 +129,16 @@ fn open_and_close_comments() {
     // A missing box does not open.
     apply(&mut a, Action::OpenComments(NodeId::new()));
     assert_eq!(tab(&a).comments_open, None);
+}
+
+#[test]
+fn presets_have_texts_and_keys_match_en_ftl() {
+    let count = |v| COMMENT_PRESETS.iter().filter(|p| p.1 == v).count();
+    assert_eq!(count(Verdict::Positive), 4);
+    assert_eq!(count(Verdict::NeedsWork), 4);
+    for (key, _) in COMMENT_PRESETS {
+        let text = t(key);
+        assert_ne!(text, key, "en.ftl lacks `{key}`");
+        assert!(text.chars().count() <= 40, "`{key}` is short");
+    }
 }

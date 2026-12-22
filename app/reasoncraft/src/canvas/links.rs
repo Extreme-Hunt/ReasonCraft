@@ -15,9 +15,9 @@ use super::paint::Pass;
 use crate::actions::Action;
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t_args};
+use crate::link::{safe_link, visible_link};
 use crate::scene::rating::{CORNER_INSET, MARKER_MIN_ZOOM, indicator_centre};
 use crate::shell::icons::{self, Icon};
-use crate::shell::link_modal::{safe_link, visible_link};
 
 /// The glyph's size, in world px.
 pub const LINK_GLYPH: f32 = 12.0;
