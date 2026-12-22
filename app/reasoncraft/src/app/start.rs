@@ -13,6 +13,7 @@ use crate::canvas::measure::MeasureCache;
 use crate::doc_tab::DocTab;
 use crate::export::{ExportJobs, SharedClipboard, SystemClipboard};
 use crate::file_ops::{FileDialogs, OpenJobs, RfdDialogs, SaveJobs};
+use crate::fonts::{Finder, FontService};
 use crate::settings_store::{self, Store};
 use crate::shell;
 use crate::spell::SpellService;
@@ -25,7 +26,9 @@ impl ReasonCraftApp {
         dialogs: Box<dyn FileDialogs>,
         link_opener: Box<dyn LinkOpener>,
         clipboard: SharedClipboard,
+        finder: Finder,
     ) -> Self {
+        let fonts = FontService::new(finder);
         let app = Self {
             tabs: vec![DocTab::with_language(settings.new_doc_language(os_locale))],
             active: 0,
@@ -40,7 +43,8 @@ impl ReasonCraftApp {
             right_panel: true,
             pending: Vec::new(),
             ribbon_tab: RibbonTab::default(),
-            measure_cache: MeasureCache::default(),
+            measure_cache: MeasureCache::reporting(fonts.missing()),
+            fonts,
             images: ImageCache::default(),
             dialogs,
             modal: None,
@@ -99,6 +103,7 @@ impl ReasonCraftApp {
             Box::new(RfdDialogs::default()),
             Box::new(SystemOpener),
             Arc::new(Mutex::new(SystemClipboard::default())),
+            Finder::system(),
         );
         app.fit_window = !settings_store::storage_has_window(cc.storage);
         app.store = store;

@@ -12,7 +12,7 @@ fn svg_for(scene: &Scene, transparent: bool) -> String {
         transparent,
         ..SvgOptions::new(&Tokens::dark())
     };
-    scene_to_svg(scene, &Assets::default(), &opts, &bundled_font_family()).unwrap()
+    scene_to_svg(scene, &Assets::default(), &opts, &ExportFonts::bundled()).unwrap()
 }
 
 fn rect_scene(w: f32, h: f32) -> Scene {
@@ -41,7 +41,7 @@ fn png_has_expected_size_for_scale() {
         &scene,
         &assets,
         &SvgOptions::new(&Tokens::dark()),
-        &bundled_font_family(),
+        &ExportFonts::bundled(),
     )
     .unwrap();
     let b = scene.bounds;
@@ -54,7 +54,7 @@ fn png_has_expected_size_for_scale() {
             scale,
             transparent: false,
         };
-        let png = svg_to_png(&svg, &opts, &bundled_fontdb()).unwrap();
+        let png = svg_to_png(&svg, &opts, &ExportFonts::bundled()).unwrap();
         let (w, h) = png_size(&png);
         assert_eq!(w, (bw * scale).ceil() as u32, "width at {scale}");
         assert_eq!(h, (bh * scale).ceil() as u32, "height at {scale}");
@@ -64,7 +64,7 @@ fn png_has_expected_size_for_scale() {
 #[test]
 fn png_transparent_background_has_alpha() {
     let scene = rect_scene(40.0, 30.0);
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     let opts = PngOptions {
         scale: 1.0,
         transparent: true,
@@ -93,7 +93,7 @@ fn png_transparent_background_has_alpha() {
 
 #[test]
 fn png_export_capped() {
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     let svg = svg_for(&rect_scene(20_000.0, 10.0), true);
     let opts = |scale| PngOptions {
         scale,
@@ -140,7 +140,7 @@ fn copy_image_hands_pixels_to_the_sink() {
         scale: 2.0,
         transparent: false,
     };
-    let rgba = svg_to_rgba(&svg_for(&scene, false), &opts, &bundled_fontdb()).unwrap();
+    let rgba = svg_to_rgba(&svg_for(&scene, false), &opts, &ExportFonts::bundled()).unwrap();
     let mut sink = FakeClipboard::default();
     copy_image(&mut sink, rgba.clone()).unwrap();
     assert_eq!(sink.0, Some(rgba));
@@ -179,13 +179,13 @@ fn svg_with_control_characters_and_nan_is_valid() {
             text_as_paths: as_paths,
             ..SvgOptions::new(&Tokens::dark())
         };
-        let svg = scene_to_svg(&scene, &Assets::default(), &opts, &bundled_font_family()).unwrap();
+        let svg = scene_to_svg(&scene, &Assets::default(), &opts, &ExportFonts::bundled()).unwrap();
         assert!(!svg.contains("NaN") && !svg.contains("inf"), "{svg}");
         assert!(!svg.contains(['\u{1}', '\u{b}', '\u{FFFE}', '\u{FFFF}']));
         if !as_paths {
             assert!(svg.contains(">abcde<"), "{svg}");
         }
-        svg_to_png(&svg, &PngOptions::default(), &bundled_fontdb()).unwrap();
+        svg_to_png(&svg, &PngOptions::default(), &ExportFonts::bundled()).unwrap();
     }
 }
 
@@ -204,10 +204,10 @@ fn png_preview_sample() {
         &scene,
         &assets,
         &SvgOptions::new(&Tokens::dark()),
-        &bundled_font_family(),
+        &ExportFonts::bundled(),
     )
     .unwrap();
-    let png = svg_to_png(&svg, &PngOptions::default(), &bundled_fontdb()).unwrap();
+    let png = svg_to_png(&svg, &PngOptions::default(), &ExportFonts::bundled()).unwrap();
     std::fs::write(std::path::Path::new(&dir).join("task-4.png"), png).unwrap();
 }
 
@@ -232,6 +232,6 @@ fn png_export_refuses_over_memory_guard() {
         scale: 1.0,
         transparent: true,
     };
-    let err = svg_to_png(&svg, &opts, &bundled_fontdb()).unwrap_err();
+    let err = svg_to_png(&svg, &opts, &ExportFonts::bundled()).unwrap_err();
     assert!(matches!(err, ExportError::TooLarge { .. }), "{err}");
 }

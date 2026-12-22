@@ -2,6 +2,7 @@
 
 use reasoncraft_core::{Assets, BoxKind, Document, Parent, SourceType};
 
+use super::fonts::TEXT_FACE;
 use super::pdf_tests::extract_text;
 use super::tests::scene_of;
 use super::*;
@@ -22,7 +23,7 @@ fn two_statistics() -> Scene {
 }
 
 fn svg(scene: &Scene, opts: &SvgOptions) -> String {
-    scene_to_svg(scene, &Assets::default(), opts, &bundled_font_family()).unwrap()
+    scene_to_svg(scene, &Assets::default(), opts, &ExportFonts::bundled()).unwrap()
 }
 
 fn label() -> String {
@@ -43,6 +44,7 @@ fn pdf_bold_text_extracted_once() {
                 scene: two_statistics(),
                 assets: Assets::default(),
                 tokens: Tokens::light(),
+                fonts: ExportFonts::bundled(),
             },
             path: path.clone(),
         },
@@ -95,7 +97,7 @@ fn pdf_svg_bold_outline_looks_like_stroked_text() {
         scale: 4.0,
         ..PngOptions::default()
     };
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     let (_, _, a) = svg_to_rgba(&svg(&scene, &live), &png, &fonts).unwrap();
     let (_, _, b) = svg_to_rgba(&pdf_svg, &png, &fonts).unwrap();
     let differing = a

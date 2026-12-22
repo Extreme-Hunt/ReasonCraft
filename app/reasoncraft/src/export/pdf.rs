@@ -6,16 +6,15 @@
 use std::collections::HashMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use pdf_writer::{Content, Finish as _, Name, Pdf, Rect, Ref, Str, TextStr};
-use resvg::usvg::{self, fontdb};
+use resvg::usvg;
 use serde::{Deserialize, Serialize};
 
-use super::ExportError;
 use super::svg::{SvgOptions, scene_tree};
 use super::svg_images::{Copies, MAX_IMAGE_BYTES};
+use super::{ExportError, ExportFonts};
 use crate::actions::{LinkOpener, SystemOpener};
 use crate::scene::Scene;
 use crate::theme::Tokens;
@@ -189,14 +188,10 @@ pub(super) fn placements(
 pub fn svg_to_pdf(
     svg: &str,
     setup: &PageSetup,
-    fonts: &fontdb::Database,
+    fonts: &ExportFonts,
 ) -> Result<Vec<u8>, ExportError> {
-    let usvg_opts = usvg::Options {
-        fontdb: Arc::new(fonts.clone()),
-        ..Default::default()
-    };
-    let tree =
-        usvg::Tree::from_str(svg, &usvg_opts).map_err(|e| ExportError::Pdf(e.to_string()))?;
+    let tree = usvg::Tree::from_str(svg, &fonts.usvg_options())
+        .map_err(|e| ExportError::Pdf(e.to_string()))?;
     tree_to_pdf(&tree, setup)
 }
 
@@ -207,7 +202,7 @@ pub fn scene_to_pdf(
     assets: &Assets,
     tokens: &Tokens,
     setup: &PageSetup,
-    fonts: &fontdb::Database,
+    fonts: &ExportFonts,
 ) -> Result<Vec<u8>, ExportError> {
     let opts = SvgOptions::for_pdf(tokens);
     let copies = Copies::EachUse;

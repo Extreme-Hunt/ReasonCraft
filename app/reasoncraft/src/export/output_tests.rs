@@ -39,7 +39,7 @@ impl ClipboardSink for Sink {
 fn scene_png_transparency_comes_from_png_options() {
     let scene = rect_scene(20.0, 10.0);
     let tokens = Tokens::light();
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     let corner = |transparent| {
         let opts = PngOptions {
             scale: 1.0,
@@ -60,7 +60,7 @@ fn copy_scene_puts_pixels_on_the_sink() {
     let scene = rect_scene(20.0, 10.0);
     let opts = PngOptions::default();
     let tokens = Tokens::dark();
-    let fonts = bundled_fontdb();
+    let fonts = ExportFonts::bundled();
     let image =
         scene_to_clipboard_image(&scene, &Assets::default(), &tokens, &opts, &fonts).unwrap();
     let mut sink = Sink::default();
@@ -85,7 +85,7 @@ fn clipboard_copy_is_capped_lower_than_files() {
         &Assets::default(),
         &Tokens::light(),
         &opts,
-        &bundled_fontdb(),
+        &ExportFonts::bundled(),
     )
     .unwrap_err();
     assert_eq!(err.key(), "export-error-clipboard_too_large");
@@ -103,7 +103,7 @@ fn one_page_never_enlarges_a_small_map() {
         &scene,
         &Assets::default(),
         &SvgOptions::new(&Tokens::light()),
-        &bundled_font_family(),
+        &ExportFonts::bundled(),
     )
     .unwrap();
     let tree = resvg::usvg::Tree::from_str(&svg, &Default::default()).unwrap();
@@ -136,7 +136,7 @@ fn tile_labels_are_left_out_when_the_margin_is_too_small() {
         margin_mm: 1.0,
         ..PageSetup::default()
     };
-    let pdf = svg_to_pdf(svg, &setup, &bundled_fontdb()).unwrap();
+    let pdf = svg_to_pdf(svg, &setup, &ExportFonts::bundled()).unwrap();
     let has = |needle: &[u8]| pdf.windows(needle.len()).any(|w| w == needle);
     assert!(!has(b") Tj"), "no labels in a 1 mm margin");
     assert!(!has(b"Helvetica"));
@@ -192,6 +192,7 @@ fn copy_survives_a_poisoned_clipboard_lock() {
                 scene: rect_scene(10.0, 10.0),
                 assets: Assets::default(),
                 tokens: Tokens::light(),
+                fonts: ExportFonts::bundled(),
             },
             sink: shared,
         },
@@ -233,13 +234,10 @@ fn export_uses_direction() {
             &scene,
             &Assets::default(),
             &SvgOptions::new(&Tokens::dark()),
-            &bundled_font_family(),
+            &ExportFonts::bundled(),
         )
         .unwrap();
-        let opt = resvg::usvg::Options {
-            fontdb: shared_fontdb(),
-            ..Default::default()
-        };
+        let opt = ExportFonts::bundled().usvg_options();
         let tree = resvg::usvg::Tree::from_str(&svg, &opt).expect("valid SVG");
         (tree.size().width(), tree.size().height())
     };

@@ -1,5 +1,5 @@
 //! Building the app for tests (no storage, no real dialogs, links,
-//! clipboard or OS locale) and running its frames.
+//! clipboard, OS locale or installed fonts) and running its frames.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -9,8 +9,10 @@ use eframe::egui;
 use super::{ReasonCraftApp, Settings};
 use crate::actions::FakeOpener;
 use crate::canvas::input::Os;
+use crate::canvas::measure::MeasureCache;
 use crate::export::FakeClipboard;
 use crate::file_ops::{FakeDialogs, FileDialogs};
+use crate::fonts::{Finder, FontService};
 
 impl ReasonCraftApp {
     /// Build the app with default settings, no storage, no OS locale (so
@@ -41,6 +43,15 @@ impl ReasonCraftApp {
         app
     }
 
+    /// Like [`Self::new_for_test`], on a computer with the fonts `finder`
+    /// finds.
+    pub fn new_for_test_with_fonts(finder: Finder) -> Self {
+        let mut app = Self::new_for_test();
+        app.fonts = FontService::new(finder);
+        app.measure_cache = MeasureCache::reporting(app.fonts.missing());
+        app
+    }
+
     /// One whole frame of a window on screen, as eframe runs it: the
     /// per-frame work, then drawing.
     pub fn show(&mut self, ui: &mut egui::Ui) {
@@ -59,6 +70,7 @@ impl ReasonCraftApp {
             dialogs,
             Box::new(FakeOpener::default()),
             Arc::new(Mutex::new(FakeClipboard::default())),
+            Finder::none(),
         );
         // The same keys whatever the test runs on.
         app.os = Os::Windows;

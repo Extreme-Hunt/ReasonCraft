@@ -17,6 +17,7 @@ impl ReasonCraftApp {
     /// frame (see [`Self::draw`]).
     pub(super) fn run_logic(&mut self, ctx: &egui::Context) {
         self.egui_ctx = Some(ctx.clone());
+        crate::fonts::poll(self, ctx);
         actions::poll_exports(self);
         actions::poll_images(self);
         crate::file_ops::poll_saves(self);

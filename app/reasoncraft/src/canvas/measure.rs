@@ -21,6 +21,7 @@ use eframe::egui::epaint::text::{Fonts, ViewportKey};
 use eframe::egui::{self, Color32, FontId, Galley, text::LayoutJob};
 use reasoncraft_core::{BoxKind, Document, Layout, LayoutParams, Measure, layout};
 
+use crate::fonts::Missing;
 use crate::scene::TextRows;
 use crate::scene::metrics::font_for;
 
@@ -42,11 +43,11 @@ pub fn galley(ctx: &egui::Context, text: &str, width: f32, kind: &BoxKind) -> Ar
 /// The rows `text` wraps into at `width` (see [`galley`]), without the
 /// spaces where the rows were broken.
 pub fn wrapped_rows(ctx: &egui::Context, text: &str, width: f32, kind: &BoxKind) -> Vec<String> {
-    galley(ctx, text, width, kind)
-        .rows
-        .iter()
-        .map(|r| r.text().trim_end().to_owned())
-        .collect()
+    let mut rows = super::rows::texts(&galley(ctx, text, width, kind));
+    for row in &mut rows {
+        row.truncate(row.trim_end().len());
+    }
+    rows
 }
 
 /// Measured heights by (width bits, font size bits), then by text, so a
@@ -65,6 +66,8 @@ pub struct MeasureCache {
     limit: usize,
     /// Fonts like the context's, for measuring without keeping galleys.
     fonts: Option<Fonts>,
+    /// Told about the characters no font has.
+    missing: Option<Arc<Missing>>,
 }
 
 /// A measured height, and the layout ([`MeasureCache::layouts`]) that last
@@ -83,11 +86,21 @@ impl Default for MeasureCache {
             layouts: 0,
             limit: CACHE_LIMIT,
             fonts: None,
+            missing: None,
         }
     }
 }
 
 impl MeasureCache {
+    /// A cache that tells `missing` about the characters no font has: it
+    /// measures every text of a map, also the ones out of view.
+    pub fn reporting(missing: Arc<Missing>) -> Self {
+        Self {
+            missing: Some(missing),
+            ..Self::default()
+        }
+    }
+
     pub fn len(&self) -> usize {
         self.len
     }
@@ -108,7 +121,8 @@ impl MeasureCache {
         }
         if self.fonts_stamp != Some(stamp) || self.fonts.is_none() {
             let definitions = ctx.fonts(|f| f.definitions().clone());
-            self.fonts = Some(Fonts::new(options, definitions));
+            let tell = self.missing.iter().map(|m| Arc::clone(m) as _).collect();
+            self.fonts = Some(Fonts::new(options, definitions).with_font_providers(tell));
         }
         self.fonts_stamp = Some(stamp);
         if let Some(fonts) = &mut self.fonts {

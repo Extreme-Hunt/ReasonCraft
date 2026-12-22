@@ -51,6 +51,7 @@ mod layout_direction;
 mod minimap;
 mod opening;
 mod opening_view;
+mod other_scripts;
 mod outline;
 mod panel_rows;
 mod panel_start;

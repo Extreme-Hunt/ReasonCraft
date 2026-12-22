@@ -120,7 +120,7 @@ fn reset_to_defaults_keeps_recent_and_dictionary() {
 fn export_does_not_depend_on_ui_scale() {
     use reasoncraft::canvas::measure::{EguiMeasure, MeasureCache};
     use reasoncraft::export::{
-        ExportFormat, ExportOptions, ExportRequest, PageSetup, SvgOptions, bundled_font_family,
+        ExportFonts, ExportFormat, ExportOptions, ExportRequest, PageSetup, SvgOptions,
         scene_to_svg,
     };
     use reasoncraft::file_ops::FakeDialogs;
@@ -175,7 +175,7 @@ fn export_does_not_depend_on_ui_scale() {
         ..SvgOptions::new(&tokens)
     };
     let assets = &h.state().tabs[0].assets;
-    let on_screen = scene_to_svg(&scene, assets, &opts, &bundled_font_family()).unwrap();
+    let on_screen = scene_to_svg(&scene, assets, &opts, &ExportFonts::bundled()).unwrap();
     assert!(
         at_100 == on_screen,
         "the export at 100 % differs from the screen"

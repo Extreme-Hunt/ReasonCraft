@@ -8,7 +8,7 @@
 //! first view is what the user does.
 
 use eframe::egui::{Context, Event, Rect};
-use reasoncraft_core::Layout;
+use reasoncraft_core::{Layout, NodeId};
 
 use super::camera::{Camera, OPEN_ZOOM_MIN, REVEAL_MARGIN};
 use super::minimap;
@@ -78,6 +78,54 @@ pub(crate) fn user_acted(ctx: &Context) -> bool {
     };
     // The raw events: a shortcut that was handled is gone from the others.
     ctx.input(|i| i.raw.events.iter().any(act))
+}
+
+/// Keep `tab`'s view where it was on the map after a change of fonts, which
+/// makes boxes taller or shorter and so moves others. A first view the user
+/// has not touched is made anew instead.
+pub(super) fn follow_fonts(tab: &mut DocTab, layout: &Layout, canvas: Rect) {
+    let Some(before) = tab.laid_out_before.take() else {
+        return;
+    };
+    if std::ptr::eq(&*before, layout) {
+        // egui puts new fonts to use a frame later when text was laid out
+        // before they were set.
+        tab.laid_out_before = Some(before);
+        return;
+    }
+    if let Opening::Shown(view) | Opening::AtClaim(view) = tab.opening
+        && view.camera == tab.camera
+        && view.revision == tab.revision()
+        && tab.editing().is_none()
+    {
+        // As for a canvas of another size.
+        tab.viewport = None;
+        return;
+    }
+    let seen = tab.viewport.unwrap_or(canvas);
+    let on_screen = |id: &NodeId| {
+        let old = tab.camera.world_rect_to_screen(*before.boxes.get(id)?);
+        (layout.boxes.contains_key(id) && seen.intersects(old)).then_some(*id)
+    };
+    // What the user works on stays put, else the box nearest the middle.
+    let nearest = || {
+        let middle = tab.camera.screen_to_world(seen.center());
+        let away = |r: &Rect| r.distance_sq_to_pos(middle);
+        let boxes = before
+            .boxes
+            .iter()
+            .filter(|(id, _)| layout.boxes.contains_key(*id));
+        boxes
+            .min_by(|(_, a), (_, b)| away(a).total_cmp(&away(b)))
+            .map(|(id, _)| *id)
+    };
+    let kept = (tab.editing().as_ref().and_then(on_screen))
+        .or_else(|| tab.selected_box().as_ref().and_then(on_screen))
+        .or_else(nearest);
+    if let Some(id) = kept {
+        let moved = layout.boxes[&id].center() - before.boxes[&id].center();
+        tab.camera.offset -= moved * tab.camera.zoom;
+    }
 }
 
 /// Bring `tab`'s view in line with a canvas of `rect`: its first view, or

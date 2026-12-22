@@ -5,13 +5,13 @@ use std::sync::Arc;
 
 use image::ImageFormat;
 use resvg::tiny_skia::{Color, Pixmap, Transform};
-use resvg::usvg::{self, fontdb};
+use resvg::usvg;
 
 use reasoncraft_core::Assets;
 
-use super::ExportError;
 use super::svg::{SvgOptions, scene_tree, svg_size};
 use super::svg_images::{Copies, MAX_IMAGE_BYTES};
+use super::{ExportError, ExportFonts};
 use crate::scene::Scene;
 use crate::theme::Tokens;
 
@@ -75,7 +75,7 @@ pub(super) fn pixel_size(width: f32, height: f32, scale: f32) -> Result<(u32, u3
 pub fn svg_to_png(
     svg: &str,
     opts: &PngOptions,
-    fonts: &fontdb::Database,
+    fonts: &ExportFonts,
 ) -> Result<Vec<u8>, ExportError> {
     encode(&render(&parse(svg, fonts)?, opts)?)
 }
@@ -90,7 +90,7 @@ fn encode(pixmap: &Pixmap) -> Result<Vec<u8>, ExportError> {
 pub fn svg_to_rgba(
     svg: &str,
     opts: &PngOptions,
-    fonts: &fontdb::Database,
+    fonts: &ExportFonts,
 ) -> Result<RgbaImage, ExportError> {
     Ok(straight(render(&parse(svg, fonts)?, opts)?))
 }
@@ -110,12 +110,8 @@ fn straight(pixmap: Pixmap) -> RgbaImage {
     (w, h, data)
 }
 
-fn parse(svg: &str, fonts: &fontdb::Database) -> Result<usvg::Tree, ExportError> {
-    let usvg_opts = usvg::Options {
-        fontdb: Arc::new(fonts.clone()),
-        ..Default::default()
-    };
-    usvg::Tree::from_str(svg, &usvg_opts).map_err(|e| ExportError::Render(e.to_string()))
+fn parse(svg: &str, fonts: &ExportFonts) -> Result<usvg::Tree, ExportError> {
+    usvg::Tree::from_str(svg, &fonts.usvg_options()).map_err(|e| ExportError::Render(e.to_string()))
 }
 
 fn render(tree: &usvg::Tree, opts: &PngOptions) -> Result<Pixmap, ExportError> {
@@ -249,7 +245,7 @@ pub(super) fn raster_tree(
     assets: &Assets,
     tokens: &Tokens,
     opts: &PngOptions,
-    fonts: &fontdb::Database,
+    fonts: &ExportFonts,
     image_limit: u64,
 ) -> Result<usvg::Tree, ExportError> {
     let svg_opts = SvgOptions {
@@ -268,7 +264,7 @@ pub fn scene_to_png(
     assets: &Assets,
     tokens: &Tokens,
     opts: &PngOptions,
-    fonts: &fontdb::Database,
+    fonts: &ExportFonts,
 ) -> Result<Vec<u8>, ExportError> {
     let tree = raster_tree(scene, assets, tokens, opts, fonts, MAX_IMAGE_BYTES)?;
     encode(&render(&tree, opts)?)
@@ -281,7 +277,7 @@ pub fn scene_to_clipboard_image(
     assets: &Assets,
     tokens: &Tokens,
     opts: &PngOptions,
-    fonts: &fontdb::Database,
+    fonts: &ExportFonts,
 ) -> Result<RgbaImage, ExportError> {
     let (w, h) = svg_size(scene, &SvgOptions::new(tokens));
     let (pw, ph) = pixel_size(w, h, opts.scale)?;

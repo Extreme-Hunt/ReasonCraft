@@ -43,6 +43,7 @@ fn copy(width: f32, assets: Assets, sink: SharedClipboard) -> ExportWork {
             },
             assets,
             tokens: Tokens::light(),
+            fonts: ExportFonts::bundled(),
         },
         sink,
     })
@@ -153,6 +154,7 @@ fn a_failed_later_export_does_not_cost_the_earlier_one() {
                 },
                 assets: Assets::default(),
                 tokens: Tokens::light(),
+                fonts: ExportFonts::bundled(),
             },
             path: path.clone(),
         })

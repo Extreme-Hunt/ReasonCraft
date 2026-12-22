@@ -202,6 +202,7 @@ fn picture(app: &mut ReasonCraftApp, only: Option<Item>, tokens: Tokens) -> Pict
         settings,
         export_measure: (ctx, cache),
         egui_ctx,
+        fonts,
         ..
     } = app;
     let tab = &tabs[*active];
@@ -247,6 +248,7 @@ fn picture(app: &mut ReasonCraftApp, only: Option<Item>, tokens: Tokens) -> Pict
         scene,
         assets: tab.assets.clone(),
         tokens,
+        fonts: fonts.for_export(),
     }
 }
 

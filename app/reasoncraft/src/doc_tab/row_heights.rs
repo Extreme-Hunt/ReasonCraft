@@ -95,6 +95,11 @@ impl<K: Eq + Hash> RowHeights<K> {
         }
     }
 
+    /// Makes the heights estimates, for rows laid out in other fonts.
+    pub fn outdate(&mut self) {
+        self.estimates.extend(self.heights.drain());
+    }
+
     /// The height of row `key`: as measured for this revision and width,
     /// else as last measured.
     pub fn get(&self, key: &K) -> Option<f32> {
@@ -137,6 +142,10 @@ mod tests {
         assert_eq!(h.get(&"a"), Some(25.0));
         assert_eq!(h.get(&"b"), Some(30.0));
         assert_eq!(h.get(&"c"), None);
+        h.measured("b", 35.0);
+        h.outdate();
+        assert!(h.heights.is_empty());
+        assert_eq!(h.get(&"b"), Some(35.0));
     }
 
     #[test]

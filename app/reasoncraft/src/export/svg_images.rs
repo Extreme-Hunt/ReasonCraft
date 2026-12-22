@@ -11,10 +11,10 @@ use std::sync::Arc;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use reasoncraft_core::Assets;
-use resvg::usvg::{self, fontdb};
+use resvg::usvg;
 
-use super::ExportError;
 use super::assets::export_png_bytes;
+use super::{ExportError, ExportFonts};
 use crate::canvas::images::MAX_STORED_SIDE;
 use crate::scene::{Scene, Shape};
 
@@ -118,14 +118,14 @@ impl Images {
     }
 
     /// `svg`, which names its images by [`href`], read with their bytes.
-    pub fn tree(&self, svg: &str, fonts: Arc<fontdb::Database>) -> Result<usvg::Tree, usvg::Error> {
+    pub fn tree(&self, svg: &str, fonts: &ExportFonts) -> Result<usvg::Tree, usvg::Error> {
         parse(svg, fonts, |index| Some(self.list.get(index)?.png.clone()))
     }
 
     /// `svg`, which names its images by [`href`], as an SVG file with its
     /// text turned into paths. `None` if usvg does not read it, or writes
     /// its images in a way this does not know.
-    pub fn outlined(&self, svg: &str, fonts: Arc<fontdb::Database>) -> Option<String> {
+    pub fn outlined(&self, svg: &str, fonts: &ExportFonts) -> Option<String> {
         // usvg writes an image's bytes at each place it is drawn, so it
         // gets a stand-in: a PNG's start, for the size, and a number.
         let stand_ins: Vec<Arc<Vec<u8>>> = (0u32..)
@@ -175,11 +175,10 @@ pub(super) fn href(index: usize) -> String {
 /// `svg` read by usvg, with the PNG of each image it names from `png`.
 fn parse(
     svg: &str,
-    fonts: Arc<fontdb::Database>,
+    fonts: &ExportFonts,
     png: impl Fn(usize) -> Option<Arc<Vec<u8>>> + Send + Sync,
 ) -> Result<usvg::Tree, usvg::Error> {
     let options = usvg::Options {
-        fontdb: fonts,
         image_href_resolver: usvg::ImageHrefResolver {
             resolve_string: Box::new(move |href, _| {
                 let index = href.strip_prefix("image:")?.parse().ok()?;
@@ -187,7 +186,7 @@ fn parse(
             }),
             ..Default::default()
         },
-        ..Default::default()
+        ..fonts.usvg_options()
     };
     usvg::Tree::from_str(svg, &options)
 }

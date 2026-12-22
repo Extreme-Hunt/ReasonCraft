@@ -19,6 +19,7 @@ pub mod minimap;
 pub mod opening;
 pub mod paint;
 pub mod plus_menu;
+pub(crate) mod rows;
 pub mod scene_paint;
 
 use eframe::egui::{self, Key, PointerButton, Rect, Response, Role, Sense, WidgetInfo};
@@ -81,6 +82,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         .get(&tab.doc, tab.revision(), &measure, &params);
     let layout = &*kept;
 
+    opening::follow_fonts(tab, layout, rect);
     let acted = opening::user_acted(&ctx);
     opening::follow_canvas(tab, layout, rect, settings.minimap, acted);
     tab.viewport = Some(rect);

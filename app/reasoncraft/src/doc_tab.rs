@@ -81,6 +81,9 @@ pub struct DocTab {
     /// The canvas's layout of [`Self::doc`], kept until the revision, the
     /// layout settings or the fonts change.
     pub layout_cache: crate::canvas::layout_cache::LayoutCache,
+    /// The layout the view was last shown with, when the fonts changed since:
+    /// the next canvas frame keeps the view on the same part of the map.
+    pub(crate) laid_out_before: Option<Arc<reasoncraft_core::Layout>>,
     /// Pan the selection into view on the next canvas frame (set by
     /// keyboard navigation and adds, so it uses the fresh layout).
     pub reveal_pending: bool,
@@ -217,6 +220,7 @@ impl DocTab {
             fit_selection_pending: false,
             minimap: Default::default(),
             layout_cache: Default::default(),
+            laid_out_before: None,
             reveal_pending: false,
             refused_too_deep: false,
             comments_open: None,
@@ -263,6 +267,17 @@ impl DocTab {
     /// a file loaded into the tab). Selection and view changes do not count.
     pub fn bump_revision(&mut self) {
         self.revision += 1;
+    }
+
+    /// Note that text is measured with other fonts from now on. This is no
+    /// change to the document: only what is shown is worked out again.
+    pub fn fonts_changed(&mut self) {
+        if self.laid_out_before.is_none() {
+            self.laid_out_before = self.layout_cache.last().cloned();
+        }
+        self.essay_heights.outdate();
+        self.check_heights.outdate();
+        self.snippet_heights.outdate();
     }
 
     /// Note that a file was loaded into this tab, in place of a tab at
