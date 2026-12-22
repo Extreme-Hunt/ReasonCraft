@@ -73,10 +73,10 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - The help says which page F1 opens, and Evaluate → Clear → Map has one tooltip instead of two.
 - The note about a crash log shows its menu path without an empty box in place of the arrow.
 - In Dutch, the dictionary is called "woordenboek" everywhere.
-
-- The text of selected choices and toggles is easier to read in both themes; choices and toggles that are off have an edge, and text fields in the light theme are white.
+- The text of selected choices and toggles is easier to read in both themes; choices and toggles that are off have an edge, and text and number fields in the light theme are white.
 - The + button stands beside the selected box instead of over its text.
 - In a small window the edge of a side panel no longer runs through the status bar, and the export and page setup dialogs scroll their options so that their buttons stay in view.
+
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
 
