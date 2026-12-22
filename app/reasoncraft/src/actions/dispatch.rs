@@ -277,6 +277,7 @@ pub(super) fn run(app: &mut ReasonCraftApp, action: Action) {
         Action::ContextHelp => help::context(app),
         Action::HelpBack => app.help.back(),
         Action::ShowAbout => help::show_about(app),
+        Action::OpenLogFolder => help::open_log_folder(app),
 
         #[cfg(debug_assertions)]
         Action::LoadSampleMap => {

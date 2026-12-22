@@ -2,8 +2,8 @@
 //! testing without touching your own settings.
 //!
 //! When the environment variable `REASONCRAFT_PROFILE_DIR` holds an
-//! absolute path, the settings file (`app.ron`) and the recovery folder
-//! live under it instead of in the per-user locations. A variable that is
+//! absolute path, the settings file (`app.ron`), the recovery folder and
+//! the crash log live under it instead of in the per-user locations. A variable that is
 //! missing, empty or not absolute (on Windows `\rc-test` has no drive, so
 //! it is not absolute either) counts as unset; a value that is set but
 //! not used gets a warning on stderr and in the status bar.
@@ -38,6 +38,12 @@ impl Profile {
             );
         }
         profile
+    }
+
+    /// The crash log: beside the recovery folder.
+    pub fn crash_log(&self) -> Option<PathBuf> {
+        let folder = self.recovery_dir.as_ref()?.parent()?;
+        Some(folder.join(crate::crash_log::LOG_FILE))
     }
 
     /// The profile for the variable's `value`, falling back to
@@ -94,6 +100,7 @@ mod tests {
         let profile = Profile::resolve(Some(dir.clone().into()), default_recovery());
         assert_eq!(profile.settings_file, Some(dir.join("app.ron")));
         assert_eq!(profile.recovery_dir, Some(dir.join("recovery")));
+        assert_eq!(profile.crash_log(), Some(dir.join("crash.log")));
     }
 
     #[test]

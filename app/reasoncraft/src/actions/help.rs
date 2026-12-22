@@ -1,7 +1,10 @@
-//! Help pages in the Text panel, F1's topic, and the About page.
+//! Help pages in the Text panel, F1's topic, the About page and its log
+//! folder.
 
 use crate::app::{ReasonCraftApp, RibbonTab};
+use crate::file_ops::Modal;
 use crate::help::{HelpPage, START};
+use crate::i18n::{FluentArgs, t, t_args};
 use crate::settings::TextTab;
 use crate::shell::panes::Pane;
 
@@ -10,6 +13,22 @@ pub(super) fn show_about(app: &mut ReasonCraftApp) {
     app.ribbon_tab = RibbonTab::File;
     if let Some(ctx) = &app.egui_ctx {
         crate::shell::backstage::open_about(ctx);
+    }
+}
+
+/// Show the folder the crash log is in.
+pub(super) fn open_log_folder(app: &mut ReasonCraftApp) {
+    let log = app.crash_log.path.as_ref();
+    let Some(dir) = log.and_then(|log| log.parent()) else {
+        return;
+    };
+    if let Err(err) = app.link_opener.open(&dir.to_string_lossy()) {
+        let mut args = FluentArgs::new();
+        args.set("detail", err);
+        app.modal = Some(Modal::Error {
+            title: t("crash.folder_error.title"),
+            message: t_args("crash.folder_error.message", &args),
+        });
     }
 }
 

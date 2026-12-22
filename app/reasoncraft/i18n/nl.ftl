@@ -780,6 +780,8 @@ backstage-about = Over
 about-tagline = Een gratis opensource-app voor argumentkaarten en groeperingskaarten. Hij werkt volledig offline.
 about-licence = Licentie: { $licence }, naar keuze.
 about-credits = De spellingcontrole gebruikt het Engelse Hunspell-woordenboek uit SCOWL van Kevin Atkinson en het Nederlandse woordenboek van OpenTaal, zoals gebundeld in het project dictionaries. Dank aan iedereen die eraan werkt.
+about-log = Als ReasonCraft crasht of een interne fout heeft, zet het technische details in het bestand crash.log op deze computer. Tekst en namen van je kaarten staan er niet in en het wordt nergens heen gestuurd; je kunt het bij een bugmelding voegen.
+about-open_log_folder = Logmap openen
 about-licences = Licenties
 about-licences-hint = De volledige licentieteksten van de lettertypen, woordenboeken, bibliotheken en onderdelen van het installatieprogramma die ReasonCraft bevat. Open er een om hem te lezen.
 about-licences-ubuntu = Lettertype Ubuntu Light: Ubuntu Font Licence 1.0
@@ -801,6 +803,14 @@ a11y-resize_text = Breedte van het Tekstpaneel aanpassen
 startup-failed-title = ReasonCraft kon niet starten
 startup-failed-body = ReasonCraft kon zijn venster niet openen. Het grafische stuurprogramma van deze computer ontbreekt misschien of is verouderd; bijwerken helpt meestal.
 startup-failed-details = Technische details: { $details }
+startup-stopped-title = ReasonCraft is gestopt
+startup-stopped-body = ReasonCraft moest stoppen omdat het tekenen van het venster mislukte. Staat automatisch opslaan aan, dan biedt de volgende start aan je niet-opgeslagen werk te herstellen.
+startup-stopped-log = Meer details staan in het crashlogboek: { $path }
+
+## The crash log
+crash-last_time = ReasonCraft is de vorige keer gecrasht. Het crashlogboek is { $path } (Bestand → Over opent de map).
+crash-folder_error-title = Kan de logmap niet openen
+crash-folder_error-message = De map van het crashlogboek kan niet worden geopend: { $detail }
 
 ## Ribbon tooltips: why an add command is greyed out
 ribbon-why-add_card = Kies een bewering of een premisse om een reden of bezwaar toe te voegen.

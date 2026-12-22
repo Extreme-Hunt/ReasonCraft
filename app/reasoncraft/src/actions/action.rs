@@ -381,6 +381,8 @@ pub enum Action {
     HelpBack,
     /// The About page of the File backstage.
     ShowAbout,
+    /// Show the folder of the crash log.
+    OpenLogFolder,
     /// Open an example map, in the UI language, as a new untitled tab.
     OpenExample(Example),
     /// Open a template, in the UI language, as a new untitled tab.
