@@ -4,6 +4,8 @@ mod add;
 mod depth;
 mod fragment;
 mod move_remove;
+#[cfg(test)]
+mod move_tests;
 mod repair;
 #[cfg(test)]
 mod tests;

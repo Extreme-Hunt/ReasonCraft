@@ -47,8 +47,7 @@ pub(super) fn is_enabled(tab: &DocTab, action: &Action) -> Option<bool> {
     Some(match action {
         Action::Move { item, to, index } => {
             let doc = &tab.doc;
-            !moves_nowhere(doc, *item, *to, *index)
-                && doc.clone().move_item(*item, *to, *index).is_ok()
+            !moves_nowhere(doc, *item, *to, *index) && doc.can_move(*item, *to)
         }
         Action::Reorder(screen) => {
             let dir = nav_dir(*screen, tab.doc.layout_direction);
