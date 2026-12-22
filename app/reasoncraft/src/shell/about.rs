@@ -16,8 +16,19 @@ pub mod licences;
 /// `THIRD-PARTY.md`, embedded as it is in the repository.
 pub const THIRD_PARTY: &str = include_str!("../../../../THIRD-PARTY.md");
 
-/// [`THIRD_PARTY`] read into blocks, once.
-static THIRD_PARTY_BLOCKS: LazyLock<Vec<Block>> = LazyLock::new(|| parse(THIRD_PARTY));
+/// [`THIRD_PARTY`] as the page shows it, read into blocks, once.
+static THIRD_PARTY_BLOCKS: LazyLock<Vec<Block>> = LazyLock::new(|| parse(&notices(THIRD_PARTY)));
+
+/// `text` without its appendix: that holds licence texts, for whoever has
+/// only the file, and the page shows them under Licences. The link to it
+/// says where it is instead, as it leads nowhere on the page.
+fn notices(text: &str) -> String {
+    let main = text.split("\n## Appendix: ").next().unwrap_or_default();
+    main.replace(
+        "[appendix](#appendix-dictionary-licences)",
+        "Licences below, and the appendix of THIRD-PARTY.md",
+    )
+}
 
 /// The licence ReasonCraft is under.
 pub const LICENCE: &str = "MIT OR Apache-2.0";

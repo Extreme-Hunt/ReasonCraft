@@ -161,8 +161,12 @@ fn about_shows_third_party_notices() {
         env!("CARGO_PKG_VERSION")
     )));
     assert!(has("MIT OR Apache-2.0"));
-    // Every heading and every line of THIRD-PARTY.md shows.
+    // Every heading and every line of THIRD-PARTY.md shows, up to the
+    // appendix: its texts are under Licences on this page.
     let notices = include_str!("../../../../THIRD-PARTY.md");
+    let (notices, _) = notices.split_once("\n## Appendix: ").unwrap();
+    assert!(!has("Appendix: ") && !has("WordNet 1.6 Copyright"));
+    assert!(!has("](#"), "no link that leads nowhere");
     for line in notices.lines().map(str::trim).filter(|l| !l.is_empty()) {
         let text = line.trim_start_matches(['#', '-', ' ']).replace('`', "");
         let start: String = text.chars().take(30).collect();
@@ -170,6 +174,7 @@ fn about_shows_third_party_notices() {
     }
     // The dictionary projects are credited.
     assert!(has("OpenTaal") && has("SCOWL"));
+    assert!(has(&t("about.credits")));
 }
 
 /// About tells what the crash log holds and opens its folder; without a
