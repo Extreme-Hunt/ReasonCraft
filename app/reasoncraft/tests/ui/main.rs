@@ -49,6 +49,7 @@ mod minimap;
 mod opening;
 mod outline;
 mod panel_rows;
+mod personal_dictionary;
 mod ribbon_collapsed;
 mod ribbon_overflow;
 mod ribbon_tips;

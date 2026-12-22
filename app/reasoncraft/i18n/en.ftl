@@ -281,6 +281,17 @@ settings-default_language_hint = Used by the language-aware checks. Change it fo
 settings-default_language-ui = Same as interface
 settings-spellcheck = Check spelling in the document language
 settings-spellcheck_hint = Underlines misspelled words while you type and enables Spelling (F7).
+settings-dictionary = Personal dictionary
+settings-dictionary-hint = The words you added with Add to dictionary. They are accepted in every language.
+settings-dictionary-empty = There are no words yet.
+settings-dictionary-count = { $count ->
+    [one] { $count } word
+   *[other] { $count } words
+}
+settings-dictionary-find = Find a word
+settings-dictionary-none = No word matches.
+settings-dictionary-remove = Remove
+settings-dictionary-remove_name = Remove “{ $word }” from the personal dictionary
 settings-autosave = Autosave every
 settings-autosave_unit = { " " }seconds
 settings-autosave_interval = Seconds between autosaves

@@ -121,6 +121,7 @@ impl Action {
             | Action::SetSpellcheck(_)
             | Action::SetAutosaveSecs(_)
             | Action::SetAuthor(_)
+            | Action::Spelling(Sp::RemoveWord(_))
             | Action::OpenHelp(_)
             | Action::HelpBack => LOOKS,
             // `apply` leaves everything alone for these, before looking
