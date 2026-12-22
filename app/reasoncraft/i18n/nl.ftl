@@ -294,6 +294,10 @@ settings-reset-title = Alle instellingen herstellen?
 settings-reset-message = Elke instelling gaat terug naar de standaardwaarde: thema, talen, grootte van de interface, controles, exportkeuzes en de rest. Je eigen woordenlijst blijft bewaard.
 settings-reset-cancel = Annuleren
 settings-reset-confirm = Herstellen
+settings-unreadable = Je instellingen konden niet worden gelezen, dus de standaardinstellingen worden gebruikt. Het oude bestand is bewaard als { $file }.
+settings-locked = Je instellingenbestand kan nu niet worden gelezen ({ $file }), dus de standaardinstellingen worden gebruikt. Het bestand blijft zoals het is, en wijzigingen in de instellingen worden niet bewaard.
+settings-dictionary_failed = Je eigen woordenlijst kan niet worden gelezen of geschreven: { $file }.
+settings-dictionary_damaged = Een deel van je eigen woordenlijst kon niet worden gelezen. De leesbare woorden zijn behouden en het oude bestand is { $file }.
 
 ## Recovery
 recovery-title = Niet-opgeslagen werk herstellen?

@@ -22,6 +22,7 @@ use crate::doc_tab::DocTab;
 use crate::export::{ExportJobs, SharedClipboard, SystemClipboard};
 use crate::file_ops::{FileDialogs, Modal, OpenJobs, RfdDialogs, SaveJobs};
 pub use crate::settings::{SETTINGS_KEY, Settings};
+use crate::settings_store::{self, Store};
 use crate::shell;
 use crate::shell::export_dialog::ExportDialog;
 use crate::shell::link_modal::LinkEdit;
@@ -128,9 +129,8 @@ pub struct ReasonCraftApp {
     fit_window: bool,
     /// Files later launches handed over (see [`crate::instance`]).
     pub(crate) incoming: crate::instance::Incoming,
-    /// The settings file eframe writes, when known (see
-    /// [`crate::settings_store::save`]).
-    settings_file: Option<PathBuf>,
+    /// Where the settings and the personal dictionary are kept.
+    pub(crate) store: Store,
     /// Show the source icon preview window.
     #[cfg(debug_assertions)]
     pub show_source_icons: bool,
@@ -186,7 +186,7 @@ impl ReasonCraftApp {
             close_now: false,
             fit_window: false,
             incoming: crate::instance::Incoming::default(),
-            settings_file: None,
+            store: Store::default(),
             #[cfg(debug_assertions)]
             show_source_icons: false,
         };
@@ -200,19 +200,17 @@ impl ReasonCraftApp {
         crate::i18n::set_ui_language(self.settings.resolved_ui_language(self.os_locale));
     }
 
-    /// Build the app, restoring settings from eframe storage, with autosave
-    /// to `recovery_dir` (see [`crate::recovery`]). `os_locale` reads the
+    /// Build the app, restoring the settings `store` keeps in eframe's
+    /// storage, with autosave to `recovery_dir` (see [`crate::recovery`]). `os_locale` reads the
     /// OS locale (a BCP 47 tag such as `nl-NL`), called only while the UI
     /// language follows the OS.
     pub fn new(
         cc: &eframe::CreationContext<'_>,
+        mut store: Store,
         recovery_dir: Option<PathBuf>,
         os_locale: fn() -> Option<String>,
     ) -> Self {
-        let settings = cc
-            .storage
-            .and_then(|s| eframe::get_value::<Settings>(s, SETTINGS_KEY))
-            .unwrap_or_default();
+        let settings = store.load(cc.storage);
         // Print files from earlier runs; off the UI thread, as the temp
         // folder can be large.
         std::thread::spawn(crate::export::clean_old_print_files);
@@ -223,8 +221,10 @@ impl ReasonCraftApp {
             Box::new(SystemOpener),
             Arc::new(Mutex::new(SystemClipboard::default())),
         );
-        app.fit_window = !crate::settings_store::storage_has_window(cc.storage);
+        app.fit_window = !settings_store::storage_has_window(cc.storage);
+        app.store = store;
         app.start_recovery(recovery_dir);
+        settings_store::announce(&mut app);
         app
     }
 
@@ -239,12 +239,6 @@ impl ReasonCraftApp {
             }
             _ => self.status_note = Some(crate::i18n::t("recovery.unavailable")),
         }
-    }
-
-    /// The settings are kept in `file` (eframe writes it): saving them
-    /// keeps what another copy of the app added there meanwhile.
-    pub fn keep_settings_in(&mut self, file: Option<PathBuf>) {
-        self.settings_file = file;
     }
 
     /// Whether a dialog is open: a message or prompt, the export dialog
@@ -385,8 +379,12 @@ impl eframe::App for ReasonCraftApp {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        let file = self.settings_file.as_deref();
-        crate::settings_store::save(&mut self.settings, file, storage);
+        self.store.save(&mut self.settings, storage);
+        settings_store::announce(self);
+    }
+
+    fn persist_egui_memory(&self) -> bool {
+        !self.store.locked()
     }
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {

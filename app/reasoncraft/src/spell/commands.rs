@@ -59,7 +59,7 @@ pub(crate) fn ignore_all(app: &mut ReasonCraftApp, word: &str) {
     }
 }
 
-/// Add `word` to the personal dictionary (kept in the settings), and go on.
+/// Add `word` to the personal dictionary (kept beside the settings), and go on.
 pub(crate) fn add_word(app: &mut ReasonCraftApp, word: &str) {
     let ReasonCraftApp {
         tabs,

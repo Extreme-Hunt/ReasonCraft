@@ -22,7 +22,7 @@ Fout gespelde woorden krijgen een rode onderstreping terwijl je typt in een vak,
 
 - **F7** (of Start > **Spelling**) loopt de fouten in vakken, bronnen en notities één voor één langs, vanaf de selectie.
 - Bij elk woord kun je een suggestie kiezen en **Wijzigen** of **Alles wijzigen** gebruiken, het overslaan met **Negeren** of **Alles negeren**, of **Aan woordenlijst toevoegen**.
-- Je eigen woordenlijst wordt in je instellingen bewaard en geldt voor elke taal.
+- Je eigen woordenlijst wordt in een eigen bestand naast je instellingen bewaard en geldt voor elke taal.
 - In Bestand > Instellingen zet je de spellingcontrole uit.
 
 ## Thema en grootte

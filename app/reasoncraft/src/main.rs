@@ -33,20 +33,24 @@ fn main() -> ExitCode {
     };
     let inbox = std::cell::Cell::new(inbox);
     let settings_file = reasoncraft::settings_store::settings_file(profile.settings_file.clone());
+    // Before eframe reads the file: an unreadable one is kept aside.
+    let store = reasoncraft::settings_store::Store::open(settings_file);
     // The first run (no window place kept yet) opens centred.
-    let first_run = !(settings_file.as_deref())
-        .and_then(reasoncraft::settings_store::Stored::read)
-        .is_some_and(|s| s.has_window());
+    let (first_run, keep_window) = (store.first_run(), !store.locked());
+    let store = std::cell::Cell::new(store);
     let outcome = startup::first_that_starts(&startup::RENDERERS, |renderer, started| {
         eframe::run_native(
             "ReasonCraft",
-            native_options(renderer, profile.settings_file.clone(), first_run),
+            eframe::NativeOptions {
+                persist_window: keep_window,
+                ..native_options(renderer, profile.settings_file.clone(), first_run)
+            },
             Box::new(|cc| {
                 started.set(true);
                 let recovery_dir = profile.recovery_dir.clone();
-                let mut app = ReasonCraftApp::new(cc, recovery_dir, sys_locale::get_locale);
+                let locale = sys_locale::get_locale;
+                let mut app = ReasonCraftApp::new(cc, store.take(), recovery_dir, locale);
                 reasoncraft::profile::announce(&mut app, &profile);
-                app.keep_settings_in(settings_file.clone());
                 if let Some(inbox) = inbox.take() {
                     instance::attach(&mut app, inbox, &cc.egui_ctx);
                 }

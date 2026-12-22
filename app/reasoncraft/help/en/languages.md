@@ -22,7 +22,7 @@ Misspelled words get a red underline while you type in a box, an essay paragraph
 
 - **F7** (or Home > **Spelling**) goes through the misspellings in box text, sources and notes, one at a time, from the selection.
 - For each word you can pick a suggestion and use **Change** or **Change all**, skip it with **Ignore** or **Ignore all**, or **Add to dictionary**.
-- The personal dictionary is kept in your settings and counts for every language.
+- The personal dictionary is kept in a file of its own beside your settings and counts for every language.
 - File > Settings turns spellcheck off.
 
 ## Theme and size

@@ -351,7 +351,7 @@ pub enum Action {
     SpellIgnore,
     /// Accept this word everywhere until the app closes, and go on.
     SpellIgnoreAll(String),
-    /// Add this word to the personal dictionary (kept in the settings),
+    /// Add this word to the personal dictionary (kept beside the settings),
     /// and go on.
     SpellAddWord(String),
     /// Turn spellcheck (underlines and the spelling pass) on or off.

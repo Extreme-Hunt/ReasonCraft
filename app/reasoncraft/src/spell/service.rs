@@ -42,7 +42,7 @@ enum Suggestions {
 /// misspellings found.
 pub struct SpellService {
     dicts: HashMap<String, Dict>,
-    /// The personal dictionary (kept in the settings), added to every
+    /// The personal dictionary (kept beside the settings), added to every
     /// dictionary as it loads.
     personal: Vec<String>,
     /// "Ignore all" words, until the app closes.
