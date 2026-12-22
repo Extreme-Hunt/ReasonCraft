@@ -15,7 +15,7 @@ use reasoncraft_core::{
 
 use crate::common::H;
 
-fn harness_with(doc: Document) -> H {
+pub(crate) fn harness_with(doc: Document) -> H {
     let mut app = app_with_doc(doc);
     app.settings.text_tab = TextTab::Essay;
     build(app)
@@ -23,7 +23,7 @@ fn harness_with(doc: Document) -> H {
 
 /// Claim with a weak reason, a strong objection, an unrated reason and a
 /// nil reason, added in that order.
-fn rated_doc() -> (Document, Vec<CardId>) {
+pub(crate) fn rated_doc() -> (Document, Vec<CardId>) {
     let mut d = Document::new("Cities should ban cars");
     let root = Parent::Box(d.root);
     let mut cards = Vec::new();
@@ -44,7 +44,7 @@ fn rated_doc() -> (Document, Vec<CardId>) {
     (d, cards)
 }
 
-fn box_with_text(doc: &Document, text: &str) -> NodeId {
+pub(crate) fn box_with_text(doc: &Document, text: &str) -> NodeId {
     *doc.boxes.iter().find(|(_, b)| b.text == text).unwrap().0
 }
 
@@ -380,54 +380,4 @@ fn deleting_branch_during_typing_keeps_the_typed_text() {
     h.run();
     assert_eq!(h.state().tabs[0].doc.essay.text(slot), None);
     assert!(h.state().tabs[0].doc.essay.unplaced.is_empty());
-}
-
-/// Role and rating are told in words, on screen and in the row's name, not
-/// only by colour, dots and marks.
-#[test]
-fn a_statement_says_its_role_and_rating() {
-    use reasoncraft_core::{Acceptance, SourceRating, SourceType};
-    let (mut d, cards) = rated_doc();
-    let objection = box_with_text(&d, "Strong objection");
-    d.set_acceptance(objection, Some(Acceptance::Accept))
-        .unwrap();
-    d.set_acceptance(d.root, Some(Acceptance::Unsure)).unwrap();
-    let kind = reasoncraft_core::BoxKind::Source {
-        source_type: SourceType::Data,
-    };
-    let source = d.add_box(Parent::Box(objection), kind, "A count").unwrap();
-    d.set_source_rating(source, Some(SourceRating::Solid))
-        .unwrap();
-    d.add_card(Parent::Card(cards[1]), CardKind::Objection, "An answer")
-        .unwrap();
-    let mut h = harness_with(d);
-    h.run();
-    let rows = [
-        ("Claim, doubted", "Cities should ban cars"),
-        ("Objection, strongly opposes, accepted", "Strong objection"),
-        ("Source: Data, rated Solid", "A count"),
-        ("Rebuttal", "An answer"),
-        ("Reason", "Plain reason"),
-        ("Reason, weakly supports", "Weak reason"),
-        ("Reason, does not support", "Nil reason"),
-    ];
-    let intro = t("essay.intro");
-    for (i, (what, text)) in rows.iter().enumerate() {
-        let name = match i {
-            0 => format!("{intro}: {what}: {text}"),
-            _ => format!("{what}: {text}"),
-        };
-        h.get_by_role_and_label(Role::ListItem, &name)
-            .scroll_to_me();
-        h.run();
-        let painted = crate::common::painted_texts(&h);
-        assert!(painted.iter().any(|(p, _)| p == what), "{what} shows");
-    }
-    // The marks are off: the words that stand for them are too.
-    h.state_mut().settings.show_markers = false;
-    h.run();
-    h.get_by_role_and_label(
-        Role::ListItem,
-        "Objection, strongly opposes: Strong objection",
-    );
 }
