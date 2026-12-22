@@ -1,7 +1,7 @@
 //! Argdown data `{…}`: a small YAML-flow subset of strings, booleans,
 //! lists and maps. Anything else (numbers, nulls) is kept as a string.
 
-use super::report::MAX_NESTING;
+use super::report::MAX_DATA_NESTING;
 
 /// A data value.
 #[derive(Clone, Debug, PartialEq)]
@@ -140,7 +140,7 @@ impl Parser<'_> {
     fn value(&mut self, depth: usize) -> Value {
         self.skip_ws();
         match self.peek() {
-            Some('{' | '[') if depth >= MAX_NESTING => Value::Str(self.raw_nested()),
+            Some('{' | '[') if depth >= MAX_DATA_NESTING => Value::Str(self.raw_nested()),
             Some('{') => Value::Map(self.map(depth)),
             Some('[') => Value::List(self.list(depth)),
             Some('"') => Value::Str(self.double_quoted()),

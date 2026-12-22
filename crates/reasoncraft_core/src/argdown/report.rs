@@ -4,8 +4,12 @@
 pub const MAX_ARGDOWN_BYTES: usize = 2 * 1024 * 1024;
 /// The most boxes an imported map may have.
 pub const MAX_IMPORT_BOXES: usize = 5000;
-/// The deepest nesting of relation lines (and of data values) read.
-pub const MAX_NESTING: usize = 64;
+/// The deepest nesting of relation lines read: as deep as a map goes, so
+/// any map's export reads back.
+pub const MAX_NESTING: usize = crate::MAX_DEPTH;
+/// The deepest nesting of data values read as data. Reading them calls
+/// itself for each level, so this stays small.
+pub(super) const MAX_DATA_NESTING: usize = 64;
 
 /// Why an Argdown text could not be imported.
 #[derive(Debug, thiserror::Error)]

@@ -140,7 +140,11 @@ fn a_lone_carriage_return_starts_no_unescaped_markdown_line() {
         labels: false,
         notes: false,
     };
-    let out = md(&sample("Claim\r# two", "One\r- two\r\nthree\r"), &opts, "en");
+    let out = md(
+        &sample("Claim\r# two", "One\r- two\r\nthree\r"),
+        &opts,
+        "en",
+    );
     assert!(!out.contains('\r'), "{out:?}");
     assert!(out.starts_with("# Claim \\# two\n"), "{out:?}");
     assert!(out.contains("\n- One\n  \\- two\n  three\n"), "{out:?}");
