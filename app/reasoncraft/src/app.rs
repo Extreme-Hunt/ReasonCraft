@@ -54,6 +54,8 @@ pub struct ReasonCraftApp {
     /// test picks another.
     pub os: Os,
     pub left_panel: bool,
+    /// Whether the Building panel's start is still to be settled.
+    pub(crate) panel_start: shell::PanelStart,
     pub right_panel: bool,
     /// Actions queued by widgets this frame, applied at the end of the frame.
     pub pending: Vec<Action>,

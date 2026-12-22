@@ -53,6 +53,7 @@ mod opening;
 mod opening_view;
 mod outline;
 mod panel_rows;
+mod panel_start;
 mod personal_dictionary;
 mod plus_button;
 mod ribbon_collapsed;

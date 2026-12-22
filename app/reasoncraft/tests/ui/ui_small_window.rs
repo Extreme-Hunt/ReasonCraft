@@ -114,7 +114,9 @@ fn a_ribbon_that_fits_has_no_scroll_buttons() {
 fn map_keeps_room_beside_both_panels() {
     use reasoncraft::shell::MAP_MIN_WIDTH;
     for scale in [1.0, 1.5] {
-        let h = harness(scale);
+        let mut h = harness(scale);
+        h.state_mut().left_panel = true;
+        h.run();
         assert!(h.state().left_panel && h.state().right_panel);
         let map = h.state().tabs[0].viewport.expect("map shown");
         assert!(
@@ -274,4 +276,29 @@ fn minimum_window_size_follows_the_interface_size() {
         reasoncraft::app::min_window_size(None),
         egui::vec2(800.0, 500.0)
     );
+}
+
+/// The dialogs with the most options keep their buttons, and their
+/// heading, in the window: the options scroll.
+#[test]
+fn export_dialogs_fit_in_the_smallest_window() {
+    use reasoncraft::actions::Action;
+    use reasoncraft::export::ExportFormat;
+    let pdf = Action::OpenExport(ExportFormat::Pdf);
+    for (open, title) in [
+        (pdf, None),
+        (Action::OpenPageSetup, Some("export.page_setup.title")),
+    ] {
+        let mut h = harness(1.5);
+        h.state_mut().push(open);
+        h.run();
+        let window = h.ctx.content_rect();
+        let cancel = h.get_by_label(&t("export.dialog.cancel")).rect();
+        assert!(window.contains_rect(cancel), "{cancel:?} in {window:?}");
+        if let Some(title) = title {
+            let role = egui::accesskit::Role::Label;
+            let title = h.get_by_role_and_label(role, &t(title)).rect();
+            assert!(window.contains_rect(title), "{title:?} in {window:?}");
+        }
+    }
 }

@@ -27,6 +27,8 @@ fn bar_at(width: f32) -> (H, [NodeId; 2]) {
         .with_size(egui::vec2(width, 700.0))
         .build_ui_state(|ui, app: &mut ReasonCraftApp| app.show(ui), app);
     h.run();
+    h.state_mut().left_panel = true;
+    h.run();
     assert!(h.state().left_panel && h.state().right_panel, "both panels");
     apply(h.state_mut(), Action::OpenFind { replace: true });
     apply(h.state_mut(), Action::SetFindQuery("cat".into()));

@@ -36,6 +36,7 @@ impl ReasonCraftApp {
             os_locale,
             os: Os::current(),
             left_panel: true,
+            panel_start: shell::PanelStart::default(),
             right_panel: true,
             pending: Vec::new(),
             ribbon_tab: RibbonTab::default(),

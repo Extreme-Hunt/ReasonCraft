@@ -102,7 +102,6 @@ const RECENT_NAME: &str = "Slimme sensoren in huis, tweede versie na de feedback
 fn harness(lang: &str) -> (H, Frame) {
     let mut app = app_with_doc(sample_iot_like(30));
     app.settings.ui_scale = 2.0;
-    app.left_panel = true;
     app.right_panel = true;
     let file = format!("{RECENT_FOLDER}/{RECENT_NAME}");
     app.settings.recent_files = vec![std::path::PathBuf::from(file)];
@@ -120,6 +119,9 @@ fn harness(lang: &str) -> (H, Frame) {
         );
     h.state_mut()
         .push(Action::SetUiLanguage(Some(lang.to_owned())));
+    h.run();
+    // Closed at the start in a window this narrow: opened by the user.
+    h.state_mut().left_panel = true;
     h.run();
     assert_eq!(h.ctx.content_rect().size(), egui::vec2(640.0, 400.0));
     (h, frame)
@@ -181,7 +183,16 @@ fn scrolls_into_view(h: &mut H, frame: &Frame, p: &Painted) -> bool {
             && (!right || q.rect.right() <= c.right())
             && (!left || q.rect.left() >= c.left())
     };
+    // The same text in the same area (a scroll area keeps its clip).
+    let same_area = |q: &Painted| {
+        let moved = (q.clip.min - p.clip.min).length() + (q.clip.max - p.clip.max).length();
+        q.text == p.text && q.layer == p.layer && moved < 1.0
+    };
     for _ in 0..40 {
+        // Looked at first: the scrolling for another text may have shown it.
+        if texts(h, frame).iter().any(|q| same_area(q) && shown(q)) {
+            return true;
+        }
         h.hover_at(p.clip.center());
         h.event(egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
@@ -191,14 +202,6 @@ fn scrolls_into_view(h: &mut H, frame: &Frame, p: &Painted) -> bool {
             modifiers: egui::Modifiers::NONE,
         });
         h.run();
-        // The same text in the same area (a scroll area keeps its clip).
-        let same_area = |q: &Painted| {
-            let moved = (q.clip.min - p.clip.min).length() + (q.clip.max - p.clip.max).length();
-            q.text == p.text && q.layer == p.layer && moved < 1.0
-        };
-        if texts(h, frame).iter().any(|q| same_area(q) && shown(q)) {
-            return true;
-        }
     }
     false
 }
