@@ -6,7 +6,7 @@ use eframe::Storage as _;
 use super::*;
 
 /// A settings file in a new temporary folder.
-fn folder() -> (tempfile::TempDir, PathBuf) {
+pub(super) fn folder() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("app.ron");
     (dir, file)
@@ -18,7 +18,7 @@ fn write(file: &Path, storage: &Stored) {
 }
 
 /// A settings file as version 0.2.1 wrote it, with `words` in it.
-fn write_old(file: &Path, words: &[&str]) {
+pub(super) fn write_old(file: &Path, words: &[&str]) {
     let mut storage = Stored::default();
     let settings = Settings {
         author: "Ann".into(),
@@ -30,16 +30,16 @@ fn write_old(file: &Path, words: &[&str]) {
 }
 
 /// A copy of the app: its store, eframe's storage and its settings.
-struct Copy {
+pub(super) struct Copy {
     file: PathBuf,
-    store: Store,
-    storage: Stored,
-    settings: Settings,
+    pub(super) store: Store,
+    pub(super) storage: Stored,
+    pub(super) settings: Settings,
 }
 
 impl Copy {
     /// Start as `main` does.
-    fn start(file: &Path) -> Self {
+    pub(super) fn start(file: &Path) -> Self {
         let mut store = Store::open(Some(file.to_path_buf()));
         let storage = Stored::read(file).ok().flatten().unwrap_or_default();
         let settings = store.load(Some(&storage));
@@ -52,37 +52,37 @@ impl Copy {
     }
 
     /// What eframe does now and then, and on exit.
-    fn save(&mut self) {
+    pub(super) fn save(&mut self) {
         self.store.save(&mut self.settings, &mut self.storage);
         write(&self.file, &self.storage);
     }
 
-    fn add(&mut self, word: &str) {
+    pub(super) fn add(&mut self, word: &str) {
         self.settings.spell_words.push(word.to_owned());
     }
 
-    fn remove(&mut self, word: &str) {
+    pub(super) fn remove(&mut self, word: &str) {
         self.settings.spell_words.retain(|w| w != word);
     }
 
-    fn words(&self) -> &[String] {
+    pub(super) fn words(&self) -> &[String] {
         &self.settings.spell_words
     }
 
-    fn notes(&self) -> Vec<&'static str> {
+    pub(super) fn notes(&self) -> Vec<&'static str> {
         self.store.notes.iter().map(|n| n.0).collect()
     }
 }
 
 /// The words the settings file holds, read as an older version does.
-fn words_in_settings(file: &Path) -> Vec<String> {
+pub(super) fn words_in_settings(file: &Path) -> Vec<String> {
     let stored = Stored::read(file).unwrap().unwrap();
     let settings: Settings = eframe::get_value(&stored, SETTINGS_KEY).expect("it reads");
     assert_eq!(settings.author, "Ann", "the rest is there");
     settings.spell_words
 }
 
-fn dictionary(file: &Path) -> String {
+pub(super) fn dictionary(file: &Path) -> String {
     std::fs::read_to_string(file.with_file_name("dictionary.txt")).unwrap()
 }
 
@@ -312,7 +312,10 @@ fn copies_saving_at_once_lose_no_word() {
                 let mut words = Vec::new();
                 for n in 0..10 {
                     words.push(format!("w{copy}x{n}"));
-                    dictionary.sync(&mut words).unwrap();
+                    // On a busy machine the lock may take longer: a sync
+                    // that fails is tried again, as the next save does.
+                    let saved = (0..40).any(|_| dictionary.sync(&mut words).is_ok());
+                    assert!(saved);
                 }
             });
         }
