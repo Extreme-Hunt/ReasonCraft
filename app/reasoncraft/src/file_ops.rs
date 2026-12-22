@@ -131,18 +131,6 @@ pub(crate) fn tab_index(app: &ReasonCraftApp, key: Uuid) -> Option<usize> {
     app.tabs.iter().position(|t| t.recovery_key == key)
 }
 
-/// Continue what a save of tab `tab` was part of.
-fn carry_on(app: &mut ReasonCraftApp, tab: Uuid, then: AfterSave) {
-    let Some(i) = tab_index(app, tab) else {
-        return;
-    };
-    match then {
-        AfterSave::Nothing => {}
-        AfterSave::CloseTab => remove_tab(app, i),
-        AfterSave::ContinueWindowClose => ask_from(app, i + 1),
-    }
-}
-
 /// Close the tab `key` names, asking first if it has unsaved changes (or
 /// an image still being prepared). Saves being written finish first; one
 /// may close another tab, so the tab is looked for after them, and one
@@ -192,6 +180,7 @@ pub fn request_close_window(app: &mut ReasonCraftApp) {
     app.export_dialog = None;
     for tab in &mut app.tabs {
         tab.commit_session();
+        tab.discarded_revision = None;
     }
     // The window keeps one tab; asking starts from it (behind a save's
     // error, if one shows).
@@ -216,10 +205,13 @@ pub fn window_closing(app: &ReasonCraftApp) -> bool {
     prompt || app.close_confirmed() || app.saves.part_of_window_close()
 }
 
-/// Ask about the first dirty tab at or after `from`; with none left, close
-/// (once the running exports finish).
-fn ask_from(app: &mut ReasonCraftApp, from: usize) {
-    match (from..app.tabs.len()).find(|&i| app.tabs[i].has_unsaved_work()) {
+/// Ask about the first tab with unsaved work; with none left, close (once
+/// the running exports finish). Every tab is looked at each time: one
+/// saved or clean before may have been edited while another was saved. A
+/// tab whose work this close discarded is skipped while it is unchanged.
+fn ask_next(app: &mut ReasonCraftApp) {
+    let to_ask = |t: &DocTab| t.has_unsaved_work() && t.discarded_revision != Some(t.revision());
+    match app.tabs.iter().position(to_ask) {
         Some(i) => {
             app.active = i;
             app.modal = Some(Modal::Unsaved {
@@ -237,25 +229,33 @@ pub fn resolve_unsaved(app: &mut ReasonCraftApp, choice: UnsavedChoice) {
     let Some(Modal::Unsaved { tab, window, .. }) = app.modal.take() else {
         return;
     };
-    let then = if window {
-        AfterSave::ContinueWindowClose
-    } else {
-        AfterSave::CloseTab
+    let Some(i) = tab_index(app, tab) else {
+        return;
     };
     match choice {
         UnsavedChoice::Cancel => {}
-        UnsavedChoice::Discard => carry_on(app, tab, then),
-        // `then` runs once the file is written (after a replace prompt,
+        UnsavedChoice::Discard if window => {
+            let tab = &mut app.tabs[i];
+            tab.discarded_revision = Some(tab.revision());
+            ask_next(app);
+        }
+        UnsavedChoice::Discard => remove_tab(app, i),
+        // The close goes on once the file is written (after a replace prompt,
         // once it is answered); a failed or cancelled save ends the close
         // (a failure shows its error).
         UnsavedChoice::Save => {
-            if let Some(i) = tab_index(app, tab) {
-                save_and_report(app, i, false, then);
-            }
+            let then = if window {
+                AfterSave::ContinueWindowClose
+            } else {
+                AfterSave::CloseTab
+            };
+            save_and_report(app, i, false, then);
         }
     }
 }
 
+#[cfg(test)]
+mod close_tests;
 #[cfg(test)]
 mod image_tests;
 #[cfg(test)]
