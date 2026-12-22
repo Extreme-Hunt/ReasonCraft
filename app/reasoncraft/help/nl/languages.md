@@ -27,6 +27,14 @@ Fout gespelde woorden krijgen een rode onderstreping terwijl je typt in een vak,
 - Verander je de taal van het document, dan begint een open spellingcontrole opnieuw in de nieuwe taal.
 - In Bestand > Instellingen zet je de spellingcontrole uit.
 
+## Andere schriften
+
+Je kunt in elke taal schrijven. Voor schriften waarvoor ReasonCraft geen letters heeft, zoals Chinees, Japans, Koreaans, Hebreeuws, Arabisch, Thai en Devanagari, zoekt het een lettertype op je computer zodra het ze voor het eerst tegenkomt. Tot het lettertype er is, even later, zie je lege hokjes. Een export als PNG, SVG of PDF gebruikt dezelfde lettertypen als de kaart. Er wordt niets gedownload: zonder geschikt lettertype blijven de hokjes staan.
+
+- **Hebreeuws, Arabisch en andere schriften die van rechts naar links lopen, worden maar deels ondersteund.** De letters van een woord staan in de goede volgorde en Arabische letters sluiten op elkaar aan, maar de woorden van een regel staan van links naar rechts. Een regel met meer dan één woord staat dus in de verkeerde volgorde, op de kaart en in een export als PNG, SVG of PDF.
+- Chinees, Japans en Koreaans delen veel tekens die elke taal net iets anders tekent. De eerste tekst die je gebruikt, bepaalt de keuze: staan er Japanse kana in, dan komt een Japans lettertype eerst, bij Koreaans hangul een Koreaans, en anders een Chinees. Die keuze geldt tot je ReasonCraft sluit.
+- Een lettertype dat volgens zijn licentie niet in een pdf mag, wordt ook op de kaart niet gebruikt.
+
 ## Thema en grootte
 
 Beeld > Thema kiest Systeem, Licht of Donker; de knop in de statusbalk wisselt tussen licht en donker. Bestand > Instellingen > **Grootte van de interface** maakt de hele interface groter of kleiner (80 % tot 200 %), los van de zoom van de kaart.

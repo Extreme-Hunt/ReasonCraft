@@ -27,6 +27,14 @@ Misspelled words get a red underline while you type in a box, an essay paragraph
 - When you change the language of the document, a spelling check that is open starts again in the new language.
 - File > Settings turns spellcheck off.
 
+## Other scripts
+
+You can write in any language. For scripts that ReasonCraft has no letters for, such as Chinese, Japanese, Korean, Hebrew, Arabic, Thai and Devanagari, it looks for a font on your computer the first time it meets them. Until the font is there, a moment later, you see empty boxes. PNG, SVG and PDF exports use the same fonts as the map. Nothing is downloaded: without a suitable font the boxes stay.
+
+- **Hebrew, Arabic and other scripts written from right to left are only partly supported.** The letters of a word stand in the right order and Arabic letters join, but the words of a line stand from left to right. A line of more than one word is therefore in the wrong order, on the map and in PNG, SVG and PDF exports.
+- Chinese, Japanese and Korean share many characters that each language draws a little differently. The first text you use decides: with Japanese kana in it a Japanese font comes first, with Korean hangul a Korean one, otherwise a Chinese one. The choice holds until you close ReasonCraft.
+- A font whose licence does not allow it in a PDF is not used on the map either.
+
 ## Theme and size
 
 View > Theme picks System, Light or Dark; the button in the status bar switches between light and dark. File > Settings > **Interface size** makes the whole interface larger or smaller (80 % to 200 %), apart from the zoom of the map.
