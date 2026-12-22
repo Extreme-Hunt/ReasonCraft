@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 
 use reasoncraft_core::file::FileError;
 
-use super::save_job::{Overwrite, Written, mark_written, snapshot, write};
+use super::save_job::{
+    Overwrite, WINDOW_CLOSE_WAIT, Written, mark_written, snapshot, wait_at_most, write,
+};
 use super::{AfterSave, EXTENSION, FileDialogs, Modal, SaveOutcome, with_rcraft_extension};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
@@ -79,7 +81,7 @@ pub(super) fn save_and_report(app: &mut ReasonCraftApp, i: usize, save_as: bool,
     };
     let pending = app.saves.pending_path(tab).map(Path::to_path_buf);
     match target(tab, &*app.dialogs, save_as, pending.as_deref()) {
-        Ok((path, overwrite)) => app.saves.start(tab, path, overwrite, then),
+        Ok((path, overwrite)) => start(app, i, path, overwrite, then),
         Err(SaveOutcome::NeedsReplaceConfirm(path)) => ask_replace(app, i, path, then, false),
         Err(SaveOutcome::OriginalChanged(path)) => ask_replace(app, i, path, then, true),
         Err(SaveOutcome::Cancelled | SaveOutcome::Saved) => {}
@@ -108,8 +110,7 @@ pub fn save_active(app: &mut ReasonCraftApp, save_as: bool) {
 }
 
 /// The answer to "replace the existing file?". Cancel ends the save and
-/// whatever it was part of (a tab or window close), and a window close
-/// waiting for it.
+/// whatever it was part of (a tab or window close).
 pub fn resolve_replace(app: &mut ReasonCraftApp, replace: bool) {
     let Some(Modal::ConfirmReplace {
         tab, path, then, ..
@@ -117,16 +118,25 @@ pub fn resolve_replace(app: &mut ReasonCraftApp, replace: bool) {
     else {
         return;
     };
-    if !replace {
-        app.saves.stop_window_close();
-    }
-    let Some(doc_tab) = (app.tabs.iter())
-        .find(|t| t.recovery_key == tab)
-        .filter(|_| replace)
-    else {
+    let Some(i) = super::tab_index(app, tab).filter(|_| replace) else {
         return;
     };
-    app.saves.start(doc_tab, path, Overwrite::Any, then);
+    start(app, i, path, Overwrite::Any, then);
+}
+
+/// Start writing tab `i`. A window close goes on once it is written; when
+/// that takes long, with the next question or by waiting in a dialog.
+fn start(app: &mut ReasonCraftApp, i: usize, path: PathBuf, over: Overwrite, then: AfterSave) {
+    let closing = then == AfterSave::ContinueWindowClose;
+    let after = if closing { AfterSave::Nothing } else { then };
+    app.saves.start(&app.tabs[i], path, over, after);
+    if closing {
+        app.modal = Some(Modal::WorkRunning);
+        wait_at_most(app, WINDOW_CLOSE_WAIT);
+        if app.modal == Some(Modal::WorkRunning) {
+            super::ask_next(app);
+        }
+    }
 }
 
 /// Tab `i` was just saved: its file goes first in the recent files.

@@ -14,7 +14,7 @@ use std::time::{Duration, Instant, SystemTime};
 use reasoncraft_core::file::{self, FileError};
 use reasoncraft_core::{Package, Uuid};
 
-use super::{AfterSave, FileOp, ask_next, ask_or_close, show_error, tab_index};
+use super::{AfterSave, FileOp, Modal, ask_next, ask_or_close, show_error, tab_index};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
 use crate::jobs::{Hold, Job, JobState, Queue};
@@ -60,15 +60,20 @@ struct Running {
 /// with what it was part of, or say why it failed.
 enum Next {
     Then(Uuid, AfterSave),
-    Failed(PathBuf, FileError, AfterSave),
+    Failed(PathBuf, FileError),
     /// The tab's file changed on disk: ask before replacing it.
     Changed(Uuid, PathBuf, AfterSave),
 }
 
-/// How long a close waits on the UI thread for the saves being written
-/// (they are usually done). A save still running after that goes on in
-/// the background, and its tab is asked about as unsaved meanwhile.
+/// How long the close of a tab waits on the UI thread for the saves being
+/// written (they are usually done). A save still running after that goes
+/// on in the background, and its tab is asked about as unsaved meanwhile.
 pub const SAVE_CLOSE_WAIT: Duration = Duration::from_secs(30);
+
+/// The same for a window close, which then waits in a dialog
+/// ([`Modal::WorkRunning`]): just long enough that it does not flash up
+/// for an ordinary save.
+pub const WINDOW_CLOSE_WAIT: Duration = Duration::from_secs(1);
 
 /// The saves being written, for all tabs.
 #[derive(Default)]
@@ -77,9 +82,6 @@ pub struct SaveJobs {
     queue: Queue,
     /// Finished saves whose follow-up waits for the open dialog to close.
     next: VecDeque<Next>,
-    /// The window closes once every save ended and left nothing to do
-    /// (then its tabs are looked at again).
-    pub(super) close_waits: bool,
     /// Hold each save back until released, before it writes (tests only).
     pub hold: Option<Hold>,
 }
@@ -100,34 +102,21 @@ impl SaveJobs {
         self.next.iter().any(|n| matches!(n, Next::Failed(..)))
     }
 
-    /// End the window close that waits for saves or that one carries on;
-    /// the saves themselves go on. Returns whether there was one.
-    pub(super) fn stop_window_close(&mut self) -> bool {
-        let was_closing = self.part_of_window_close();
-        self.close_waits = false;
-        let closes = |then: &AfterSave| *then == AfterSave::ContinueWindowClose;
-        (self.next).retain(|n| !matches!(n, Next::Then(_, then) if closes(then)));
-        let running = self.running.iter_mut().map(|r| &mut r.then);
-        let changed = self.next.iter_mut().filter_map(|n| match n {
-            Next::Changed(_, _, then) => Some(then),
-            _ => None,
-        });
-        for then in running.chain(changed).filter(|then| closes(then)) {
-            *then = AfterSave::Nothing;
-        }
-        was_closing
+    /// Whether `tab` is being written as it is now.
+    pub(super) fn writing(&self, tab: &DocTab) -> bool {
+        let last = (self.running.iter().rev()).find(|r| r.tab == tab.recovery_key);
+        last.is_some_and(|r| r.revision == tab.revision())
     }
 
-    /// Whether the window close waits for the saves, or one being written,
-    /// or what one left to do, carries it on.
-    pub(super) fn part_of_window_close(&self) -> bool {
-        let closes = |then: &AfterSave| *then == AfterSave::ContinueWindowClose;
-        self.close_waits
-            || self.running.iter().any(|r| closes(&r.then))
-            || self.next.iter().any(|n| match n {
-                Next::Then(_, then) | Next::Changed(_, _, then) => closes(then),
-                Next::Failed(..) => false,
-            })
+    /// Whether a save of `tab` has not ended.
+    pub(crate) fn unfinished(&self, tab: &DocTab) -> bool {
+        self.running.iter().any(|r| r.tab == tab.recovery_key)
+    }
+
+    /// Whether a window close waits for the open dialog to close.
+    pub(super) fn window_close_queued(&self) -> bool {
+        let closes = |n: &Next| matches!(n, Next::Then(_, AfterSave::ContinueWindowClose));
+        self.next.iter().any(closes)
     }
 
     /// Where the last save of `tab` that is still being written goes: a
@@ -235,7 +224,9 @@ pub(super) fn mark_written(
 /// with what each was part of, or shows why it failed (which ends a close
 /// it was part of). While a dialog is open (a message, the export dialog
 /// or the link editor), that waits: the dialog acts on a tab, and a new
-/// message must not replace it. Run once per frame.
+/// message must not replace it. Only the dialog of a window close waiting
+/// for this very work gives way: to an error or a replace prompt, else it
+/// goes once all is done and the close goes on. Run once per frame.
 pub fn poll_saves(app: &mut ReasonCraftApp) {
     for (r, result) in app.saves.finished() {
         let Some(i) = tab_index(app, r.tab) else {
@@ -253,35 +244,44 @@ pub fn poll_saves(app: &mut ReasonCraftApp) {
             Ok(Written::ChangedOnDisk) => {
                 (app.saves.next).push_back(Next::Changed(r.tab, r.path, r.then));
             }
-            Err(err) => (app.saves.next).push_back(Next::Failed(r.path, err, r.then)),
+            Err(err) => app.saves.next.push_back(Next::Failed(r.path, err)),
         }
     }
-    while !app.dialog_open()
-        && let Some(next) = app.saves.next.pop_front()
-    {
+    loop {
+        // The window close waits for this work (see above).
+        let closing = app.modal == Some(Modal::WorkRunning);
+        if app.dialog_open() && !closing {
+            break;
+        }
+        let Some(next) = app.saves.next.pop_front() else {
+            break;
+        };
         match next {
+            // The window closes with the tab, after another look at it.
+            Next::Then(..) if closing => {}
             Next::Then(tab, then) => after_save(app, tab, then),
-            Next::Failed(path, err, then) => {
-                let stopped = app.saves.stop_window_close();
+            Next::Failed(path, err) => {
                 show_error(app, FileOp::Save, &path, &err);
-                if stopped || then == AfterSave::ContinueWindowClose {
+                if closing {
                     app.close_needs_user();
                 }
             }
             Next::Changed(tab, path, then) => {
                 if let Some(i) = tab_index(app, tab) {
+                    let then = if closing {
+                        AfterSave::ContinueWindowClose
+                    } else {
+                        then
+                    };
                     super::save::ask_replace(app, i, path, then, true);
-                    if super::window_closing(app) {
+                    if closing {
                         app.close_needs_user();
                     }
                 }
             }
         }
     }
-    if app.saves.close_waits && app.saves.settled() && !app.dialog_open() {
-        app.saves.close_waits = false;
-        ask_next(app);
-    }
+    super::go_on_when_done(app);
 }
 
 /// Carry on with `then` for tab `tab` once no dialog is open, after what
@@ -306,13 +306,17 @@ fn after_save(app: &mut ReasonCraftApp, tab: Uuid, then: AfterSave) {
 }
 
 /// Waits for every running save (at most [`SAVE_CLOSE_WAIT`]) and applies
-/// the results: before a close (so a tab being saved is not asked about),
-/// and for tests and scripted runs, which have no frame loop.
+/// the results: before a tab closes (so one being saved is not asked
+/// about), and for tests and scripted runs, which have no frame loop.
 pub fn wait_for_saves(app: &mut ReasonCraftApp) {
+    wait_at_most(app, SAVE_CLOSE_WAIT);
+}
+
+pub(super) fn wait_at_most(app: &mut ReasonCraftApp, limit: Duration) {
     let start = Instant::now();
     while app.saves.busy() {
         poll_saves(app);
-        if !app.saves.busy() || start.elapsed() > SAVE_CLOSE_WAIT {
+        if !app.saves.busy() || start.elapsed() > limit {
             break;
         }
         std::thread::sleep(Duration::from_millis(1));

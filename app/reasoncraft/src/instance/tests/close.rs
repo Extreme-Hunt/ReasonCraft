@@ -138,7 +138,7 @@ fn closing_behind_a_held_export(dir: &Path, a: &Path) -> (ReasonCraftApp, crate:
     app.export_dialog = Some(an_open_export_dialog());
     assert!(hand_over(&mut app, &tx, vec![a.to_path_buf()]));
     apply(&mut app, Action::CloseWindow);
-    assert_eq!(app.modal, Some(crate::file_ops::Modal::ExportsRunning));
+    assert_eq!(app.modal, Some(crate::file_ops::Modal::WorkRunning));
     (app, hold)
 }
 
@@ -157,7 +157,7 @@ fn quitting_over_running_exports_stays_for_waiting_files() {
     let dir = tempfile::tempdir().unwrap();
     let a = saved(dir.path(), "a.rcraft", "A");
     let (mut app, hold) = closing_behind_a_held_export(dir.path(), &a);
-    apply(&mut app, Action::ResolveClosingExports(true));
+    apply(&mut app, Action::ResolveClosingWork(true));
     assert!(app.export.busy(), "the export is not stopped");
     crate::file_ops::wait_for_opens(&mut app);
     assert_close_stopped(&app, &a);

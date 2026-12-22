@@ -25,7 +25,7 @@ mod examples;
 mod export;
 mod find;
 mod help;
-pub(crate) use export::close_after_exports;
+pub(crate) use export::let_go;
 pub use export::poll_exports;
 mod images;
 pub use images::{poll_images, wait_for_images};

@@ -303,10 +303,10 @@ pub enum Action {
     /// The answer to "replace the existing file?" for an export (true:
     /// replace and export).
     ResolveExportReplace(bool),
-    /// The answer to "finishing exports" while the window closes: true
-    /// quits now (the running exports write nothing more), false keeps
-    /// the window open.
-    ResolveClosingExports(bool),
+    /// The answer to "still saving or exporting" while the window closes:
+    /// true quits now (the running exports write nothing more, and a map
+    /// not saved yet keeps its recovery copy), false keeps the window open.
+    ResolveClosingWork(bool),
     /// Put the keyboard focus in the title bar's Search commands box (Alt+Q).
     OpenCommandSearch,
     /// Show the find bar (with the replacement field when `replace`) and

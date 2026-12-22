@@ -51,7 +51,7 @@ pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
         // Save (or the close) goes ahead by itself once the work is done.
         let waiting = match modal {
             Modal::Unsaved { waiting: true, .. } => Some("unsaved.waiting_images"),
-            Modal::ExportsRunning => Some("closing.exports.waiting"),
+            Modal::WorkRunning => Some("closing.work.waiting"),
             _ => None,
         };
         if let Some(key) = waiting {
@@ -113,7 +113,7 @@ fn texts(app: &ReasonCraftApp, modal: &Modal) -> (String, String) {
             args.set("name", name);
             (t_args("unsaved.title", &args), t("unsaved.message"))
         }
-        Modal::ExportsRunning => (t("closing.exports.title"), t("closing.exports.message")),
+        Modal::WorkRunning => (t("closing.work.title"), t("closing.work.message")),
         Modal::ConfirmReplace { path, .. } | Modal::ConfirmExportReplace { path, .. } => {
             let mut args = FluentArgs::new();
             let file = path.file_name().unwrap_or(path.as_os_str());
@@ -216,20 +216,20 @@ fn buttons_and_dismiss(modal: &Modal) -> (Vec<Button>, Action) {
             ],
             Action::ResolveReplace(false),
         ),
-        Modal::ExportsRunning => (
+        Modal::WorkRunning => (
             vec![
                 (
                     "unsaved.cancel",
                     "unsaved.cancel",
-                    Action::ResolveClosingExports(false),
+                    Action::ResolveClosingWork(false),
                 ),
                 (
-                    "closing.exports.quit",
-                    "closing.exports.quit",
-                    Action::ResolveClosingExports(true),
+                    "closing.work.quit",
+                    "closing.work.quit",
+                    Action::ResolveClosingWork(true),
                 ),
             ],
-            Action::ResolveClosingExports(false),
+            Action::ResolveClosingWork(false),
         ),
         Modal::Recover(_) => {
             let answer = Action::ResolveRecovery;

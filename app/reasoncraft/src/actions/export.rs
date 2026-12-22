@@ -95,10 +95,10 @@ pub(super) fn resolve_replace(app: &mut ReasonCraftApp, replace: bool) {
     }
 }
 
-/// The answer to "finishing exports" while the window closes: true quits
+/// The answer to "still saving or exporting" while the window closes: true quits
 /// now, false keeps the window open.
 pub(super) fn resolve_closing(app: &mut ReasonCraftApp, quit: bool) {
-    if app.modal != Some(Modal::ExportsRunning) {
+    if app.modal != Some(Modal::WorkRunning) {
         return;
     }
     app.modal = None;
@@ -250,28 +250,11 @@ fn picture(app: &mut ReasonCraftApp, only: Option<Item>, tokens: Tokens) -> Pict
     }
 }
 
-/// The window is closing and every tab is resolved: close now, or keep
-/// the window open with a waiting prompt until the running exports finish.
-/// An export error not shown yet (it failed behind another prompt) stops
-/// the close: the next [`poll_exports`] shows it.
-pub(crate) fn close_after_exports(app: &mut ReasonCraftApp) {
-    if app.export.busy() {
-        app.modal = Some(Modal::ExportsRunning);
-        return;
-    }
-    app.modal = None;
-    if app.export.waiting_errors.is_empty() {
-        let_go(app);
-    } else {
-        app.close_needs_user();
-    }
-}
-
 /// Let the window go, unless files were handed to it that are not open
 /// yet: they were accepted for a window that stays, so the close stops
 /// (they open now, the dialogs being cleared) and the status bar says why.
 /// Whether the window was let go.
-fn let_go(app: &mut ReasonCraftApp) -> bool {
+pub(crate) fn let_go(app: &mut ReasonCraftApp) -> bool {
     if crate::instance::files_to_open(app) {
         app.modal = None;
         let paths = crate::instance::take_waiting(app);
@@ -306,14 +289,7 @@ pub fn poll_exports(app: &mut ReasonCraftApp) {
             Err(e) => show_error(app, e),
         }
     }
-    if app.modal == Some(Modal::ExportsRunning) && !app.export.busy() {
-        app.modal = None;
-        if app.export.waiting_errors.is_empty() {
-            let_go(app);
-            return;
-        }
-        app.close_needs_user();
-    }
+    crate::file_ops::go_on_when_done(app);
     if !app.dialog_open()
         && let Some(err) = app.export.waiting_errors.pop_front()
     {

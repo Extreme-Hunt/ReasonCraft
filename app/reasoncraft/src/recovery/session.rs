@@ -86,7 +86,7 @@ fn needs_autosave(tab: &DocTab) -> bool {
 /// Snapshot `tab` (live edit-session text included: it is already in the
 /// document) and send it to the worker. `replaces`: the orphaned copy the
 /// tab was restored from, deleted only once this copy is written.
-pub(super) fn autosave_tab(
+pub(crate) fn autosave_tab(
     store: &RecoveryStore,
     tab: &mut DocTab,
     replaces: Option<&RecoveredDoc>,
@@ -127,9 +127,19 @@ pub(crate) fn file_mtime(path: &Path) -> Option<std::time::SystemTime> {
     std::fs::metadata(path).and_then(|m| m.modified()).ok()
 }
 
-/// The app exits normally: end the recovery session (its copies go).
+/// The app exits normally: end the recovery session. Its copies go, but
+/// for a map whose save has not ended (the user quit without waiting for
+/// it): that is copied as it is now, for the next start to offer.
 pub(crate) fn shutdown(app: &mut ReasonCraftApp) {
-    if let Some(store) = app.recovery.take() {
-        store.shutdown();
+    let Some(store) = app.recovery.take() else {
+        return;
+    };
+    let mut keep = Vec::new();
+    for tab in app.tabs.iter_mut().filter(|t| app.saves.unfinished(t)) {
+        if Some(tab.revision()) != tab.autosaved_revision {
+            autosave_tab(&store, tab, None);
+        }
+        keep.push(tab.recovery_key);
     }
+    store.shutdown(&keep);
 }

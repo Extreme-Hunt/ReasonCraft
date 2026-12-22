@@ -250,8 +250,11 @@ fn a_minimised_window_asked_to_close_takes_no_files() {
     tx.send(Handover { paths, taken }).unwrap();
     hidden_frame(&mut app, &ctx, false);
     hold.release();
-    shown_frame(&mut app, &ctx, false);
-    assert!(app.close_confirmed());
+    let start = Instant::now();
+    while !app.close_confirmed() {
+        assert!(start.elapsed() < Duration::from_secs(60), "never closed");
+        shown_frame(&mut app, &ctx, false);
+    }
     assert!(
         was_taken.try_recv().is_err(),
         "taken by a window that closed without opening it"
@@ -327,7 +330,7 @@ fn a_closing_window_takes_no_files() {
     assert!(app.close_confirmed());
     // Waiting for running exports is still part of the close.
     let (mut app, tx) = app_with_inbox();
-    app.modal = Some(crate::file_ops::Modal::ExportsRunning);
+    app.modal = Some(crate::file_ops::Modal::WorkRunning);
     assert!(!hand_over(&mut app, &tx, vec![a]));
 }
 

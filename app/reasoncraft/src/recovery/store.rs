@@ -242,9 +242,10 @@ impl RecoveryStore {
     }
 
     /// End the session on a normal exit: finish the pending work, delete
-    /// the copies while the lock is still held, then release the lock and,
-    /// when every copy went, remove the lock file and the folder.
-    pub fn shutdown(self) {
+    /// the copies while the lock is still held, but for those of the tabs
+    /// `keep`, then release the lock and, when every copy went, remove the
+    /// lock file and the folder.
+    pub fn shutdown(self, keep: &[Uuid]) {
         let folder = self.session_dir();
         let RecoveryStore {
             _lock, ops, worker, ..
@@ -258,7 +259,12 @@ impl RecoveryStore {
                 .filter(|entry| match entry {
                     Ok(entry) => {
                         let path = entry.path();
-                        !is_lock_file(&path) && fs::remove_file(path).is_err()
+                        let kept = |key: &Uuid| {
+                            path.file_stem()
+                                .is_some_and(|s| s == key.to_string().as_str())
+                        };
+                        !is_lock_file(&path)
+                            && (keep.iter().any(kept) || fs::remove_file(path).is_err())
                     }
                     Err(_) => true,
                 })
@@ -267,7 +273,7 @@ impl RecoveryStore {
         });
         drop(_lock);
         // A file left behind keeps the lock file: the next start then sees
-        // a crashed session and tidies the folder.
+        // a crashed session, offers its copies and tidies the folder.
         if all_deleted {
             let _ = fs::remove_file(folder.join(LOCK_FILE));
             let _ = fs::remove_dir(&folder);
