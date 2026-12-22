@@ -116,7 +116,7 @@ pub fn paint(
             let lead = leads.get(id).copied().unwrap_or(0.0);
             p.comment_badge(rect, row, lead, &node.comments);
             if let Some(link) = &node.link {
-                p.link_glyph(rect, row, lead, safe_link(link).is_some());
+                p.link_glyph(rect, row, lead, || safe_link(link).is_some());
             }
         }
     }
