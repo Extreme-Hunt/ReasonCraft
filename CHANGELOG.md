@@ -36,6 +36,9 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - Text of more than 50,000 characters pasted or dropped on the map is cut with a note, as when typing.
 - Ctrl+Z while editing a box no longer brings back text from an earlier edit of that box.
 - Dragging no longer copies the whole map every frame to check where the item may go.
+- Large maps draw faster: with elbow connectors, with numbers, with the minimap, with many long links, and when zoomed out so far that the text does not show.
+- Editing a map of more than 20,000 texts no longer measures all of them again after every change.
+- Exporting to Argdown no longer takes seconds when thousands of boxes have the same text.
 
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
