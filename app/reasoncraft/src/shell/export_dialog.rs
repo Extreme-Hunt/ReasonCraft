@@ -3,7 +3,7 @@
 
 use eframe::egui::{self, DragValue, RichText, Ui};
 
-use super::controls::{DialogButton, dialog_buttons, option};
+use super::controls::{DialogButton, dialog_buttons, number_field, option};
 use crate::a11y::{choice, labelled};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
@@ -217,7 +217,7 @@ fn page_options(ui: &mut Ui, tk: &Tokens, page: &mut PageSetup) {
                 .range(range)
                 .speed(5.0)
                 .suffix(" %");
-            let field = labelled(ui.add(field), t("export.page.scale_name"));
+            let field = labelled(number_field(ui, field), t("export.page.scale_name"));
             if field.changed() {
                 *scale = percent / 100.0;
             }
@@ -229,7 +229,7 @@ fn page_options(ui: &mut Ui, tk: &Tokens, page: &mut PageSetup) {
             .range(MARGIN_MM)
             .speed(0.5)
             .suffix(" mm");
-        labelled(ui.add(field), t("export.page.margin_name"));
+        labelled(number_field(ui, field), t("export.page.margin_name"));
     });
 }
 

@@ -6,7 +6,7 @@ use reasoncraft::ReasonCraftApp;
 use reasoncraft::actions::Action;
 use reasoncraft::app::RibbonTab;
 use reasoncraft::doc_tab::DocTab;
-use reasoncraft::export::ExportFormat;
+use reasoncraft::export::{ExportFormat, Fit};
 use reasoncraft::file_ops::Modal;
 use reasoncraft::i18n::t;
 use reasoncraft::settings::TextTab;
@@ -14,6 +14,7 @@ use reasoncraft::theme::ThemeChoice;
 use reasoncraft_core::examples::{Example, example};
 
 use crate::common::{self, H};
+use crate::dialog_buttons::fill_of;
 
 /// The controls on show that are lower than 24 points.
 fn low(h: &H, place: &str) -> Vec<String> {
@@ -166,4 +167,36 @@ fn painted(h: &H, at: Rect) -> (Option<Color32>, Option<Color32>) {
         }
     }
     (text, edge)
+}
+
+/// A number field looks like a text field, not like a button: white in the
+/// light theme, and with an edge.
+#[test]
+fn number_fields_look_like_text_fields() {
+    for theme in [ThemeChoice::Light, ThemeChoice::Dark] {
+        let mut app = ReasonCraftApp::new_for_test();
+        app.settings.theme = theme;
+        app.settings.page_setup.fit = Fit::Tile { scale: 1.0 };
+        let mut h = common::harness(app);
+        let field = h.ctx.global_style().visuals.text_edit_bg_color();
+        let edge = h.state().tokens.edge;
+        if theme == ThemeChoice::Light {
+            assert_eq!(field, Color32::WHITE);
+        }
+        let check = |h: &H, key: &str| {
+            let rect = h.get_by_role_and_label(Role::SpinButton, &t(key)).rect();
+            assert_eq!(fill_of(h, rect), field, "{key}, {theme:?}");
+            assert_eq!(painted(h, rect).1, Some(edge), "{key}, {theme:?}");
+        };
+        h.state_mut().push(Action::OpenPageSetup);
+        h.run();
+        check(&h, "export.page.scale_name");
+        check(&h, "export.page.margin_name");
+        h.state_mut().export_dialog = None;
+        h.state_mut().ribbon_tab = RibbonTab::File;
+        h.run();
+        h.get_by_label(&t("backstage.settings")).click();
+        h.run();
+        check(&h, "settings.autosave_interval");
+    }
 }

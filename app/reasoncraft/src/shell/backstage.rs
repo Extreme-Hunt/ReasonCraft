@@ -2,7 +2,7 @@
 
 use eframe::egui::{self, Align, Frame, Id, Layout, Margin, RichText, Role, WidgetInfo};
 
-use super::controls::{option, single_line};
+use super::controls::{number_field, option, single_line};
 use crate::a11y::{choice, in_group, labelled};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
@@ -302,7 +302,7 @@ fn autosave(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens) {
             let field = egui::DragValue::new(&mut secs)
                 .range(AUTOSAVE_MIN..=AUTOSAVE_MAX)
                 .suffix(t("settings.autosave_unit"));
-            let resp = ui.add(field);
+            let resp = number_field(ui, field);
             resp.widget_info(|| {
                 WidgetInfo::labeled(Role::SpinButton, true, t("settings.autosave_interval"))
             });

@@ -2,16 +2,18 @@
 //! last at the right edge, Tab going the same way. The answer Enter gives
 //! is the one that stands out, and never the one that loses something.
 
-use eframe::egui::{Color32, Key, Rect, Shape};
+use eframe::egui::{Color32, Event, Key, Modifiers, PointerButton, Rect, Shape, vec2};
 use egui_kittest::Node;
 use egui_kittest::kittest::NodeT;
 use reasoncraft::ReasonCraftApp;
 use reasoncraft::actions::Action;
 use reasoncraft::export::{ExportFormat, ExportOptions, ExportRequest, PageSetup};
-use reasoncraft::file_ops::{AfterSave, Modal};
+use reasoncraft::file_ops::{AfterSave, FakeDialogs, Modal};
 use reasoncraft::i18n::t;
+use reasoncraft::recovery::Orphans;
 use reasoncraft_core::Item;
 
+use crate::close_waits::close_while_exporting;
 use crate::common::{self, H};
 
 /// The dialog's button called `key`: the window behind, drawn first, may
@@ -36,7 +38,7 @@ fn row(h: &H, names: &[&str], what: &str) -> Vec<Color32> {
 }
 
 /// The fill painted for the control at `rect`.
-fn fill_of(h: &H, rect: Rect) -> Color32 {
+pub(crate) fn fill_of(h: &H, rect: Rect) -> Color32 {
     fn walk(s: &Shape, rect: Rect, out: &mut Option<Color32>) {
         match s {
             Shape::Vec(v) => v.iter().for_each(|s| walk(s, rect, out)),
@@ -99,7 +101,7 @@ fn every_message_has_its_buttons_in_order() {
     };
     let save = ["unsaved.save_changes", "unsaved.discard", "unsaved.cancel"];
     let replace = ["replace.confirm", "replace.cancel"];
-    let cases: [(&str, Modal, &[&str], &str); 6] = [
+    let cases: [(&str, Modal, &[&str], &str); 7] = [
         ("unsaved", unsaved(false), &save, save[0]),
         ("waiting", unsaved(true), &save[1..], save[2]),
         (
@@ -129,6 +131,16 @@ fn every_message_has_its_buttons_in_order() {
             "settings.reset.cancel",
         ),
         (
+            "recover",
+            Modal::Recover(Orphans::default()),
+            &[
+                "recovery.restore_all",
+                "recovery.discard_all",
+                "recovery.later",
+            ],
+            "recovery.restore_all",
+        ),
+        (
             "error",
             Modal::Error {
                 title: "Title".into(),
@@ -146,6 +158,43 @@ fn every_message_has_its_buttons_in_order() {
         h.run_steps(4);
         check(&mut h, names, primary, what);
     }
+    // This one needs work that runs, or it closes itself.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("map.png");
+    let (mut h, hold) = close_while_exporting(&FakeDialogs::default(), file);
+    let names = ["closing.work.quit", "unsaved.cancel"];
+    check(&mut h, &names, names[1], "work running");
+    hold.release();
+}
+
+/// The default button has the focus as a dialog opens, and still shows the
+/// pointer over it and a press.
+#[test]
+fn a_focused_primary_button_shows_hover_and_press() {
+    let mut h = common::harness(ReasonCraftApp::new_for_test());
+    h.state_mut().modal = Some(Modal::ResetSettings);
+    h.run();
+    let name = "settings.reset.cancel";
+    assert_eq!(focused_name(&h), t(name));
+    let at = button(&h, name).rect();
+    let rest = fill_of(&h, at);
+    assert_eq!(rest, h.state().tokens.accent);
+    h.event(Event::PointerMoved(at.center()));
+    h.run();
+    let hover = fill_of(&h, at);
+    h.event(Event::PointerButton {
+        pos: at.center(),
+        button: PointerButton::Primary,
+        pressed: true,
+        modifiers: Modifiers::NONE,
+    });
+    h.run();
+    let press = fill_of(&h, at);
+    assert!(rest != hover && hover != press && press != rest);
+    // Away from it again, it is as before.
+    h.event(Event::PointerMoved(at.center() - vec2(0.0, 60.0)));
+    h.run();
+    assert_eq!(fill_of(&h, at), rest);
 }
 
 #[test]
