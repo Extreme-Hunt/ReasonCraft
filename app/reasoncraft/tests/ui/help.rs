@@ -172,6 +172,25 @@ fn about_shows_third_party_notices() {
     assert!(has("OpenTaal") && has("SCOWL"));
 }
 
+/// About tells what the crash log holds and opens its folder; without a
+/// place for the log it does not mention it.
+#[test]
+fn about_opens_the_log_folder() {
+    let mut h = harness();
+    act(&mut h, Action::ShowAbout);
+    assert!(h.query_by_label(&t("about.open_log_folder")).is_none());
+
+    let dir = tempfile::tempdir().unwrap();
+    let opener = reasoncraft::actions::FakeOpener::default();
+    h.state_mut().link_opener = Box::new(opener.clone());
+    h.state_mut().crash_log.path = Some(dir.path().join("crash.log"));
+    h.run();
+    assert!(labels(&h).contains(&t("about.log")));
+    click_button(&mut h, "about.open_log_folder");
+    let folder = dir.path().to_string_lossy().into_owned();
+    assert_eq!(*opener.opened.borrow(), [folder]);
+}
+
 #[test]
 fn about_shows_the_licence_texts() {
     use reasoncraft::shell::about::licences::{BUNDLED, crate_licences};

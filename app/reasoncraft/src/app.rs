@@ -131,6 +131,8 @@ pub struct ReasonCraftApp {
     pub(crate) incoming: crate::instance::Incoming,
     /// Where the settings and the personal dictionary are kept.
     pub(crate) store: Store,
+    /// Where crashes are logged.
+    pub crash_log: crate::crash_log::CrashLog,
     /// Show the source icon preview window.
     #[cfg(debug_assertions)]
     pub show_source_icons: bool,
@@ -187,6 +189,7 @@ impl ReasonCraftApp {
             fit_window: false,
             incoming: crate::instance::Incoming::default(),
             store: Store::default(),
+            crash_log: crate::crash_log::CrashLog::default(),
             #[cfg(debug_assertions)]
             show_source_icons: false,
         };

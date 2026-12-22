@@ -6,7 +6,7 @@
 use std::process::ExitCode;
 
 use eframe::egui;
-use reasoncraft::{ReasonCraftApp, instance, startup};
+use reasoncraft::{ReasonCraftApp, crash_log, instance, startup};
 
 const ICON_PNG: &[u8] = include_bytes!("../assets/icon.png");
 
@@ -22,6 +22,11 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let profile = reasoncraft::profile::Profile::from_env();
+    // As early as the profile allows: this thread runs the window.
+    if let Some(log) = profile.crash_log() {
+        crash_log::install(log);
+    }
+    crash_log::panic_if_asked();
     // One window per user and profile: a later launch hands its files to
     // the running copy and exits (see `reasoncraft::instance`).
     let paths: Vec<std::path::PathBuf> = args.iter().map(Into::into).collect();
@@ -51,6 +56,7 @@ fn main() -> ExitCode {
                 let locale = sys_locale::get_locale;
                 let mut app = ReasonCraftApp::new(cc, store.take(), recovery_dir, locale);
                 reasoncraft::profile::announce(&mut app, &profile);
+                crash_log::attach(&mut app, profile.crash_log());
                 if let Some(inbox) = inbox.take() {
                     instance::attach(&mut app, inbox, &cc.egui_ctx);
                 }
@@ -70,6 +76,7 @@ fn main() -> ExitCode {
         }
         Err(startup::StartError::AfterStart(err)) => {
             eprintln!("error: {err}");
+            startup::show_stopped(&err, crash_log::renderer_failed(&err).as_deref());
             ExitCode::FAILURE
         }
     }

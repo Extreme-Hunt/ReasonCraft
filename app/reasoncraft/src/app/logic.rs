@@ -26,6 +26,7 @@ impl ReasonCraftApp {
         self.answer_close_request(ctx);
         let now = self.clock.now();
         crate::recovery::tick(self, now);
+        crate::crash_log::tell(self);
         self.send_close(ctx);
         self.wake_for_work(ctx);
     }

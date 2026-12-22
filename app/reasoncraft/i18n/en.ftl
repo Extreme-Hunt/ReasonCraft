@@ -781,6 +781,8 @@ backstage-about = About
 about-tagline = A free, open-source app for argument maps and grouping maps. It works fully offline.
 about-licence = Licence: { $licence }, at your option.
 about-credits = Spellcheck uses the English Hunspell dictionary from SCOWL by Kevin Atkinson and the Dutch dictionary of OpenTaal, as packaged by the dictionaries collection. Thank you to everyone who works on them.
+about-log = If ReasonCraft crashes or has an internal fault, it notes technical details in the file crash.log on this computer. No text or names of your maps are in it, and it is sent nowhere; you can add it to a bug report.
+about-open_log_folder = Open log folder
 about-licences = Licences
 about-licences-hint = The full licence texts of the fonts, dictionaries, libraries and installer parts that ReasonCraft includes. Open one to read it.
 about-licences-ubuntu = Ubuntu Light font: Ubuntu Font Licence 1.0
@@ -802,6 +804,14 @@ a11y-resize_text = Resize the Text panel
 startup-failed-title = ReasonCraft could not start
 startup-failed-body = ReasonCraft could not open its window. The graphics driver of this computer may be missing or out of date; updating it usually helps.
 startup-failed-details = Technical details: { $details }
+startup-stopped-title = ReasonCraft stopped
+startup-stopped-body = ReasonCraft had to stop because drawing its window failed. If autosave is on, the next start offers to restore your unsaved work.
+startup-stopped-log = More details are in the crash log: { $path }
+
+## The crash log
+crash-last_time = ReasonCraft crashed last time. The crash log is { $path } (File → About opens its folder).
+crash-folder_error-title = Could not open the log folder
+crash-folder_error-message = The folder of the crash log could not be opened: { $detail }
 
 ## Ribbon tooltips: why an add command is greyed out
 ribbon-why-add_card = Select a claim or a premise to add a reason or an objection.

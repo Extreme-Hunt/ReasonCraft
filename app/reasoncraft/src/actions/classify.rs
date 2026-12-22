@@ -144,7 +144,8 @@ impl Action {
             | Action::CloseSpelling
             | Action::SpellIgnore
             | Action::SpellIgnoreAll(_)
-            | Action::ShowAbout => KEEPS_NOTES,
+            | Action::ShowAbout
+            | Action::OpenLogFolder => KEEPS_NOTES,
             Action::OpenCommandSearch
             | Action::OpenFind { .. }
             | Action::FindNext

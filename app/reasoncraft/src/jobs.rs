@@ -9,6 +9,9 @@
 //! and "Opening…" for opens (a loading dictionary shows in the spelling
 //! panel instead). Only a close waits for the saves on the UI thread, at
 //! most [`crate::file_ops::SAVE_CLOSE_WAIT`].
+//!
+//! A panic in a job costs only that job's result; the panic hook has then
+//! put it in the crash log ([`crate::crash_log`]).
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};

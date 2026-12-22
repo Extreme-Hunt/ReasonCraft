@@ -1,11 +1,12 @@
 //! The backstage About page: the app's name, version and licence, credits
-//! to the dictionary projects, the third-party notices and the full
-//! licence texts (see [`licences`]).
+//! to the dictionary projects, the crash log's folder, the third-party
+//! notices and the full licence texts (see [`licences`]).
 
 use std::sync::LazyLock;
 
 use eframe::egui::{self, Label, RichText};
 
+use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::help::render::{self, Block, parse};
 use crate::i18n::{FluentArgs, t, t_args};
@@ -21,7 +22,7 @@ static THIRD_PARTY_BLOCKS: LazyLock<Vec<Block>> = LazyLock::new(|| parse(THIRD_P
 /// The licence ReasonCraft is under.
 pub const LICENCE: &str = "MIT OR Apache-2.0";
 
-pub(super) fn page(ui: &mut egui::Ui, app: &ReasonCraftApp) {
+pub(super) fn page(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     let tk = app.tokens;
     // At most 640 points wide, and never wider than the page it is on.
     ui.set_max_width(ui.max_rect().width().min(640.0));
@@ -38,6 +39,12 @@ pub(super) fn page(ui: &mut egui::Ui, app: &ReasonCraftApp) {
     args.set("licence", LICENCE);
     ui.add(Label::new(body("about.licence", Some(&args))).wrap());
     ui.add(Label::new(body("about.credits", None)).wrap());
+    if app.crash_log.path.is_some() {
+        ui.add(Label::new(body("about.log", None)).wrap());
+        if ui.button(t("about.open_log_folder")).clicked() {
+            app.push(Action::OpenLogFolder);
+        }
+    }
     ui.add_space(8.0);
     ui.separator();
     // The notices hold no topic links: nothing in them is clickable.

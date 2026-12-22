@@ -1,10 +1,12 @@
 //! Opening the main window. wgpu comes first: where there is no usable GPU
 //! driver it falls back to software rendering (WARP on Windows). OpenGL
 //! (glow) is the second try. When neither opens a window, the user gets an
-//! error dialog instead of a silent exit.
+//! error dialog instead of a silent exit, as after a renderer that fails
+//! while the app runs.
 
 use std::cell::Cell;
 use std::fmt::Display;
+use std::path::Path;
 
 use eframe::Renderer;
 
@@ -35,6 +37,7 @@ pub enum StartError<E> {
     /// told (see [`show_failure`]).
     NoWindow(E),
     /// The app was created (it ran, or failed to build) and then failed.
+    /// Logged, and the user is told (see [`show_stopped`]).
     AfterStart(E),
 }
 
@@ -64,21 +67,46 @@ pub fn first_that_starts<E: Display>(
 
 /// The title and text of the start-up error dialog in `lang`.
 pub fn failure_message(lang: &str, details: &str) -> (String, String) {
+    let title = t_lang(lang, "startup.failed.title");
+    (title, body(lang, "startup.failed.body", details))
+}
+
+/// The title and text of the dialog in `lang` for a renderer that failed
+/// while the app ran; `log`: the crash log, when that was written.
+pub fn stopped_message(lang: &str, details: &str, log: Option<&Path>) -> (String, String) {
+    let mut body = body(lang, "startup.stopped.body", details);
+    if let Some(log) = log {
+        let mut args = FluentArgs::new();
+        args.set("path", log.display().to_string());
+        body.push_str("\n\n");
+        body.push_str(&t_lang_args(lang, "startup.stopped.log", &args));
+    }
+    (t_lang(lang, "startup.stopped.title"), body)
+}
+
+/// The text `key`, then the technical `details`.
+fn body(lang: &str, key: &str, details: &str) -> String {
     let mut args = FluentArgs::new();
     args.set("details", details);
-    let body = format!(
-        "{}\n\n{}",
-        t_lang(lang, "startup.failed.body"),
-        t_lang_args(lang, "startup.failed.details", &args)
-    );
-    (t_lang(lang, "startup.failed.title"), body)
+    let details = t_lang_args(lang, "startup.failed.details", &args);
+    format!("{}\n\n{details}", t_lang(lang, key))
 }
 
 /// Tell the user the window could not open, in the OS language (the
 /// settings are not read yet).
 pub fn show_failure(err: &dyn Display) {
     let lang = crate::i18n::os_ui_language(sys_locale::get_locale().as_deref());
-    let (title, body) = failure_message(lang, &err.to_string());
+    show_error(failure_message(lang, &err.to_string()));
+}
+
+/// Tell the user, in the interface language, that the app stopped because
+/// its renderer failed, and where the crash log is.
+pub fn show_stopped(err: &dyn Display, log: Option<&Path>) {
+    let lang = crate::i18n::ui_language();
+    show_error(stopped_message(lang, &err.to_string(), log));
+}
+
+fn show_error((title, body): (String, String)) {
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
         .set_title(title)
@@ -164,5 +192,21 @@ mod tests {
             assert!(body.contains("no adapter"), "{body}");
         }
         assert_ne!(failure_message("en", "x"), failure_message("nl", "x"));
+    }
+
+    #[test]
+    fn stopped_message_is_translated_and_names_the_log() {
+        let log = Path::new("folder").join("crash.log");
+        for lang in ["en", "nl"] {
+            let (title, body) = stopped_message(lang, "device lost", Some(&log));
+            assert_eq!(title, t_lang(lang, "startup.stopped.title"));
+            assert!(!title.contains("startup"), "{title}");
+            assert!(body.starts_with(&t_lang(lang, "startup.stopped.body")));
+            assert!(body.contains("device lost"), "{body}");
+            assert!(body.contains(&log.display().to_string()), "{body}");
+            let (_, unlogged) = stopped_message(lang, "device lost", None);
+            assert!(!unlogged.contains("crash.log"), "{unlogged}");
+        }
+        assert_ne!(stopped_message("en", "x", None), failure_message("en", "x"));
     }
 }
