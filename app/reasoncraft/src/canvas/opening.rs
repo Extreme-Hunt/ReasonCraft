@@ -61,18 +61,23 @@ impl Opening {
     }
 }
 
-/// Whether the user pressed a key or a button this frame, or a screen
-/// reader did so for them.
+/// Whether the user did something this frame: pressed a key or a button,
+/// turned the wheel, panned or pinched, or had a screen reader act. Moving
+/// the pointer is nothing yet.
 pub(crate) fn user_acted(ctx: &Context) -> bool {
-    let press = |e: &Event| {
+    let act = |e: &Event| {
         matches!(
             e,
             Event::Key { pressed: true, .. }
                 | Event::PointerButton { pressed: true, .. }
+                | Event::MouseWheel { .. }
+                | Event::Zoom(_)
+                | Event::Touch { .. }
                 | Event::AccessKitActionRequest(_)
         )
     };
-    ctx.input(|i| i.events.iter().any(press))
+    // The raw events: a shortcut that was handled is gone from the others.
+    ctx.input(|i| i.raw.events.iter().any(act))
 }
 
 /// Bring `tab`'s view in line with a canvas of `rect`: its first view, or
