@@ -145,7 +145,7 @@ fn f6_cycles_through_the_panes() {
     let issues = h
         .query_all_by_role(Role::Button)
         .map(|n| name(&n.accesskit_node()))
-        .find(|n| n.ends_with("issues"))
+        .find(|n| n.ends_with("hints"))
         .unwrap();
     let panes = [
         (Role::Tab, t("text.tab.outline")),

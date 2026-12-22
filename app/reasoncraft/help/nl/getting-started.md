@@ -36,7 +36,7 @@ Wat je op een lege plek laat vallen, of wat overblijft als je het vak erboven ve
 - Ctrl+F zoekt tekst in vakken, bronnen en notities; Ctrl+H vervangt hem ook.
 - Het vak **Opdrachten zoeken** in de titelbalk (Alt+Q) vindt elke opdracht op naam.
 - F6 brengt de toetsenbordfocus van het lint naar de panelen, de kaart en de statusbalk.
-- F1 opent hulp bij het deel van het venster waarin je werkt.
+- F1 opent de hulp: deze pagina, of als je in een tabblad van het Tekstpaneel werkt, de pagina over dat tabblad.
 
 ## Voorbeeldkaarten en sjablonen
 

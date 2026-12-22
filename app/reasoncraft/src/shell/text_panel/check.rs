@@ -112,7 +112,7 @@ pub fn show(
     let issues = tab_ref.issue_cache.last().map_or(&[][..], Vec::as_slice);
     let ignored = tab_ref.doc.ignored_hints.len();
     if issues.is_empty() {
-        ui.label(RichText::new(t("check.all_clear")).color(tk.text_muted));
+        nothing_shown(ui, settings, ignored, tk);
         footer(ui, ignored, out);
         ui.take_available_space();
     } else {
@@ -148,6 +148,35 @@ pub fn show(
         virtual_rows::show(ui, &mut heights, rows);
     }
     tab.check_heights = heights;
+}
+
+/// What the tab says without hints: that all is well only when every check
+/// looked and no hint is ignored, otherwise what was left out.
+fn nothing_shown(ui: &mut Ui, settings: &Settings, ignored: usize, tk: &Tokens) {
+    let mut say = |text: String| ui.label(RichText::new(text).color(tk.text_muted));
+    let (on, off): (Vec<_>, Vec<_>) =
+        (CheckKind::ALL.into_iter()).partition(|k| settings.checks.is_on(*k));
+    if on.is_empty() {
+        say(t("check.left_out.all_off"));
+        return;
+    }
+    if off.is_empty() && ignored == 0 {
+        say(t("check.all_clear"));
+        return;
+    }
+    say(t("check.none_shown"));
+    let mut args = FluentArgs::new();
+    if ignored > 0 {
+        args.set("count", ignored);
+        say(t_args("check.left_out.ignored", &args));
+    }
+    if !off.is_empty() {
+        let names: Vec<String> = (off.iter())
+            .map(|k| t(&format!("check.kind.{}", check_key(*k))))
+            .collect();
+        args.set("checks", names.join(", "));
+        say(t_args("check.left_out.off", &args));
+    }
 }
 
 /// "Show ignored hints (n)", when the document ignores any.

@@ -18,11 +18,11 @@ Bestand > Instellingen > **Taal van nieuwe documenten** bepaalt met welke taal e
 
 ## Spelling
 
-Fout gespelde woorden krijgen een rode onderstreping terwijl je typt in een vak, een alinea van het betoog, een fragment of een opmerking. De woordenlijsten voor Engels en Nederlands zitten in ReasonCraft, dus dit werkt ook offline. De onderstrepingen komen nooit op de kaart of in een export.
+Fout gespelde woorden krijgen een rode onderstreping terwijl je typt in een vak, een alinea van het betoog, een fragment of een opmerking. De woordenboeken voor Engels en Nederlands zitten in ReasonCraft, dus dit werkt ook offline. De onderstrepingen komen nooit op de kaart of in een export.
 
 - **F7** (of Start > **Spelling**) loopt de fouten in vakken, bronnen en notities één voor één langs, vanaf de selectie.
-- Bij elk woord kun je een suggestie kiezen en **Wijzigen** of **Alles wijzigen** gebruiken, het overslaan met **Negeren** of **Alles negeren**, of **Aan woordenlijst toevoegen**.
-- Je eigen woordenlijst wordt in een eigen bestand naast je instellingen bewaard en geldt voor elke taal. Bestand > Instellingen toont de woorden, elk met **Verwijderen**; bij veel woorden maakt **Een woord zoeken** de lijst korter.
+- Bij elk woord kun je een suggestie kiezen en **Wijzigen** of **Alles wijzigen** gebruiken, het overslaan met **Negeren** of **Alles negeren**, of **Aan woordenboek toevoegen**.
+- Je eigen woordenboek wordt in een eigen bestand naast je instellingen bewaard en geldt voor elke taal. Bestand > Instellingen toont de woorden, elk met **Verwijderen**; bij veel woorden maakt **Een woord zoeken** de lijst korter.
 - Woorden in een ander schrift dan het Latijnse, web- en mailadressen, woorden met cijfers en korte woorden in hoofdletters worden niet gecontroleerd.
 - Verander je de taal van het document, dan begint een open spellingcontrole opnieuw in de nieuwe taal.
 - In Bestand > Instellingen zet je de spellingcontrole uit.

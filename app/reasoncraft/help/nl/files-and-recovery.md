@@ -25,13 +25,15 @@ Sluit ReasonCraft niet normaal af, bijvoorbeeld na een crash of een stroomstorin
 
 Is het oorspronkelijke bestand intussen veranderd, dan word je gevraagd voordat het wordt vervangen.
 
+Kan automatisch opslaan niet werken, is een kaart bij het openen ingekort of hersteld, of konden je instellingen niet worden gelezen, dan staat daar een melding over boven de statusbalk. Die blijft staan tot je op het kruisje klikt.
+
 In Bestand > Instellingen stel je in hoe vaak automatisch opslaan gebeurt: van 30 tot 600 seconden, of uit.
 
 ## Instellingen
 
-Bestand > **Instellingen** bevat je eigen voorkeuren: de taal en grootte van de interface, je naam voor opmerkingen, het thema, de taal van nieuwe kaarten, de spellingcontrole, automatisch opslaan en de controles. **Standaardinstellingen herstellen** zet ze allemaal terug zoals bij de eerste start, behalve je eigen woordenlijst en de lijst met recente kaarten.
+Bestand > **Instellingen** bevat je eigen voorkeuren: de taal en grootte van de interface, je naam voor opmerkingen, het thema, de taal van nieuwe kaarten, de spellingcontrole, automatisch opslaan en de controles. **Standaardinstellingen herstellen** zet ze allemaal terug zoals bij de eerste start, behalve je eigen woordenboek en de lijst met recente kaarten.
 
-Is het instellingenbestand beschadigd, dan start ReasonCraft met de standaardinstellingen, bewaart het oude bestand onder een naam die eindigt op ".bad" en meldt dat in de statusbalk. Je eigen woordenlijst heeft daar geen last van.
+Is het instellingenbestand beschadigd, dan start ReasonCraft met de standaardinstellingen, bewaart het oude bestand onder een naam die eindigt op ".bad" en meldt dat boven de statusbalk. Je eigen woordenboek heeft daar geen last van.
 
 ## Lees verder
 

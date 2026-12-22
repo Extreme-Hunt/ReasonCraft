@@ -36,7 +36,7 @@ Anything you drop on empty canvas, or that is left over when you delete the box 
 - Ctrl+F finds text in boxes, sources and notes; Ctrl+H also replaces it.
 - The **Search commands** box in the title bar (Alt+Q) finds any command by name.
 - F6 moves the keyboard focus between the ribbon, the panels, the map and the status bar.
-- F1 opens help about the part of the window you are working in.
+- F1 opens help: this page, or while you work in a tab of the Text panel, the page about that tab.
 
 ## Example maps and templates
 

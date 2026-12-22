@@ -444,7 +444,16 @@ outline-copy_all = Copy all
 outline-tip-copy_all = Copy the outline as plain text
 outline-copied = Copied
 outline-empty = (empty)
-check-all_clear = No problems found. Well done!
+check-all_clear = No hints: everything looks fine. Well done!
+# In place of check-all_clear when hints were ignored or checks are off:
+# then what was left out.
+check-none_shown = No hints to show.
+check-left_out-ignored = { $count ->
+    [one] { $count } ignored hint is left out.
+   *[other] { $count } ignored hints are left out.
+}
+check-left_out-off = Turned off in File > Settings: { $checks }.
+check-left_out-all_off = All checks are turned off in File > Settings.
 check-ignore = Ignore
 check-ignore_name = Ignore { $kind } for { $item }
 check-restore = Show ignored hints ({ $count })
@@ -575,11 +584,11 @@ status-boxes = { $count ->
    *[other] { $count } boxes
 }
 status-issues = { $count ->
-    [0] No issues
-    [one] { $count } issue
-   *[other] { $count } issues
+    [0] No hints
+    [one] { $count } hint
+   *[other] { $count } hints
 }
-status-tip-issues = Show the issues in the Check tab
+status-tip-issues = Show the hints in the Check tab
 status-toggle_theme = Toggle theme
 status-zoom = Zoom
 status-zoom_value = { $percent }%
@@ -802,7 +811,7 @@ help-key-find_prev = Previous hit
 help-key-spelling = Check spelling
 help-key-next_pane = Next pane
 help-key-prev_pane = Previous pane
-help-key-help = Help for the part you are in
+help-key-help = Help on the Text panel tab you are in, otherwise Getting started
 backstage-about = About
 about-tagline = A free, open-source app for argument maps and grouping maps. It works fully offline.
 about-licence = Licence: { $licence }, at your option.
@@ -835,7 +844,7 @@ startup-stopped-body = ReasonCraft had to stop because drawing its window failed
 startup-stopped-log = More details are in the crash log: { $path }
 
 ## The crash log
-crash-last_time = ReasonCraft crashed last time. The crash log is { $path } (File → About opens its folder).
+crash-last_time = ReasonCraft crashed last time. The crash log is { $path } (File > About opens its folder).
 crash-last_time_no_log = ReasonCraft crashed last time. The crash log could not be written.
 crash-folder_error-title = Could not open the log folder
 crash-folder_error-message = The folder of the crash log could not be opened: { $detail }

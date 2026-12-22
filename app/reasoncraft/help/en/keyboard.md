@@ -21,7 +21,7 @@ Esc finishes, and Tab and Shift+Tab finish and add a reason or objection. The ke
 
 - **F6** and **Shift+F6** move the keyboard focus to the next or previous part of the window: the ribbon, the Building panel, the map, the Text panel and the status bar.
 - Once a control has the focus, Tab and Shift+Tab move between the controls, and Enter or Space presses a button.
-- **F1** opens help about the part of the window you are in.
+- **F1** opens help: with the focus in the Outline, Essay, Check or Snippets tab of the Text panel the page about that tab, anywhere else [Getting started](getting-started).
 - **Ctrl+Tab** and **Ctrl+Shift+Tab** (or **Ctrl+PgDn** and **Ctrl+PgUp**) switch to the next or previous open map; **Ctrl+W** (or **Ctrl+F4**) closes it. These work in a text field too.
 - The **Search commands** box in the title bar finds any command by name; pick one with the arrow keys and press Enter.
 

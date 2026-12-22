@@ -21,7 +21,7 @@ Esc rondt af, en Tab en Shift+Tab ronden af en voegen een reden of bezwaar toe. 
 
 - **F6** en **Shift+F6** brengen de toetsenbordfocus naar het volgende of vorige deel van het venster: het lint, Bouwstenen, de kaart, het Tekstpaneel en de statusbalk.
 - Heeft een knop of veld de focus, dan ga je met Tab en Shift+Tab naar het volgende of vorige, en druk je een knop in met Enter of Spatie.
-- **F1** opent hulp bij het deel van het venster waar je bent.
+- **F1** opent de hulp: met de focus in het tabblad Opzet, Betoog, Controle of Fragmenten van het Tekstpaneel de pagina over dat tabblad, overal elders [Aan de slag](getting-started).
 - Met **Ctrl+Tab** en **Ctrl+Shift+Tab** (of **Ctrl+PgDn** en **Ctrl+PgUp**) ga je naar de volgende of vorige open kaart; **Ctrl+W** (of **Ctrl+F4**) sluit hem. Dat werkt ook in een tekstveld.
 - Het vak **Opdrachten zoeken** in de titelbalk vindt elke opdracht op naam; kies er een met de pijltjestoetsen en druk op Enter.
 

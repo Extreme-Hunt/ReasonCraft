@@ -29,11 +29,11 @@ How the words are compared:
 
 ## Ignoring a hint
 
-Sometimes a hint does not apply. Click **Ignore** on it: the hint stays away for this map, and is saved with it. **Show ignored hints** at the bottom of the tab brings them all back.
+Sometimes a hint does not apply. Click **Ignore** on it: the hint stays away for this map, and is saved with it. **Show ignored hints** at the bottom of the tab brings them all back. When there is nothing else to show, the tab says how many hints are left out.
 
 ## Turning checks off
 
-File > Settings > Checks has a switch for each check. A check you turn off disappears from the tab and from the count in the status bar, for every map.
+File > Settings > Checks has a switch for each check. A check you turn off disappears from the tab and from the count in the status bar, for every map. When there are no hints, the tab names the checks that are off, so an empty list is not taken for a clean map.
 
 ## Read on
 

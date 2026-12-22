@@ -312,3 +312,16 @@ fn dutch_says_kies_not_selecteer() {
         .collect();
     assert!(selecteer.is_empty(), "{selecteer:?}");
 }
+
+/// The interface font has no arrow glyph: "File → Settings" would show a
+/// box. Menu paths are written with ">", as in the help pages.
+#[test]
+fn no_string_uses_an_arrow_the_font_lacks() {
+    for source in [bundles::EN, bundles::NL] {
+        let bad: Vec<_> = source
+            .lines()
+            .filter(|l| !l.starts_with('#') && l.contains('→'))
+            .collect();
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+}

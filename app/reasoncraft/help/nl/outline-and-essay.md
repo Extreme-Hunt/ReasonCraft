@@ -14,7 +14,7 @@ De Opzet toont de hele kaart als lijst, in dezelfde volgorde als de kaart:
 
 Met de schakelaars bovenaan zet je **Nummers**, **Signaalwoorden** (zoals "omdat", "maar" en "echter"), **Inspringen**, **Kleur** (elke regel in de kleur van zijn rol) en **Notities** aan of uit. Je keuze wordt onthouden.
 
-Klik op een regel om zijn vak op de kaart te kiezen. **Alles kopiëren** zet de opzet als platte tekst op het klembord, klaar om in je eigen document te plakken. Met Beeld > Nummers komen dezelfde nummers op de vakken van de kaart.
+Houd de muisaanwijzer stil op een beoordeelde regel om de beoordeling in woorden te lezen. Klik op een regel om zijn vak op de kaart te kiezen. **Alles kopiëren** zet de opzet als platte tekst op het klembord, klaar om in je eigen document te plakken. Met Beeld > Nummers komen dezelfde nummers op de vakken van de kaart.
 
 ## Het tabblad Betoog
 
@@ -24,7 +24,7 @@ Het tabblad Betoog is een schrijfplan dat je kaart volgt. Het geeft je een tekst
 - **Eén deel per tak** onder de bewering, het sterkste eerst: eerst sterke blokken, dan onbeoordeelde, dan zwakke en dan die met "Geen"; bij gelijke sterkte gaan redenen voor bezwaren. Een deel noemt zijn premissen met hun onderbouwing, dan de bezwaren en de weerleggingen die ze beantwoorden, elk met een veld voor een alinea. De stippen in de kop van een deel tonen de sterkte van het blok.
 - **Conclusie**: toont de bewering nog eens. Vat de belangrijkste redenen samen.
 
-Klik op een uitspraak op het tabblad Betoog om haar op de kaart te vinden. Typen in een veld is één stap voor ongedaan maken, van de eerste toets tot je het veld verlaat.
+Boven elke uitspraak staat wat ze is en hoe je haar hebt beoordeeld, bijvoorbeeld "Reden, steunt sterk, aanvaard". Klik op een uitspraak om haar op de kaart te vinden. Typen in een veld is één stap voor ongedaan maken, van de eerste toets tot je het veld verlaat.
 
 Het betoog wordt in het bestand van de kaart bewaard. Het is er voor argumentkaarten; een groeperingskaart heeft geen betoog, dus daar zegt het tabblad Betoog dat en is Exporteren > Betoog grijs. Alinea's die je schreef toen de kaart redenen had, blijven onder die melding staan en keren terug in het betoog zodra de kaart weer redenen heeft.
 
