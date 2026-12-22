@@ -1,6 +1,6 @@
 # Adapted from WordCraft (https://github.com/storytold/wordcraft, packaging/linux/nfpm.yaml at
 # aadb077), used under MIT OR Apache-2.0; changed: one binary, ReasonCraft's
-# identity, the repository as homepage, and the dependency lists below.
+# identity, the repository as homepage, a fixed build host, and the dependency lists below.
 #
 # .deb and .rpm packages (nfpm: https://nfpm.goreleaser.com). Run by package.sh, which stages
 # the file tree, substitutes its path for ${STAGE} (nfpm doesn't expand env vars in `src`) and
@@ -81,6 +81,10 @@ overrides:
       - xdg-desktop-portal
       - (xdg-desktop-portal-gtk or xdg-desktop-portal-gnome or xdg-desktop-portal-kde)
       - zenity
+
+# The rpm would otherwise name the build machine (in CI a random container name).
+rpm:
+  buildhost: reasoncraft
 
 contents:
   - src: ${STAGE}/usr/bin/reasoncraft

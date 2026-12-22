@@ -1,7 +1,9 @@
 # The quality gate on all three platforms: formatting, clippy, the code
 # docs and the tests; on Linux also the dependencies' licences, advisories
 # and sources, the crates' licence notices, and the Word exports opened in
-# LibreOffice. Run by hand, it also runs the timing tests.
+# LibreOffice. A second Windows job builds and tests with the GNU
+# toolchain, which contributors may use (releases are MSVC). Run by hand,
+# it also runs the timing tests.
 # The build and tests need no system packages: the build wants only the C
 # toolchain the runner image has (winit, wgpu, glow and rfd load or talk to
 # the system libraries at run time), and the tests are headless. Only the
@@ -106,6 +108,40 @@ jobs:
       # builds, tests included.
       - name: Release build check
         run: cargo check --workspace --release --all-targets -j 4
+
+  # The same tests with x86_64-pc-windows-gnu as the host toolchain. The
+  # linker and windres are those of the MinGW-w64 in the runner image (on
+  # its PATH), so nothing is downloaded but Rust's own toolchain.
+  windows-gnu:
+    name: test (windows-gnu)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Shows which MinGW-w64 is used; fails when the image has none.
+      - name: MinGW-w64
+        run: |
+          (Get-Command gcc, windres).Source
+          gcc --version
+          windres --version
+
+      # The toolchain pinned in rust-toolchain.toml, for the GNU host.
+      - name: Install the toolchain
+        run: |
+          rustup set default-host x86_64-pc-windows-gnu
+          rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: The host is GNU
+        run: |
+          if (-not ((rustc -vV) -contains 'host: x86_64-pc-windows-gnu')) { rustc -vV; exit 1 }
+
+      - name: Tests
+        run: cargo test --workspace -j 4
 
   supply-chain:
     name: dependencies and licence notices

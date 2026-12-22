@@ -2,8 +2,8 @@
 # Adapted from WordCraft (https://github.com/storytold/wordcraft, packaging/linux/package.sh at
 # aadb077), used under MIT OR Apache-2.0; changed: one binary (no CLI), no
 # cross-compiling, icons staged from app/reasoncraft/assets, REASONCRAFT_MAINTAINER, update
-# information and .zsync only for builds in GitHub Actions, and the --version smoke run on a
-# throw-away profile.
+# information and .zsync only for builds in GitHub Actions, the --version smoke run on a
+# throw-away profile, and the commit's date as the build date, for reproducible packages.
 #
 # Build and package ReasonCraft for Linux (<arch> is x86_64 or aarch64, the host's):
 #
@@ -18,7 +18,9 @@
 # Needs: cargo; nfpm for deb/rpm (https://nfpm.goreleaser.com); appimagetool for the AppImage
 # (downloaded into $CARGO_TARGET_DIR if missing, checked against its SHA-256). Build on an old
 # distro (packaging/linux/Dockerfile and CI: Ubuntu 22.04, glibc 2.35) so the binary runs on newer
-# ones. Optional: desktop-file-validate, appstreamcli, zsyncmake (the zsync package).
+# ones. Every date in the packages is SOURCE_DATE_EPOCH (default: the date of the checked-out
+# commit), so packaging one binary twice gives the same files (check-reproducible.sh checks the
+# tar.gz, deb and rpm). Optional: desktop-file-validate, appstreamcli, zsyncmake (the zsync package).
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
@@ -32,7 +34,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --skip-build) SKIP_BUILD=1; shift ;;
     --formats) FORMATS="$2"; shift 2 ;;
-    -h | --help) sed -n '8,21p' "$0"; exit 0 ;;
+    -h | --help) sed -n '8,23p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -45,7 +47,16 @@ case "$ARCH" in
 esac
 export REASONCRAFT_MAINTAINER="${REASONCRAFT_MAINTAINER:-ReasonCraft contributors}"
 BASENAME="reasoncraft-$VERSION-linux-$ARCH"
-DATE="$(date -u +%Y-%m-%d)"
+
+# The build date is the commit's. nfpm, mksquashfs and appimagetool read SOURCE_DATE_EPOCH too.
+if [[ -z "${SOURCE_DATE_EPOCH:-}" ]]; then
+  SOURCE_DATE_EPOCH="$(git -C "$ROOT" log -1 --format=%ct)" || {
+    echo "error: no commit date: package from a git checkout or set SOURCE_DATE_EPOCH" >&2
+    exit 1
+  }
+fi
+export SOURCE_DATE_EPOCH
+DATE="$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y-%m-%d)"
 
 echo "==> ReasonCraft $VERSION for Linux $ARCH ($FORMATS)"
 
@@ -72,6 +83,12 @@ install -Dm644 "$ASSETS/icon.svg" "$STAGE/usr/share/icons/hicolor/scalable/apps/
 mkdir -p "$STAGE/usr/share/doc/reasoncraft"
 copy_docs "$STAGE/usr/share/doc/reasoncraft"
 
+# The packages take the files' modes and times over: the same whatever the build user's umask and
+# the time of the build.
+chmod -R u+rwX,go+rX,go-w "$STAGE"
+fixed_times() { find "$1" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +; }
+fixed_times "$STAGE"
+
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
@@ -87,9 +104,11 @@ if has tar; then
   cp -R "$STAGE/usr" "$WORK/tar/$BASENAME"
   # Owned by root and writable only by the owner in the archive, whatever the build user and its
   # umask: unpacked as root, the files would otherwise belong to whoever has the build user's uid
-  # (1001 on GitHub's runners), with group-writable folders.
-  tar -C "$WORK/tar" --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
-    -czf "$DIST/$BASENAME.tar.gz" "$BASENAME"
+  # (1001 on GitHub's runners), with group-writable folders. Sorted, with the commit's date, and
+  # without a date in the gzip header, so the same files give the same archive.
+  tar -C "$WORK/tar" --sort=name --mtime="@$SOURCE_DATE_EPOCH" \
+    --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w \
+    -cf - "$BASENAME" | gzip -n >"$DIST/$BASENAME.tar.gz"
   echo "wrote $DIST/$BASENAME.tar.gz"
 fi
 
@@ -133,11 +152,12 @@ if has appimage; then
     return 0
   }
   APPDIR="$WORK/ReasonCraft.AppDir"
-  cp -R "$STAGE" "$APPDIR"
+  cp -a "$STAGE" "$APPDIR"
   ln -s usr/bin/reasoncraft "$APPDIR/AppRun"
   cp "$HERE/$APP_ID.desktop" "$APPDIR/$APP_ID.desktop"
   cp "$ASSETS/icons/icon-256.png" "$APPDIR/$APP_ID.png"
   ln -s "$APP_ID.png" "$APPDIR/.DirIcon"
+  fixed_times "$APPDIR"
 
   TOOL="${APPIMAGETOOL:-$(command -v appimagetool || true)}"
   if [[ -z "$TOOL" ]]; then
@@ -171,7 +191,10 @@ if has appimage; then
   (cd "$DIST" && ARCH="$ARCH" APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" --no-appstream \
     --runtime-file "$RUNTIME" ${UPDATE[@]+"${UPDATE[@]}"} "$APPDIR" "$OUT")
   echo "wrote $OUT"
+  touch -d "@$SOURCE_DATE_EPOCH" "$OUT"
   if [[ -s "$OUT.zsync" ]]; then
+    # Again, because it holds the AppImage's time, which was the build's.
+    (cd "$DIST" && zsyncmake -u "$BASENAME.AppImage" -o "$OUT.zsync" "$OUT")
     echo "wrote $OUT.zsync"
   elif [[ -n "${GITHUB_REPOSITORY:-}" ]]; then
     warn "zsyncmake not found, so $OUT.zsync was not written; AppImage delta updates need it"
