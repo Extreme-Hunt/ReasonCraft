@@ -282,9 +282,8 @@ impl DocTab {
             Ok(out) => out,
             // A rule refusing (or nothing to change), a target that is
             // gone (an id from an earlier frame) and a branch that would
-            // nest too deep are expected. A cycle, or a claim losing its
-            // last premise, means a command skipped the check that should
-            // have greyed it out.
+            // nest too deep are expected. A cycle means a command skipped
+            // the check that should have greyed it out.
             Err(e) => {
                 debug_assert!(
                     matches!(

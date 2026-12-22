@@ -13,6 +13,8 @@ mod tests_compat;
 #[cfg(test)]
 mod tests_hostile;
 #[cfg(test)]
+mod tests_integrity;
+#[cfg(test)]
 mod tests_save;
 
 pub use atomic::{atomic_write, create_first_new, create_first_new_with};
@@ -67,6 +69,10 @@ pub enum FileError {
         "This map holds {chars} characters of text; a file may hold at most {max}, or it would be cut when opened."
     )]
     TooMuchText { chars: usize, max: usize },
+    /// Not saved: the map breaks the structure rules, so the file would
+    /// not open again. No edit should cause this.
+    #[error("The map has an internal fault, so the file was not changed: {0}")]
+    InternalFault(String),
 }
 
 fn zip_to_io(e: ZipError) -> FileError {

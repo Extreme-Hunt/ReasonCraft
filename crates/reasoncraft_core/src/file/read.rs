@@ -1,5 +1,6 @@
 //! Reading `.rcraft` files.
 
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -34,10 +35,10 @@ pub fn open(path: &Path) -> Result<Document, FileError> {
 /// [`Package::cut_on_open`] says when something had to give: texts are cut
 /// to their caps ([`crate::caps`]); branches nested deeper than
 /// [`crate::MAX_DEPTH`] levels are moved to the parking area; links that are too long, unknown JSON
-/// fields past [`super::MAX_EXTRA_BYTES`] in all, entries with unsafe names
-/// and image entries whose name is not a content key are left out, and so
-/// is any entry but the document whose bytes are damaged (the image shows
-/// as missing).
+/// fields past [`super::MAX_EXTRA_BYTES`] in all, entries with unsafe names,
+/// all but the first of entries with one name, and image entries whose name
+/// is not the content key of their bytes are left out, and so is any entry
+/// but the document whose bytes are damaged (the image shows as missing).
 pub fn open_package(path: &Path) -> Result<Package, FileError> {
     open_package_with_limits(path, MAX_DOCUMENT_BYTES, MAX_ASSET_BYTES, MAX_TOTAL_BYTES)
 }
@@ -172,6 +173,7 @@ pub(super) fn open_package_with_limits(
 
     let mut assets = Assets::default();
     let mut other_entries = Vec::new();
+    let mut names = HashSet::new();
     for i in 0..zip.len() {
         let entry = match zip.by_index(i) {
             Ok(entry) => entry,
@@ -215,17 +217,28 @@ pub(super) fn open_package_with_limits(
                 cut_on_open = true;
             } else if key_matches(key, &bytes) {
                 assets.insert_raw(key.to_string(), bytes);
+            } else {
+                cut_on_open = true;
             }
+        } else if names.contains(&name) {
+            // Names in different encodings can read the same; a file with
+            // two such entries cannot be written: only the first is kept.
+            cut_on_open = true;
         } else if entry.is_dir() {
+            names.insert(name.clone());
             other_entries.push((name, Vec::new().into()));
         } else {
             match read_capped(entry, &name, total_limit, &mut total, total_limit) {
-                Ok(bytes) => other_entries.push((name, bytes.into())),
+                Ok(bytes) => {
+                    names.insert(name.clone());
+                    other_entries.push((name, bytes.into()));
+                }
                 Err(EntryError::Damaged(_)) => cut_on_open = true,
                 Err(too_large) => return Err(too_large.into()),
             }
         }
     }
+    assets.mark_unclaimed(&doc);
     Ok(Package {
         doc,
         assets,

@@ -64,6 +64,7 @@ pub fn error_key(op: FileOp, err: &FileError) -> &'static str {
         (FileOp::Open, FileError::Malformed(_)) => "error.open.malformed",
         (FileOp::Open, FileError::NewerVersion { .. }) => "error.open.newer_version",
         (_, FileError::TooMuchText { .. }) => "error.save.too_much_text",
+        (_, FileError::InternalFault(_)) => "error.save.internal_fault",
         (FileOp::Save, _) => "error.save.other",
     }
 }
@@ -84,7 +85,9 @@ pub fn error_text(op: FileOp, err: &FileError) -> String {
             args.set("detail", io_detail(e));
             args.set("save_as", crate::i18n::t("action.save_as"));
         }
-        FileError::Malformed(detail) => args.set("detail", detail.clone()),
+        FileError::Malformed(detail) | FileError::InternalFault(detail) => {
+            args.set("detail", detail.clone());
+        }
         FileError::NotAReasonCraftFile | FileError::MissingDocument => {
             args.set("detail", err.to_string());
         }

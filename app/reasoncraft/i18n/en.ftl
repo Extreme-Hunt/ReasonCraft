@@ -209,6 +209,7 @@ error-save-read_only = The file is read-only or another program is using it, so 
 error-save-disk_full = The disk is full, so the file was not saved. Make room or use { $save_as } to save the map somewhere else. Your changes are still open and unsaved.
 error-save-io = The file could not be written: { $detail }. Your changes are still open and unsaved.
 error-save-too_much_text = This map holds { $chars } characters of text, more than ReasonCraft opens from one file ({ $max }), so it was not saved: it would be cut the next time it is opened. Move part of it to another map or shorten some texts. Your changes are still open and unsaved.
+error-save-internal_fault = The map has an internal fault, so it was not saved and the file was not changed. Undo your last steps and save again. Your changes are still open and unsaved. Details: { $detail }.
 error-save-other = The map could not be saved: { $detail }. Your changes are still open and unsaved.
 
 ## Argdown import

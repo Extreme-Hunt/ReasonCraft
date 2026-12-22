@@ -210,6 +210,7 @@ error-save-read_only = Het bestand is alleen-lezen of een ander programma gebrui
 error-save-disk_full = De schijf is vol, dus het bestand is niet opgeslagen. Maak ruimte vrij of gebruik { $save_as } om de kaart ergens anders op te slaan. Je wijzigingen staan nog open en zijn niet opgeslagen.
 error-save-io = Het bestand kon niet worden geschreven: { $detail }. Je wijzigingen staan nog open en zijn niet opgeslagen.
 error-save-too_much_text = Deze kaart bevat { $chars } tekens tekst, meer dan ReasonCraft uit één bestand opent ({ $max }), dus hij is niet opgeslagen: bij de volgende keer openen zou hij worden ingekort. Zet een deel in een andere kaart of maak teksten korter. Je wijzigingen staan nog open en zijn niet opgeslagen.
+error-save-internal_fault = De kaart bevat een interne fout, dus hij is niet opgeslagen en het bestand is niet gewijzigd. Maak je laatste stappen ongedaan en sla opnieuw op. Je wijzigingen staan nog open en zijn niet opgeslagen. Details: { $detail }.
 error-save-other = De kaart kon niet worden opgeslagen: { $detail }. Je wijzigingen staan nog open en zijn niet opgeslagen.
 
 ## Argdown import
