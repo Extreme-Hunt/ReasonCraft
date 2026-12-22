@@ -135,7 +135,7 @@ fn invalid_snippet_link_not_stored() {
     h.get_by_label(&t("snippet.link"))
         .type_text("javascript:alert(1)");
     h.run();
-    // The typed text shows with a hint while the field has focus…
+    // The typed text shows with a hint…
     h.get_by_label(&t("link.invalid"));
     assert_eq!(h.state().tabs[0].doc.snippets[0].source, None);
     h.key_press(Key::Enter);
@@ -143,7 +143,7 @@ fn invalid_snippet_link_not_stored() {
     // …and is not stored.
     assert_eq!(h.state().tabs[0].doc.snippets[0].source, None);
     assert_eq!(undo_len(&h), 0);
-    assert!(h.query_by_label(&t("link.invalid")).is_none());
+    h.get_by_label(&t("link.invalid"));
     assert!(!h.state().tabs[0].is_dirty());
 }
 

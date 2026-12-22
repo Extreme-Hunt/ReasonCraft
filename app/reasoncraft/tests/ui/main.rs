@@ -58,6 +58,8 @@ mod shell_polish;
 mod single_instance;
 mod small_window_panels;
 mod snippet_drag;
+mod snippet_fields;
+mod snippet_order;
 mod snippets;
 mod spelling;
 mod spelling_edit;

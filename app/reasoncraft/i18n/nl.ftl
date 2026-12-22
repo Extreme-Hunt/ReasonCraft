@@ -419,6 +419,11 @@ snippet-empty = Nog geen fragmenten. Bewaar hier stukken brontekst, naast je kaa
 snippet-hint = Typ of plak tekst
 snippet-text = Tekst van het fragment
 snippet-delete = Fragment verwijderen
+snippet-move_up = Omhoog
+snippet-move_down = Omlaag
+# Dezelfde knoppen voor schermlezers: welk fragment ze verplaatsen.
+snippet-move_up_name = Omhoog: fragment { $n } van { $count }
+snippet-move_down_name = Omlaag: fragment { $n } van { $count }
 snippet-drag = Sleep om de volgorde te wijzigen; houd Alt ingedrukt om het hele fragment naar de kaart te slepen
 snippet-drag_to_map = Naar de kaart slepen: “{ $text }”
 snippet-tip-drag_to_map = Sleep de gekozen tekst naar de kaart; hij behoudt de bron van dit fragment

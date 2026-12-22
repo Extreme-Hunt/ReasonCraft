@@ -20,10 +20,13 @@ pub(super) fn edit_citation(tab: &mut DocTab, id: Uuid, citation: String) {
 }
 
 /// Snippet `id`'s link field changed: show it live. While the typed link
-/// is invalid, the link from before the session stays.
-pub(super) fn edit_link(tab: &mut DocTab, id: Uuid, link: String) {
+/// is invalid, the link from before the session stays, and the field keeps
+/// what was typed.
+pub(super) fn edit_link(tab: &mut DocTab, id: Uuid, typed: String) {
+    let link = normalize_link(&typed);
+    let invalid = link.is_err().then_some(typed);
     tab.edit_snippet_live(id, |s, before| {
-        let link = normalize_link(&link).unwrap_or_else(|_| {
+        let link = link.unwrap_or_else(|_| {
             let before = before.snippets.iter().find(|b| b.id == id);
             before.and_then(|b| b.source.as_ref()?.link.clone())
         });
@@ -33,6 +36,7 @@ pub(super) fn edit_link(tab: &mut DocTab, id: Uuid, link: String) {
             s.source = Some(src);
         }
     });
+    tab.set_invalid_link(id, invalid);
 }
 
 /// Tag snippet `id` with a source (`None` clears). An invalid link is

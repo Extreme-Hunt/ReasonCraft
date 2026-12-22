@@ -52,6 +52,8 @@ pub enum Icon {
     Plus,
     /// A chevron pointing down (a list of more items).
     More,
+    /// A chevron pointing up.
+    Up,
     Close,
     Minimize,
     Maximize,
@@ -265,6 +267,7 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, fg: Color32, bg: Color32
             pen.line(&[(0.2, 0.5), (0.8, 0.5)]);
         }
         Icon::More => pen.line(&[(0.22, 0.38), (0.5, 0.66), (0.78, 0.38)]),
+        Icon::Up => pen.line(&[(0.22, 0.62), (0.5, 0.34), (0.78, 0.62)]),
         Icon::Minimize => pen.line(&[(0.25, 0.55), (0.75, 0.55)]),
         Icon::Maximize => pen.rect(0.25, 0.25, 0.75, 0.75, fg),
         Icon::Restore => {

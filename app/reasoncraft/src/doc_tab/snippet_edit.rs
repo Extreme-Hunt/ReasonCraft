@@ -24,6 +24,17 @@ pub fn tidy_source(source: Option<SnippetSource>) -> Option<SnippetSource> {
     (!empty).then_some(s)
 }
 
+/// Text typed in a snippet's link field that is not a valid link.
+pub(super) struct InvalidLink {
+    text: String,
+    /// The snippet's own link, which it was typed over.
+    over: Option<String>,
+}
+
+fn link(snippet: &Snippet) -> Option<&String> {
+    snippet.source.as_ref()?.link.as_ref()
+}
+
 fn snippet(doc: &Document, id: Uuid) -> Option<&Snippet> {
     doc.snippets.iter().find(|s| s.id == id)
 }
@@ -97,6 +108,24 @@ impl DocTab {
         self.edit_snippet_live(id, |s, _| text.clone_into(&mut s.text));
     }
 
+    /// The text typed in `snippet`'s link field that is not a valid link:
+    /// it stays in the field until it is corrected. When the snippet's own
+    /// link has changed since (undo, say), that shows again.
+    pub fn invalid_link(&self, snippet: &Snippet) -> Option<&str> {
+        let typed = self.snippet_links.get(&snippet.id)?;
+        (typed.over.as_ref() == link(snippet)).then_some(typed.text.as_str())
+    }
+
+    /// Keep `text` as the invalid link typed for snippet `id`, or forget
+    /// what was kept (`None`).
+    pub fn set_invalid_link(&mut self, id: Uuid, text: Option<String>) {
+        let over = snippet(&self.doc, id).and_then(link).cloned();
+        match text {
+            Some(text) => self.snippet_links.insert(id, InvalidLink { text, over }),
+            None => self.snippet_links.remove(&id),
+        };
+    }
+
     /// Forget snippet session, focus and notice state for a snippet that no
     /// longer exists (after undo, redo or removal).
     pub(super) fn fix_snippet_state(&mut self) {
@@ -108,5 +137,7 @@ impl DocTab {
         if self.snippet_capped.is_some_and(|id| gone(&self.doc, &id)) {
             self.snippet_capped = None;
         }
+        let doc = &self.doc;
+        self.snippet_links.retain(|id, _| !gone(doc, id));
     }
 }
