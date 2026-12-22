@@ -8,8 +8,8 @@
 //! focused, Ctrl+V pastes into that snippet as usual.
 
 use eframe::egui::{
-    self, Context, Event, FontId, Id, LayerId, Order, Pos2, Rect, RichText, Stroke, StrokeKind, Ui,
-    ViewportCommand, vec2,
+    self, Context, Event, FontId, Id, LayerId, Order, PointerButton, Pos2, Rect, RichText, Stroke,
+    StrokeKind, Ui, ViewportCommand, vec2,
 };
 use reasoncraft_core::{Snippet, Uuid};
 
@@ -17,6 +17,7 @@ use super::drag_chip::excerpt;
 use super::snippet_card::{self, Card};
 use super::virtual_rows::{self, Rows};
 use crate::actions::Action;
+use crate::canvas::drag::dropped;
 use crate::canvas::input::{Os, paste_shortcut, shortcut_text};
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args};
@@ -95,7 +96,7 @@ pub fn show(
     let rects = virtual_rows::show(ui, &mut heights, rows);
     let dragged = cards
         .into_iter()
-        .find(|(_, c)| c.handle.dragged() || c.handle.drag_stopped());
+        .find(|(_, c)| c.handle.dragged_by(PointerButton::Primary) || c.handle.drag_stopped());
     ui.data_mut(|d| match &dragged {
         Some((i, c)) if c.handle.dragged() => {
             d.insert_temp(dragging_id(), snippets[*i].id);
@@ -175,8 +176,8 @@ fn paste_as_snippet(ui: &mut Ui, area: Rect, out: &mut Vec<Action>) {
 
 /// While card `dragged` (the index of its snippet, and what it reported)
 /// is dragged by its handle, show a ghost of it at the pointer and, over
-/// the Snippets tab (`area`), mark where it would land; on release there,
-/// move it there. The place counts the other cards (at `rects`, one per
+/// the Snippets tab (`area`), mark where it would land; dropped there, move
+/// it there (Esc cancels, see [`dropped`]). The place counts the other cards (at `rects`, one per
 /// snippet) above the pointer.
 fn reorder(
     ui: &Ui,
@@ -200,7 +201,7 @@ fn reorder(
     // Released outside the Snippets tab (over the map, say): nothing moves.
     let inside = area.contains(pointer);
     if card.handle.drag_stopped() {
-        if inside {
+        if inside && dropped(&card.handle) {
             let id = snippets[dragged].id;
             out.push(Action::MoveSnippet { id, index });
         }

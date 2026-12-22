@@ -27,6 +27,7 @@ mod deep_maps;
 mod dialog_queue;
 mod doc_tabs;
 mod document;
+mod drag_cancel;
 mod essay;
 mod essay_grouping;
 mod examples;
