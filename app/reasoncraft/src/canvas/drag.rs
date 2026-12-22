@@ -3,7 +3,7 @@
 //! insertion bar) or on empty canvas (detach to parking).
 
 use eframe::egui::{
-    self, Color32, Painter, PointerButton, Pos2, Rect, Response, Stroke, StrokeKind,
+    self, Color32, Key, Painter, PointerButton, Pos2, Rect, Response, Stroke, StrokeKind,
 };
 use reasoncraft_core::{
     BoxKind, Document, Item, Layout, LayoutDirection, LayoutParams, Parent, same_display_group,
@@ -51,6 +51,15 @@ impl DropTarget {
             bar: None,
         }
     }
+}
+
+/// Whether the drag of `response` ended in a drop: the primary button went
+/// up. egui's `drag_stopped` alone also holds when Esc ends the drag or
+/// another button is released, and then nothing is dropped. Asked by the
+/// key's state, as the map's shortcuts take the Esc event out of the input.
+pub(crate) fn dropped(response: &Response) -> bool {
+    response.drag_stopped_by(PointerButton::Primary)
+        && !response.ctx.input(|i| i.key_down(Key::Escape))
 }
 
 /// The item a press on `hit` drags. The root never moves; a card's only
@@ -268,8 +277,8 @@ fn insertion(
 }
 
 /// Track a primary-button drag that started on an item, paint its ghost and
-/// drop target, and push [`Action::Move`] on a valid drop. `panning`: Space
-/// is held, so the drag pans instead.
+/// drop target, and push [`Action::Move`] on a valid drop (see [`dropped`]).
+/// `panning`: Space is held, so the drag pans instead.
 pub(super) fn update(
     ui: &egui::Ui,
     response: &Response,
@@ -295,7 +304,7 @@ pub(super) fn update(
         });
     }
     let pointer = ui.input(|i| i.pointer.latest_pos());
-    let released = response.drag_stopped();
+    let stopped = response.drag_stopped();
     if let (Some(s), Some(pos)) = (state.as_mut(), pointer) {
         s.active |= (pos - s.origin).length() >= DRAG_START_PX;
         if s.active {
@@ -306,8 +315,8 @@ pub(super) fn update(
                 index: d.index,
             });
             let allowed = action.as_ref().is_some_and(|a| is_enabled(tab, a));
-            if released {
-                if let (true, Some(a)) = (allowed, action) {
+            if stopped {
+                if let (true, Some(a)) = (allowed && dropped(response), action) {
                     pending.push(a);
                 }
             } else {
@@ -328,7 +337,7 @@ pub(super) fn update(
             }
         }
     }
-    if released || !(response.dragged_by(PointerButton::Primary) || response.drag_started()) {
+    if stopped || !(response.dragged_by(PointerButton::Primary) || response.drag_started()) {
         state = None;
     }
     ui.data_mut(|d| match state {
