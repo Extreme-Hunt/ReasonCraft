@@ -27,6 +27,7 @@ New here? The [user guide](docs/user-guide.md) is a short tour, and the full hel
   - Windows: `%LOCALAPPDATA%\ReasonCraft\recovery`
   - macOS: `~/Library/Application Support/ReasonCraft/recovery`
   - Linux and other Unix: `$XDG_DATA_HOME/ReasonCraft/recovery`, or `~/.local/share/ReasonCraft/recovery` when that is not set
+- **Crash log.** If ReasonCraft crashes or has an internal fault, it adds technical details (version, system, where in the program it happened) to `crash.log` in the folder that holds the recovery folder, at most 256 KB. It holds no text from your maps, no names of your files and not your user folder, and ReasonCraft sends it nowhere. The next start after a crash says where it is; **Open log folder** in File → About opens its folder, so you can add the file to a bug report.
 - **Accessibility and comfort.** Every control has a name for screen readers. On the map Tab adds a reason; F6 and Shift+F6 move between the ribbon, the panels, the map and the status bar, and once a control has the focus Tab and Shift+Tab move through the controls, the find bar and the panels, including the long Essay and Check lists, which scroll along. File → Settings sets the interface size (80 % to 200 %, on top of the map's own zoom), and **Reset to defaults** puts every setting back as it was at the first start, keeping your recent maps and your personal dictionary.
 - **Change types.** Turn a reason into an objection or back again (its strength is kept), and change a source's type.
 - **Link.** Attach a web or mail link to a box. A link opens in your browser only when you click its glyph or use Insert → **Open link** (Ctrl+Shift+L), and only if it is a safe http, https or mailto link.
@@ -125,7 +126,7 @@ The full set of checks CI runs, how the code is organised and how to add a comma
 
 ### Separate profile (portable use and testing)
 
-Set the environment variable `REASONCRAFT_PROFILE_DIR` to an absolute folder to keep the settings file (`app.ron`), the personal dictionary (`dictionary.txt`, one word a line) and the recovery folder there instead of in your user profile. This is useful for running from a USB stick or for trying things out without touching your own settings, for example in PowerShell: `$env:REASONCRAFT_PROFILE_DIR = "$env:TEMP\rc-test"; reasoncraft`. An empty or relative value is ignored (with a warning on stderr and a note in the status bar). A copy started with another profile folder runs in a window of its own.
+Set the environment variable `REASONCRAFT_PROFILE_DIR` to an absolute folder to keep the settings file (`app.ron`), the personal dictionary (`dictionary.txt`, one word a line), the recovery folder and the crash log (`crash.log`) there instead of in your user profile. This is useful for running from a USB stick or for trying things out without touching your own settings, for example in PowerShell: `$env:REASONCRAFT_PROFILE_DIR = "$env:TEMP\rc-test"; reasoncraft`. An empty or relative value is ignored (with a warning on stderr and a note in the status bar). A copy started with another profile folder runs in a window of its own.
 
 A debug build (`cargo run -p reasoncraft`) adds **View → Load sample map (debug)**, which opens a generated map of 117 boxes.
 
