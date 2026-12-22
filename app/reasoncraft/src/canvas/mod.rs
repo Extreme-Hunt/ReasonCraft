@@ -21,7 +21,7 @@ pub mod plus_menu;
 pub mod scene_paint;
 
 use eframe::egui::{self, Key, PointerButton, Rect, Response, Role, Sense, WidgetInfo};
-use reasoncraft_core::{Document, Item, Layout};
+use reasoncraft_core::{ConnectorStyle, Document, Item, Layout};
 
 pub use camera::Camera;
 use hit::{Hit, hit_test};
@@ -137,6 +137,10 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     let seen = ui.clip_rect().expand(8.0);
     let view = Rect::from_min_max(cam.screen_to_world(seen.min), cam.screen_to_world(seen.max));
     let leads = marks_leads(layout, &measure, cam.zoom, view);
+    let turns = match settings.connector_style {
+        ConnectorStyle::Elbow => tab.layout_cache.elbow_turns(cam.zoom),
+        _ => Default::default(),
+    };
     let find_hits = if tab.find.open {
         tab.find_hits().iter().map(|h| h.node).collect()
     } else {
@@ -159,6 +163,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         },
         images,
         &measure,
+        &turns,
         &leads,
         &find_hits,
     );

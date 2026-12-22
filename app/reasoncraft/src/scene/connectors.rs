@@ -4,10 +4,10 @@
 
 use eframe::egui::{Color32, Pos2, Rect, Vec2};
 use reasoncraft_core::connector::{
-    ARROW_PX, ELBOW_RADIUS, EndMarker, STUB_PX, Segment, curved_path, elbow_path_at, elbow_turns,
+    self, ARROW_PX, ELBOW_RADIUS, EndMarker, STUB_PX, Segment, curved_path, elbow_path_at,
     end_marker, line_width, tapered_band, tapered_widths,
 };
-use reasoncraft_core::{Connector, ConnectorKind, ConnectorStyle};
+use reasoncraft_core::{Connector, ConnectorKind, ConnectorStyle, Layout};
 
 use super::build::{Builder, polyline};
 use super::{PathEl, Shape, StrokeSpec};
@@ -31,27 +31,41 @@ fn connector_colour(t: &Tokens, kind: ConnectorKind) -> Color32 {
     }
 }
 
-impl Builder<'_> {
-    /// Where each of `connectors` turns when drawn as an elbow (staggered
-    /// so runs into one parent never overlap); empty in the other styles.
-    pub(super) fn elbow_turns(&self, connectors: &[Connector]) -> Vec<f32> {
-        let Some(first) = connectors.first() else {
-            return Vec::new();
-        };
-        if self.opts.connector_style != ConnectorStyle::Elbow {
-            return Vec::new();
-        }
-        let ends: Vec<_> = connectors
-            .iter()
-            .map(|c| (c.from, self.stub_start(c), 0.0))
-            .collect();
-        elbow_turns(&ends, first.dir)
-    }
+/// Where each connector of `layout` turns when drawn as an elbow at `zoom`
+/// (staggered so runs into one parent never overlap). The zoom counts
+/// because stubs keep their length on screen.
+pub fn elbow_turns(layout: &Layout, zoom: f32) -> Vec<f32> {
+    let ends: Vec<_> = layout
+        .connectors
+        .iter()
+        .map(|c| (c.from, stub_start(c, 1.0 / zoom), 0.0))
+        .collect();
+    connector::elbow_turns(&ends, layout.dir)
+}
 
+/// Where `c`'s stub starts: [`stub_len`] back from the port along the main
+/// axis, along `c.approach`. `px` is the world size of a screen px.
+fn stub_start(c: &Connector, px: f32) -> Pos2 {
+    c.to - c.approach * stub_len(c, px)
+}
+
+/// The length of `c`'s stub: a full one when there is room, otherwise half
+/// the drop (the distance from the port to the child along the main axis).
+fn stub_len(c: &Connector, px: f32) -> f32 {
+    let full = STUB_PX * px;
+    let drop = -(c.from - c.to).dot(c.dir.toward_parent());
+    if drop >= 2.0 * full {
+        full
+    } else {
+        (drop / 2.0).max(0.0)
+    }
+}
+
+impl Builder<'_> {
     /// Connector `c`; an elbow turns at main coordinate `turn` (see
-    /// [`Self::elbow_turns`]).
+    /// [`elbow_turns`]).
     pub(super) fn connector(&mut self, c: &Connector, turn: Option<f32>) {
-        let start = self.stub_start(c);
+        let start = stub_start(c, self.px);
         if !self.visible(Rect::from_two_pos(c.from, c.to).union(Rect::from_pos(start))) {
             return;
         }
@@ -106,25 +120,6 @@ impl Builder<'_> {
             });
         }
         self.stub(start, c.to, toward, stroke, marker, 1.0);
-    }
-
-    /// Where `c`'s stub starts: [`Self::stub_len`] back from the port along
-    /// the main axis, along `c.approach`.
-    fn stub_start(&self, c: &Connector) -> Pos2 {
-        c.to - c.approach * self.stub_len(c)
-    }
-
-    /// The length of `c`'s stub: a full one when there is room, otherwise
-    /// half the drop (the distance from the port to the child along the
-    /// main axis).
-    fn stub_len(&self, c: &Connector) -> f32 {
-        let full = STUB_PX * self.px;
-        let drop = -(c.from - c.to).dot(c.dir.toward_parent());
-        if drop >= 2.0 * full {
-            full
-        } else {
-            (drop / 2.0).max(0.0)
-        }
     }
 
     /// The straight end of a connector from `a` to the port `b`, with its

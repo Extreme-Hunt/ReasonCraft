@@ -27,7 +27,8 @@ use eframe::egui::{Align, Color32, Pos2, Rect};
 use reasoncraft_core::{BoxKind, ConnectorStyle, Item, Measure, NodeId};
 
 pub use boxes::{BOX_RADIUS, SOURCE_HEADER, box_radius};
-pub use build::build_scene;
+pub use build::{build_scene, build_scene_with};
+pub use connectors::elbow_turns;
 pub use numbers::{NUMBER_SIZE, marks_leads, number_rect};
 pub(crate) use pen::ShapePen;
 
