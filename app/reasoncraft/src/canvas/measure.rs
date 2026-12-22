@@ -19,12 +19,13 @@ use std::sync::Arc;
 
 use eframe::egui::epaint::text::{Fonts, ViewportKey};
 use eframe::egui::{self, Color32, FontId, Galley, text::LayoutJob};
-use reasoncraft_core::{BoxKind, Measure};
+use reasoncraft_core::{BoxKind, Document, Layout, LayoutParams, Measure, layout};
 
 use crate::scene::TextRows;
 use crate::scene::metrics::font_for;
 
-/// Entries kept before the cache starts over (old texts pile up while typing).
+/// Heights kept before the ones unused for longest go (old texts pile up
+/// while typing, and all tabs share the cache).
 const CACHE_LIMIT: usize = 20_000;
 
 /// `text` wrapped at `width` in the font for `kind`, at 100% zoom.
@@ -50,15 +51,40 @@ pub fn wrapped_rows(ctx: &egui::Context, text: &str, width: f32, kind: &BoxKind)
 
 /// Measured heights by (width bits, font size bits), then by text, so a
 /// lookup borrows the text and only a new one is copied. Lives as long as
-/// the app; cleared when the fonts or the display scale change.
-#[derive(Default)]
+/// the app; cleared when the fonts or the display scale change. Above
+/// [`CACHE_LIMIT`] heights, the ones no layout asked for in the longest
+/// time go, but never one the last layout used, so a map with more texts
+/// than that still measures only what changed.
 pub struct MeasureCache {
     fonts_stamp: Option<u64>,
-    heights: HashMap<(u32, u32), HashMap<String, f32>>,
+    heights: HashMap<(u32, u32), HashMap<String, Height>>,
     /// How many heights [`Self::heights`] holds.
     len: usize,
+    /// How many layouts were measured: the age of the heights.
+    layouts: u64,
+    limit: usize,
     /// Fonts like the context's, for measuring without keeping galleys.
     fonts: Option<Fonts>,
+}
+
+/// A measured height, and the layout ([`MeasureCache::layouts`]) that last
+/// asked for it.
+struct Height {
+    height: f32,
+    used: u64,
+}
+
+impl Default for MeasureCache {
+    fn default() -> Self {
+        Self {
+            fonts_stamp: None,
+            heights: HashMap::new(),
+            len: 0,
+            layouts: 0,
+            limit: CACHE_LIMIT,
+            fonts: None,
+        }
+    }
 }
 
 impl MeasureCache {
@@ -76,7 +102,7 @@ impl MeasureCache {
     fn sync(&mut self, ctx: &egui::Context) {
         let stamp = fonts_stamp(ctx);
         let options = text_options(ctx);
-        if self.fonts_stamp != Some(stamp) || self.len > CACHE_LIMIT {
+        if self.fonts_stamp != Some(stamp) {
             self.heights.clear();
             self.len = 0;
         }
@@ -88,6 +114,22 @@ impl MeasureCache {
         if let Some(fonts) = &mut self.fonts {
             fonts.begin_pass(options, ViewportKey::default());
         }
+    }
+
+    /// Above the limit, drop the heights unused for longest: enough layouts'
+    /// worth to get back to it, but nothing the last layout used.
+    fn evict(&mut self) {
+        let Some(over) = self.len.checked_sub(self.limit).filter(|&n| n > 0) else {
+            return;
+        };
+        let heights = self.heights.values().flat_map(HashMap::values);
+        let mut ages: Vec<u64> = heights.map(|h| h.used).collect();
+        let (_, &mut newest_to_go, _) = ages.select_nth_unstable(over - 1);
+        for texts in self.heights.values_mut() {
+            texts.retain(|_, h| h.used > newest_to_go || h.used == self.layouts);
+        }
+        self.heights.retain(|_, texts| !texts.is_empty());
+        self.len = self.heights.values().map(HashMap::len).sum();
     }
 
     /// The height of `job` laid out at `pixels_per_point`, with the
@@ -142,6 +184,15 @@ impl<'a> EguiMeasure<'a> {
         }
     }
 
+    /// Lay out `doc`. The layouts of the app go through here, so the cache
+    /// knows which heights are in use.
+    pub fn lay_out(&self, doc: &Document, p: &LayoutParams) -> Layout {
+        self.cache.borrow_mut().layouts += 1;
+        let made = layout(doc, self, p);
+        self.cache.borrow_mut().evict();
+        made
+    }
+
     /// The fingerprint of the fonts and display scale this measure was
     /// synced to: it differs whenever heights measured earlier may not hold.
     pub fn fonts_stamp(&self) -> u64 {
@@ -153,25 +204,22 @@ impl Measure for EguiMeasure<'_> {
     fn text_height(&self, text: &str, width: f32, kind: &BoxKind) -> f32 {
         let size = font_for(kind).size;
         let key = (width.to_bits(), size.to_bits());
-        let known = self
-            .cache
-            .borrow()
-            .heights
-            .get(&key)
-            .and_then(|m| m.get(text).copied());
-        if let Some(h) = known {
-            return h;
+        let mut cache = self.cache.borrow_mut();
+        let used = cache.layouts;
+        let known = cache.heights.get_mut(&key).and_then(|m| m.get_mut(text));
+        if let Some(known) = known {
+            known.used = used;
+            return known.height;
         }
         let job = LayoutJob::simple(text.to_owned(), font_for(kind), Color32::PLACEHOLDER, width);
-        let mut cache = self.cache.borrow_mut();
-        let h = cache.measure(self.ctx.pixels_per_point(), job);
+        let height = cache.measure(self.ctx.pixels_per_point(), job);
         cache
             .heights
             .entry(key)
             .or_default()
-            .insert(text.to_owned(), h);
+            .insert(text.to_owned(), Height { height, used });
         cache.len += 1;
-        h
+        height
     }
 }
 
@@ -200,101 +248,5 @@ impl TextRows for EguiMeasure<'_> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::scene::TextRows;
-    use crate::scene::metrics::font_for;
-    use eframe::egui;
-    use reasoncraft_core::{BoxKind, Measure};
-
-    /// Run `f` inside a frame, where fonts are available.
-    fn with_ctx(f: impl Fn(&egui::Context)) {
-        let ctx = egui::Context::default();
-        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| f(ui.ctx()));
-        out.textures_delta.clear();
-    }
-
-    #[test]
-    fn egui_measure_breaks_long_words() {
-        with_ctx(|ctx| {
-            let mut cache = MeasureCache::default();
-            let m = EguiMeasure::new(ctx, &mut cache);
-            let one_line = m.text_height("word", 156.0, &BoxKind::Premise);
-            let long = "x".repeat(80);
-            let h = m.text_height(&long, 156.0, &BoxKind::Premise);
-            assert!(one_line > 10.0);
-            assert!(
-                h > one_line * 1.5,
-                "80-char word: {h} vs one line {one_line}"
-            );
-        });
-    }
-
-    #[test]
-    fn measure_matches_painted_rows_and_caches() {
-        with_ctx(|ctx| {
-            let mut cache = MeasureCache::default();
-            let text = "A study of 2,000 households found fewer break-ins in monitored homes";
-            let h = EguiMeasure::new(ctx, &mut cache).text_height(text, 144.0, &BoxKind::Premise);
-            assert_eq!(cache.len(), 1);
-            let rows = wrapped_rows(ctx, text, 144.0, &BoxKind::Premise);
-            assert!(rows.len() >= 2);
-            assert_eq!(rows.concat().replace(' ', ""), text.replace(' ', ""));
-            let row_h = ctx.fonts_mut(|f| f.row_height(&font_for(&BoxKind::Premise)));
-            assert!((h - rows.len() as f32 * row_h).abs() < 0.5);
-            // Cached: a second lookup adds nothing.
-            EguiMeasure::new(ctx, &mut cache).text_height(text, 144.0, &BoxKind::Premise);
-            assert_eq!(cache.len(), 1);
-        });
-    }
-
-    /// Measuring keeps no galley in egui's cache (a map of long texts
-    /// would hold them all until the next frame), and gives the height
-    /// painting lays out, also for paragraphs and long words.
-    #[test]
-    fn measuring_keeps_no_galleys_and_matches_painting() {
-        with_ctx(|ctx| {
-            let mut cache = MeasureCache::default();
-            let m = EguiMeasure::new(ctx, &mut cache);
-            let before = ctx.fonts(|f| f.num_galleys_in_cache());
-            let texts = [
-                "A study of 2,000 households found fewer break-ins".to_owned(),
-                "First paragraph
-
-Second one, a little longer than a row"
-                    .to_owned(),
-                "x".repeat(300),
-                "word ".repeat(2_000),
-            ];
-            let mut heights = Vec::new();
-            for text in &texts {
-                heights.push(m.text_height(text, 144.0, &BoxKind::Premise));
-            }
-            let after = ctx.fonts(|f| f.num_galleys_in_cache());
-            assert_eq!(after, before, "no galley kept");
-            for (text, h) in texts.iter().zip(heights) {
-                let painted = galley(ctx, text, 144.0, &BoxKind::Premise).size().y;
-                assert_eq!(h, painted, "{:?}", &text[..20.min(text.len())]);
-            }
-        });
-    }
-
-    #[test]
-    fn text_rows_step_like_the_galley() {
-        with_ctx(|ctx| {
-            let mut cache = MeasureCache::default();
-            let m = EguiMeasure::new(ctx, &mut cache);
-            let text = "Studies show footfall rises after pedestrianisation";
-            let kind = BoxKind::Premise;
-            let g = galley(ctx, text, 144.0, &kind);
-            assert!(g.rows.len() >= 3);
-            let step = m.line_height(font_for(&kind).size);
-            for (i, row) in g.rows.iter().enumerate() {
-                assert_eq!(row.pos.y, i as f32 * step, "row {i}");
-            }
-            assert_eq!(m.rows(text, 144.0, &kind).len(), g.rows.len());
-            let w = m.text_width("supports", 10.5);
-            assert!(w > 20.0 && w < 80.0, "{w}");
-        });
-    }
-}
+#[path = "measure_tests.rs"]
+mod tests;

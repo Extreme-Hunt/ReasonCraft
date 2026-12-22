@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 
 use eframe::egui;
-use reasoncraft_core::{Item, layout};
+use reasoncraft_core::Item;
 
 use crate::app::ReasonCraftApp;
 use crate::canvas::measure::{EguiMeasure, MeasureCache};
@@ -216,7 +216,7 @@ fn picture(app: &mut ReasonCraftApp, only: Option<Item>, tokens: Tokens) -> Pict
     };
     let build = |ctx: &egui::Context, cache: &mut MeasureCache| -> Scene {
         let measure = EguiMeasure::new(ctx, cache);
-        let lay = layout(&tab.doc, &measure, &params);
+        let lay = measure.lay_out(&tab.doc, &params);
         build_scene(&tab.doc, &lay, &opts, &measure)
     };
     // Measured in a context of the export's own (same fonts) at the

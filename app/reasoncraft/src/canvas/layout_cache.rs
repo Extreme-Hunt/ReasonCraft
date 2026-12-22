@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use reasoncraft_core::{Document, Layout, LayoutDirection, LayoutParams, layout};
+use reasoncraft_core::{Document, Layout, LayoutDirection, LayoutParams};
 
 use super::measure::EguiMeasure;
 use crate::memo::Memo;
@@ -37,7 +37,7 @@ impl LayoutCache {
         let runs = &mut self.runs;
         Arc::clone(self.memo.get(key, || {
             *runs += 1;
-            Arc::new(layout(doc, m, p))
+            Arc::new(m.lay_out(doc, p))
         }))
     }
 
