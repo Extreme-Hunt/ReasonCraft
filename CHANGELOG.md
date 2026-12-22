@@ -14,6 +14,9 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - An image that does not match its name in the file is no longer left out silently.
 - Images that only a newer version of ReasonCraft knows about are kept when the file is saved.
 - Files with a very long name can be saved.
+- Closing a minimised window from the taskbar asks about unsaved changes: the window comes back and shows the question.
+- Autosave goes on while the window is minimised or hidden, and a file double-clicked then opens in that window instead of a second one.
+- Closing the window asks about a tab that was edited while another tab was being saved.
 
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
