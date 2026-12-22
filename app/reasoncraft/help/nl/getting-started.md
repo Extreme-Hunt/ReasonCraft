@@ -6,11 +6,11 @@ Met ReasonCraft denk je een vraag goed door: je tekent hem als kaart. Bovenaan z
 
 - Het **lint** bovenaan bevat de opdrachten, op de tabbladen Bestand, Start, Invoegen, Beoordelen, Beeld, Exporteren en Help. Invoegen bundelt alles wat iets aan de kaart toevoegt. Is het venster te smal voor een tabblad, dan schuiven pijlen aan de uiteinden het opzij (het muiswiel ook).
 - **Bouwstenen** links bevat vakken, bronnen, standaardopmerkingen en sjablonen. Klik op een vak, bron of opmerking om het bij de selectie toe te voegen, of sleep het naar de kaart; klik op een sjabloon om er een nieuwe kaart mee te beginnen.
-- In het midden staat de **kaart**: daar bouw je. Scroll met het muiswiel (Shift+wiel opzij), of sleep met de rechter- of middelste muisknop, of houd Spatie ingedrukt en sleep. Ctrl+wiel zoomt, net als het tabblad Beeld en de schuifregelaar in de statusbalk.
+- In het midden staat de **kaart**: daar bouw je. Scroll met het muiswiel (Shift+wiel opzij), of sleep met de rechter- of middelste muisknop, of houd Spatie ingedrukt en sleep. Ctrl+wiel zoomt, net als het tabblad Beeld en de schuifregelaar in de statusbalk. Een kaart opent in zijn geheel als hij dan leesbaar is; een grotere opent op 75 %, bij de hoofdbewering. Beeld > Alles tonen laat de hele kaart zien.
 - Het **Tekstpaneel** rechts heeft de tabbladen Opzet, Betoog, Controle, Fragmenten en Help.
 - De **statusbalk** onderaan telt de vakken en de tips van het tabblad Controle.
 
-Met Beeld > Bouwstenen en Beeld > Tekstpaneel toon of verberg je de zijpanelen.
+Met Beeld > Bouwstenen en Beeld > Tekstpaneel toon of verberg je de zijpanelen. In een smal venster is Bouwstenen bij het starten gesloten.
 
 ## Je eerste kaart
 

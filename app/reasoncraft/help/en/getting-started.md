@@ -6,11 +6,11 @@ ReasonCraft helps you think a question through by drawing it as a map. You put a
 
 - The **ribbon** at the top holds the commands, on the tabs File, Home, Insert, Evaluate, View, Export and Help. Insert gathers everything that adds to the map. When the window is too narrow for a tab, arrows at its ends scroll it (so does the mouse wheel).
 - The **Building panel** on the left lists boxes, sources, preset comments and templates. Click a box, source or comment to add it at the selection, or drag it onto the map; click a template to start a new map from it.
-- The **map** in the middle is where you build. Scroll with the mouse wheel (Shift+wheel sideways), or drag with the right or middle mouse button, or hold Space and drag. Ctrl+wheel zooms, as do the View tab and the slider in the status bar.
+- The **map** in the middle is where you build. Scroll with the mouse wheel (Shift+wheel sideways), or drag with the right or middle mouse button, or hold Space and drag. Ctrl+wheel zooms, as do the View tab and the slider in the status bar. A map opens whole if it can be read that way; a larger one opens at 75 %, at its main claim. View > Fit shows all of it.
 - The **Text panel** on the right has the tabs Outline, Essay, Check, Snippets and Help.
 - The **status bar** at the bottom counts the boxes and the hints of the Check tab.
 
-View > Building panel and View > Text panel show or hide the side panels.
+View > Building panel and View > Text panel show or hide the side panels. In a narrow window the Building panel starts closed.
 
 ## Your first map
 

@@ -12,6 +12,14 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - Snippets have **Move up** and **Move down**, so their order can be changed without dragging.
 - The Essay tab says above each statement what it is and how it is rated, in words. A rated line of the Outline does so in its tooltip and for screen readers.
 
+### Changed
+- A map opens at a readable size: whole when it fits at 75 % or more, otherwise at 75 % with the main claim at its edge of the view. Fit and Fit selection still show everything.
+- Every dialog has its buttons in one order: what confirms first, Cancel last at the right edge. The answer Enter gives is filled with the accent colour; where the other answer would lose something, that is Cancel.
+- The Building panel starts closed in a window under 1100 points wide. Open it with View → Building panel; it then stays open until you close it.
+- Buttons, toggles, tab close buttons and one-line fields are at least 24 points high.
+- Commands that open a dialog end in "…": Open…, Save As… and Reset to defaults… now do too.
+- The example maps give no hints of their own.
+
 ### Fixed
 - When drawing the window fails while ReasonCraft runs, a message says so instead of the window just disappearing.
 - Pasting a copied item where it cannot go says why in the status bar instead of doing nothing.
@@ -66,6 +74,9 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - The note about a crash log shows its menu path without an empty box in place of the arrow.
 - In Dutch, the dictionary is called "woordenboek" everywhere.
 
+- The text of selected choices and toggles is easier to read in both themes; choices and toggles that are off have an edge, and text fields in the light theme are white.
+- The + button stands beside the selected box instead of over its text.
+- In a small window the edge of a side panel no longer runs through the status bar, and the export and page setup dialogs scroll their options so that their buttons stay in view.
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
 
