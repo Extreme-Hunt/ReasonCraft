@@ -89,7 +89,8 @@ pub fn key_to_action(os: Os, key: Key, mods: Modifiers, editing: bool) -> Option
 /// editing it (whitespace alone does not: Space is held to pan). Keys are
 /// left alone while a menu is open (Esc closes the menu); while another
 /// control has the focus (a text field, or a button reached with Tab) only
-/// the file keys are taken (see [`file_keys`]).
+/// the file keys are taken (see [`file_keys`]), with Undo and Redo unless
+/// it is a text field.
 ///
 /// The caller queues the returned actions after the frame's widgets have
 /// run, so text typed into the inline editor in the same frame as a command
@@ -105,12 +106,13 @@ pub fn handle_keys(ctx: &egui::Context, app: &ReasonCraftApp) -> Vec<Action> {
     }
     // Another control has the focus (a field, or a button reached with
     // Tab): its keys are its own (Tab moves on, Enter presses it); only
-    // the file keys still work.
+    // the file keys still work, and Undo and Redo outside a text field,
+    // which has its own.
     let map_focused = focused.is_none_or(|id| {
         id == super::canvas_id() || Some(id) == editing.map(|b| editor_id(tab, b))
     });
     if !map_focused {
-        return file_keys(ctx, app);
+        return take_keys(ctx, app, !ctx.text_edit_focused());
     }
     // Esc drops widget focus as the frame begins; keep it on the editor for
     // this frame so text typed alongside the Esc still lands in the box.
@@ -225,6 +227,11 @@ pub fn clipboard_events(ctx: &egui::Context, app: &ReasonCraftApp) -> Vec<Action
 /// Applying the action first ends the field's editing session, so its
 /// typing becomes a history step before the save.
 pub fn file_keys(ctx: &egui::Context, app: &ReasonCraftApp) -> Vec<Action> {
+    take_keys(ctx, app, false)
+}
+
+/// [`file_keys`], and with `history` also Undo and Redo.
+fn take_keys(ctx: &egui::Context, app: &ReasonCraftApp, history: bool) -> Vec<Action> {
     if app.tabs.get(app.active).is_none() {
         return Vec::new();
     }
@@ -243,9 +250,15 @@ pub fn file_keys(ctx: &egui::Context, app: &ReasonCraftApp) -> Vec<Action> {
                 Event::Text(_) => return !std::mem::take(&mut alt_text),
                 _ => return true,
             };
-            match key_to_action(app.os, *key, *modifiers, true) {
+            let undo_redo = |a: &Action| history && matches!(a, Action::Undo | Action::Redo);
+            let action = key_to_action(app.os, *key, *modifiers, false)
+                .filter(undo_redo)
+                .or_else(|| key_to_action(app.os, *key, *modifiers, true));
+            match action {
                 Some(
-                    a @ (Action::Save
+                    a @ (Action::Undo
+                    | Action::Redo
+                    | Action::Save
                     | Action::SaveAs
                     | Action::Open
                     | Action::New

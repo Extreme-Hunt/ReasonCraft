@@ -8,6 +8,7 @@
 
 use eframe::egui::{
     self, Button, Frame, Id, Key, Margin, Modifiers, RichText, Role, TextEdit, Ui, WidgetInfo,
+    text::CCursorRange, text_edit::TextEditState,
 };
 use reasoncraft_core::FindOptions;
 
@@ -91,6 +92,11 @@ fn bar(ui: &mut Ui, tab: &mut DocTab, tk: &Tokens, out: &mut Vec<Action>) {
         out.push(Action::ReplaceCurrent);
     }
     if std::mem::take(&mut tab.find.focus) {
+        // The old query is selected, so typing replaces it.
+        let mut state = TextEditState::load(ui.ctx(), query_id).unwrap_or_default();
+        let all = CCursorRange::select_all_str(&tab.find.query);
+        state.cursor.set_char_range(Some(all));
+        state.store(ui.ctx(), query_id);
         ui.memory_mut(|m| m.request_focus(query_id));
     }
 
