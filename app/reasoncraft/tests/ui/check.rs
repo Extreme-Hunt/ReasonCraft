@@ -214,8 +214,8 @@ fn every_check_has_text() {
         assert_ne!(t(key), key, "missing ftl entry");
     }
     // The count chip uses plural forms.
-    assert_eq!(chip(1), "1 issue");
-    assert_eq!(chip(3), "3 issues");
+    assert_eq!(chip(1), "1 hint");
+    assert_eq!(chip(3), "3 hints");
 }
 
 /// The step-3 review flow: click an issue, fix the item it selected, and
@@ -307,9 +307,11 @@ fn ignore_button_hides_hint_and_footer_restores_it() {
     assert_eq!(tab.doc.ignored_hints.len(), 1);
     // The button takes its own click: the row did not select its item.
     assert_eq!(tab.selection, Some(Item::Box(tab.doc.root)));
-    assert!(has(&h, &t("check.all_clear")));
+    // Not "all clear": a hint was left out.
+    assert!(!has(&h, &t("check.all_clear")));
     let mut args = FluentArgs::new();
     args.set("count", 1);
+    assert!(has(&h, &t_args("check.left_out.ignored", &args)));
     let restore = t_args("check.restore", &args);
     h.get_by_role_and_label(Role::Button, &restore).click();
     h.run();
@@ -347,4 +349,32 @@ fn rows_do_not_overlap() {
         .map(|n| n.rect().bottom())
         .fold(0.0_f32, f32::max);
     assert!(footer.top() >= last - 0.5, "{footer:?} vs {last}");
+}
+
+/// With checks turned off, a map without hints is not called clean: the tab
+/// names the checks that did not look.
+#[test]
+fn no_hints_with_checks_off_says_which_are_off() {
+    let mut h = harness_with(clean_doc(), TextTab::Check);
+    let off = [CheckKind::Question, CheckKind::Compound];
+    h.state_mut().settings.checks.disabled = off.to_vec();
+    h.run();
+    assert!(!has(&h, &t("check.all_clear")));
+    assert!(has(&h, &t("check.none_shown")));
+    let names = CheckKind::ALL
+        .iter()
+        .filter(|k| off.contains(k))
+        .map(|k| t(&format!("check.kind.{}", k.key())))
+        .collect::<Vec<_>>();
+    let mut args = FluentArgs::new();
+    args.set("checks", names.join(", "));
+    assert!(has(&h, &t_args("check.left_out.off", &args)));
+
+    h.state_mut().settings.checks.disabled = CheckKind::ALL.to_vec();
+    h.run();
+    assert!(has(&h, &t("check.left_out.all_off")));
+    assert!(!has(&h, &t("check.none_shown")), "nothing was looked at");
+    h.state_mut().settings.checks.disabled.clear();
+    h.run();
+    assert!(has(&h, &t("check.all_clear")));
 }

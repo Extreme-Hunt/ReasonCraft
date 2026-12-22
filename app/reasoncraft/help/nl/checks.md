@@ -29,11 +29,11 @@ Zo worden de woorden vergeleken:
 
 ## Een tip negeren
 
-Soms klopt een tip niet voor jouw kaart. Klik dan op **Negeren**: de tip blijft weg voor deze kaart en dat wordt met de kaart bewaard. Met **Genegeerde tips tonen** onderaan het tabblad komen ze allemaal terug.
+Soms klopt een tip niet voor jouw kaart. Klik dan op **Negeren**: de tip blijft weg voor deze kaart en dat wordt met de kaart bewaard. Met **Genegeerde tips tonen** onderaan het tabblad komen ze allemaal terug. Is er verder niets te tonen, dan zegt het tabblad hoeveel tips er zijn weggelaten.
 
 ## Controles uitzetten
 
-In Bestand > Instellingen > Controles staat een schakelaar per controle. Een controle die je uitzet, verdwijnt van het tabblad en uit de telling in de statusbalk, voor elke kaart.
+In Bestand > Instellingen > Controles staat een schakelaar per controle. Een controle die je uitzet, verdwijnt van het tabblad en uit de telling in de statusbalk, voor elke kaart. Zijn er geen tips, dan noemt het tabblad de controles die uitstaan, zodat je een lege lijst niet voor een kaart zonder tips aanziet.
 
 ## Lees verder
 

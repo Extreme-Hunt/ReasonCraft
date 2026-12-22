@@ -107,9 +107,16 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
             }
             out.extend(selection);
         }
-        let id = "evaluate.clear_map";
-        let on = is_enabled(tab, &commands::get(id).action);
-        command(ui, &tk, id, on, State::Plain, &mut out).on_hover_text(tip("eval.tip.clear_map"));
+        // Not `command`, whose own tooltip would come on top of this one.
+        let map = commands::get("evaluate.clear_map");
+        let on = is_enabled(tab, &map.action);
+        if large(ui, &tk, map.ribbon_icon(), &t(map.label), on, State::Plain)
+            .on_hover_text(tip("eval.tip.clear_map"))
+            .clicked()
+        {
+            close_drop_down(ui, &map.action);
+            out.push(map.action.clone());
+        }
     });
     group(ui, &tk, Icon::Markers, &t("group.eval_view"), |ui| {
         display_toggles(ui, app, &mut out);

@@ -112,3 +112,27 @@ fn a_compact_button_keeps_its_tooltip() {
     }
     panic!("no width shows Undo compact");
 }
+
+/// Evaluate > Clear > Map has one tooltip, which says what it does and
+/// its keys.
+#[test]
+fn clearing_every_rating_has_one_tooltip() {
+    let mut d = Document::new("Claim");
+    d.set_acceptance(d.root, Some(reasoncraft_core::Acceptance::Accept))
+        .unwrap();
+    let mut h = common::harness_with_doc(d);
+    h.state_mut().ribbon_tab = RibbonTab::Evaluate;
+    h.run();
+    let label = t("eval.clear_map");
+    let at = button(&h, &label).rect().center();
+    h.event(egui::Event::PointerMoved(at));
+    for _ in 0..40 {
+        h.step();
+    }
+    let tips: Vec<String> = common::painted_texts(&h)
+        .into_iter()
+        .map(|(text, _)| text)
+        .filter(|text| text.contains("Alt+Shift+0"))
+        .collect();
+    assert_eq!(tips, ["Clear every rating in the map (Alt+Shift+0)"]);
+}

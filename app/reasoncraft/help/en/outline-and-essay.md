@@ -14,7 +14,7 @@ The Outline shows the whole map as a list, in the same order as the map:
 
 The switches at the top turn on and off the **Numbers**, the **Labels** (linking words such as "because", "but" and "however"), **Indent**, **Colour** (each line in the colour of its role) and **Notes**. Your choice is remembered.
 
-Click a line to select its box on the map. **Copy all** puts the outline on the clipboard as plain text, ready to paste into your own document. View > Numbers puts the same numbers on the boxes of the map.
+Rest the pointer on a rated line to read its rating in words. Click a line to select its box on the map. **Copy all** puts the outline on the clipboard as plain text, ready to paste into your own document. View > Numbers puts the same numbers on the boxes of the map.
 
 ## The Essay tab
 
@@ -24,7 +24,7 @@ The Essay tab is a writing plan that follows your map. It gives you a text field
 - **One section per branch** under the claim, strongest first: strong cards, then unrated ones, then weak and then nil ones; with the same strength, reasons come before objections. A section lists its premises with their evidence, then the objections and the rebuttals that answer them, each with a field for its paragraph. The dots in a section's heading show the card's strength.
 - **Conclusion**: shows the claim again. Sum up the main reasons.
 
-Click a statement in the Essay tab to find it on the map. Typing in a field is one undo step, from the first key to the moment you leave the field.
+Above each statement stands what it is and how you rated it, such as "Reason, strongly supports, accepted". Click a statement to find it on the map. Typing in a field is one undo step, from the first key to the moment you leave the field.
 
 The essay is saved inside the map's file. It is for reasoning maps; a grouping map has no essay, so there the Essay tab says so and Export > Essay is greyed out. Paragraphs written while the map had reasons stay listed under that note, and return to the essay once the map has reasons again.
 

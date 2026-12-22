@@ -44,7 +44,8 @@ The table lists the other term choices (ruling S6-T4-2). They are open to review
 | undercut (Argdown) | ondermijning | |
 | intermediate conclusion / inference rule | tussenconclusie / afleidingsregel | |
 | Plain text | Platte tekst | |
-| issues (status bar, Check) | tips | "Geen tips / 1 tip / 2 tips", matching "Genegeerde tips" |
+| hints (status bar, Check) | tips | "Geen tips / 1 tip / 2 tips", matching "Genegeerde tips"; English never says "issues" or "problems" for them |
+| dictionary, personal dictionary (spelling) | woordenboek, eigen woordenboek | never "woordenlijst" |
 | Nothing supports it (check) | Nog niet onderbouwd | |
 | Rate high / mid / low | Beoordeling: hoog / midden / laag | |
 | source type Assertion | Mededeling | avoids a clash with claim = bewering |

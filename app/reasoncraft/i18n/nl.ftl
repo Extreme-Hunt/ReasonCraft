@@ -1,6 +1,6 @@
 # ReasonCraft UI strings (Dutch).
 # Exactly the keys of en.ftl, with the same placeables (test-enforced).
-# Informal "je"; the fixed terms are listed in the step 6 task 4 report.
+# Informal "je"; the fixed terms are in docs/glossary-nl.md.
 
 app-name = ReasonCraft
 untitled = Naamloos
@@ -139,7 +139,7 @@ find-replaced = { $count } vervangen
 
 ## Spelling panel
 spell-title = Spelling
-spell-loading = Woordenlijst laden…
+spell-loading = Woordenboek laden…
 spell-checking = Controleren…
 spell-suggesting = …
 spell-done = Spellingcontrole klaar
@@ -150,11 +150,11 @@ spell-change = Wijzigen
 spell-change_all = Alles wijzigen
 spell-ignore = Negeren
 spell-ignore_all = Alles negeren
-spell-add = Aan woordenlijst toevoegen
+spell-add = Aan woordenboek toevoegen
 spell-close = Sluiten
 spell-close_name = Spelling sluiten
-spell-add_refused = Dit woord kan niet aan de woordenlijst worden toegevoegd.
-spell-load_failed = De woordenlijst kon niet worden geladen ({ $error }). Bewerken werkt gewoon, alleen zonder spellingcontrole.
+spell-add_refused = Dit woord kan niet aan het woordenboek worden toegevoegd.
+spell-load_failed = Het woordenboek kon niet worden geladen ({ $error }). Bewerken werkt gewoon, alleen zonder spellingcontrole.
 
 ## Evaluation
 eval-accept = Aanvaarden
@@ -282,8 +282,8 @@ settings-default_language_hint = Gebruikt door de taalgevoelige controles. Wijzi
 settings-default_language-ui = Zelfde als de interface
 settings-spellcheck = Spelling controleren in de taal van het document
 settings-spellcheck_hint = Onderstreept fout gespelde woorden terwijl je typt en zet Spelling (F7) aan.
-settings-dictionary = Eigen woordenlijst
-settings-dictionary-hint = De woorden die je hebt toegevoegd met Aan woordenlijst toevoegen. Ze gelden in elke taal.
+settings-dictionary = Eigen woordenboek
+settings-dictionary-hint = De woorden die je hebt toegevoegd met Aan woordenboek toevoegen. Ze gelden in elke taal.
 settings-dictionary-empty = Er staan nog geen woorden in.
 settings-dictionary-count = { $count ->
     [one] { $count } woord
@@ -292,7 +292,7 @@ settings-dictionary-count = { $count ->
 settings-dictionary-find = Een woord zoeken
 settings-dictionary-none = Geen woord gevonden.
 settings-dictionary-remove = Verwijderen
-settings-dictionary-remove_name = “{ $word }” uit je eigen woordenlijst verwijderen
+settings-dictionary-remove_name = “{ $word }” uit je eigen woordenboek verwijderen
 settings-autosave = Automatisch opslaan elke
 settings-autosave_unit = { " " }seconden
 settings-autosave_interval = Seconden tussen automatisch opslaan
@@ -300,15 +300,15 @@ settings-autosave_hint = Bewaart een kopie van niet-opgeslagen werk, zodat je he
 settings-ui_scale = Grootte van de interface
 settings-ui_scale_unit = { " " }%
 settings-reset = Standaardinstellingen herstellen
-settings-reset-hint = Zet alle instellingen terug zoals bij de eerste start. Je eigen woordenlijst blijft bewaard.
+settings-reset-hint = Zet alle instellingen terug zoals bij de eerste start. Je eigen woordenboek blijft bewaard.
 settings-reset-title = Alle instellingen herstellen?
-settings-reset-message = Elke instelling gaat terug naar de standaardwaarde: thema, talen, grootte van de interface, controles, exportkeuzes en de rest. Je eigen woordenlijst blijft bewaard.
+settings-reset-message = Elke instelling gaat terug naar de standaardwaarde: thema, talen, grootte van de interface, controles, exportkeuzes en de rest. Je eigen woordenboek blijft bewaard.
 settings-reset-cancel = Annuleren
 settings-reset-confirm = Herstellen
 settings-unreadable = Je instellingen konden niet worden gelezen, dus de standaardinstellingen worden gebruikt. Het oude bestand is bewaard als { $file }.
 settings-locked = Je instellingenbestand kan nu niet worden gelezen ({ $file }), dus de standaardinstellingen worden gebruikt. Het bestand blijft zoals het is, en wijzigingen in de instellingen worden niet bewaard.
-settings-dictionary_failed = Je eigen woordenlijst kan niet worden gelezen of geschreven: { $file }.
-settings-dictionary_damaged = Een deel van je eigen woordenlijst kon niet worden gelezen. De leesbare woorden zijn behouden en het oude bestand is { $file }.
+settings-dictionary_failed = Je eigen woordenboek kan niet worden gelezen of geschreven: { $file }.
+settings-dictionary_damaged = Een deel van je eigen woordenboek kon niet worden gelezen. De leesbare woorden zijn behouden en het oude bestand is { $file }.
 
 ## Recovery
 recovery-title = Niet-opgeslagen werk herstellen?
@@ -446,6 +446,15 @@ outline-tip-copy_all = Kopieer de opzet als platte tekst
 outline-copied = Gekopieerd
 outline-empty = (leeg)
 check-all_clear = Geen tips: alles ziet er goed uit. Goed gedaan!
+# In plaats van check-all_clear als er tips zijn genegeerd of controles uit
+# staan: daarna wat er is weggelaten.
+check-none_shown = Geen tips om te tonen.
+check-left_out-ignored = { $count ->
+    [one] { $count } genegeerde tip is weggelaten.
+   *[other] { $count } genegeerde tips zijn weggelaten.
+}
+check-left_out-off = Uitgezet in Bestand > Instellingen: { $checks }.
+check-left_out-all_off = Alle controles staan uit in Bestand > Instellingen.
 check-ignore = Negeren
 check-ignore_name = { $kind } negeren bij { $item }
 check-restore = Genegeerde tips tonen ({ $count })
@@ -801,7 +810,7 @@ help-key-find_prev = Vorige treffer
 help-key-spelling = Spelling controleren
 help-key-next_pane = Volgend paneel
 help-key-prev_pane = Vorig paneel
-help-key-help = Hulp bij het deel waar je bent
+help-key-help = Hulp bij het tabblad van het Tekstpaneel waar je bent, anders Aan de slag
 backstage-about = Over
 about-tagline = Een gratis opensource-app voor argumentkaarten en groeperingskaarten. Hij werkt volledig offline.
 about-licence = Licentie: { $licence }, naar keuze.
@@ -834,7 +843,7 @@ startup-stopped-body = ReasonCraft moest stoppen omdat het tekenen van het venst
 startup-stopped-log = Meer details staan in het crashlogboek: { $path }
 
 ## The crash log
-crash-last_time = ReasonCraft is de vorige keer gecrasht. Het crashlogboek is { $path } (Bestand → Over opent de map).
+crash-last_time = ReasonCraft is de vorige keer gecrasht. Het crashlogboek is { $path } (Bestand > Over opent de map).
 crash-last_time_no_log = ReasonCraft is de vorige keer gecrasht. Het crashlogboek kon niet worden geschreven.
 crash-folder_error-title = Kan de logmap niet openen
 crash-folder_error-message = De map van het crashlogboek kan niet worden geopend: { $detail }

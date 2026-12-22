@@ -9,6 +9,8 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - A crash log: after a crash or an internal fault, `crash.log` beside the recovery folder holds technical details for a bug report, without text from your maps, file names or your user folder. The next start after a crash says where it is, or that it could not be written, and File → About has **Open log folder**. Nothing is sent.
 - Page setup has the orientation **Automatic**, the new default: landscape for a map that is wider than tall, otherwise portrait. An orientation saved by an earlier version is kept.
 - File → Settings lists the words of the personal dictionary, each with **Remove**.
+- Snippets have **Move up** and **Move down**, so their order can be changed without dragging.
+- The Essay tab says above each statement what it is and how it is rated, in words. A rated line of the Outline does so in its tooltip and for screen readers.
 
 ### Fixed
 - When drawing the window fails while ReasonCraft runs, a message says so instead of the window just disappearing.
@@ -53,6 +55,16 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - A file whose language names a region, such as `nl-NL`, is spellchecked in that language instead of not at all.
 - An accent written as a character of its own, or a soft hyphen, no longer splits a word for the spelling check, and replacing the word replaces all of it. Finding whole words treats them the same way.
 - Words in other scripts than Latin and web addresses without `www.`, such as `example.com`, are no longer marked as misspelled.
+- Notes about the safety of your work, such as autosave that cannot run or a map that was cut as it opened, stay until you dismiss them. A note that does not fit in the status bar shows its full text in a tooltip.
+- Ctrl+F and Ctrl+H on an open find bar select the old query, so typing replaces it.
+- Undo and redo work while a button or a list row has the focus.
+- Screen readers announce only real switches as toggles; tabs, list rows and choices have their own roles. The margin and page-scale fields have full names.
+- An invalid link of a snippet stays in its field, with the hint, until it is corrected.
+- The Check tab no longer says that all is well when checks are turned off or hints are ignored; it says what was left out.
+- The status bar and the Check tab say "hints" everywhere, as the help does, instead of "issues" and "problems".
+- The help says which page F1 opens, and Evaluate → Clear → Map has one tooltip instead of two.
+- The note about a crash log shows its menu path without an empty box in place of the arrow.
+- In Dutch, the dictionary is called "woordenboek" everywhere.
 
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
