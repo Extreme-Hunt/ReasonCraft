@@ -259,8 +259,7 @@ pub fn poll(app: &mut ReasonCraftApp) {
         }
     }
     if arrived && let Some(ctx) = &app.egui_ctx {
-        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        crate::app::bring_to_front(ctx);
     }
     if !app.incoming.waiting.is_empty() && !app.dialog_open() {
         let paths = std::mem::take(&mut app.incoming.waiting);

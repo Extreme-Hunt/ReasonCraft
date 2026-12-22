@@ -200,6 +200,35 @@ fn handed_over_files_open_in_tabs_and_an_open_one_is_activated() {
     assert_eq!(app.active_tab().path.as_deref(), Some(a.as_path()));
 }
 
+/// A minimised window takes the files at once, so the launch opens no
+/// window of its own, and comes back to show them.
+#[test]
+fn a_minimised_window_takes_files_and_comes_back() {
+    use crate::app::logic_tests::{hidden_frame, shown_frame};
+    use egui::ViewportCommand;
+    let dir = tempfile::tempdir().unwrap();
+    let a = saved(dir.path(), "a.rcraft", "A");
+    let (mut app, tx) = app_with_inbox();
+    let ctx = egui::Context::default();
+    let (taken, was_taken) = mpsc::sync_channel(1);
+    tx.send(Handover {
+        paths: vec![a.clone()],
+        taken,
+    })
+    .unwrap();
+    let commands = hidden_frame(&mut app, &ctx, false);
+    assert!(was_taken.try_recv().is_ok(), "the launch gets its answer");
+    assert!(commands.contains(&ViewportCommand::Minimized(false)));
+    assert!(commands.contains(&ViewportCommand::Focus));
+    // Asked to close before it is shown: the files still open first.
+    let commands = hidden_frame(&mut app, &ctx, true);
+    assert!(commands.contains(&ViewportCommand::CancelClose));
+    shown_frame(&mut app, &ctx, false);
+    crate::file_ops::wait_for_opens(&mut app);
+    assert!(!app.close_confirmed());
+    assert_eq!(app.active_tab().path.as_deref(), Some(a.as_path()));
+}
+
 #[test]
 fn handed_over_files_wait_for_an_open_dialog() {
     let dir = tempfile::tempdir().unwrap();

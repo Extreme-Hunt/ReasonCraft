@@ -87,6 +87,11 @@ impl SaveJobs {
         !self.running.is_empty()
     }
 
+    /// Whether no save is being written and none left anything to do.
+    pub(crate) fn settled(&self) -> bool {
+        self.running.is_empty() && self.next.is_empty()
+    }
+
     /// Whether a save being written, or what one left to do, carries on a
     /// window close.
     pub(super) fn part_of_window_close(&self) -> bool {
