@@ -314,3 +314,39 @@ fn stale_hit_resumes_from_its_place() {
     assert_eq!((hit.node, hit.range), (one, 0..3), "the hit before it");
     h.run();
 }
+
+/// Opening the bar again, from the map or from the bar itself, selects the
+/// old query: what is typed next replaces it.
+#[test]
+fn opening_the_bar_again_selects_the_old_query() {
+    let (d, _) = doc("Claim");
+    let mut h = harness(d, FakeDialogs::default());
+    h.key_press_modifiers(Modifiers::COMMAND, Key::F);
+    h.run();
+    h.get_by_label(&t("find.query")).type_text("cat");
+    h.run();
+    let query = |h: &H| h.state().tabs[0].find.query.clone();
+    for (key, typed) in [(Key::F, "dog"), (Key::H, "caf\u{e9}"), (Key::F, "claim")] {
+        h.key_press_modifiers(Modifiers::COMMAND, key);
+        h.run();
+        assert!(focused(&h, "find.query"));
+        h.get_by_label(&t("find.query")).type_text(typed);
+        h.run();
+        assert_eq!(query(&h), typed);
+    }
+    // Typing on, and F3 with a query, select nothing.
+    h.key_press(Key::F3);
+    h.run();
+    h.get_by_label(&t("find.query")).type_text("s");
+    h.run();
+    assert_eq!(query(&h), "claims");
+    // From the map, with the bar still open.
+    h.ctx
+        .memory_mut(|m| m.surrender_focus(m.focused().unwrap()));
+    h.run();
+    h.key_press_modifiers(Modifiers::COMMAND, Key::F);
+    h.run();
+    h.get_by_label(&t("find.query")).type_text("dog");
+    h.run();
+    assert_eq!(query(&h), "dog");
+}
