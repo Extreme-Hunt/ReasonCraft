@@ -3,8 +3,9 @@
   PE header checks for the release exe, dot-sourced by package.ps1 and test-packaging-script.ps1.
 .DESCRIPTION
   Assert-ReleaseExe stops a build from being packaged when the exe is for another machine than
-  its label, would open a console window, needs the Visual C++ runtime (the release links
-  the C runtime statically, +crt-static, so the MSI and the portable zip need no redistributable),
+  its label, would open a console window, needs a C runtime DLL (the release links the C runtime
+  statically, +crt-static, so the MSI and the portable zip need no redistributable; msvcrt.dll is in
+  every Windows, but importing it marks a build with the GNU toolchain, which ignores build.rs's flag),
   or would look for its imported DLLs outside System32 (DLL planting; build.rs sets the flag).
 #>
 
@@ -100,8 +101,8 @@ function Assert-ReleaseExe([string] $Path, [string] $Arch) {
   if ($header.Machine -ne $wanted) {
     throw "$name is for machine 0x$('{0:X}' -f $header.Machine), expected 0x$('{0:X}' -f $wanted) ($Arch)"
   }
-  $crt = @(Get-PeImports $Path | Where-Object { $_ -match '^(vcruntime|msvcp)\d+.*\.dll$|^api-ms-win-crt-' })
-  if ($crt.Count) { throw "$name imports the C runtime ($($crt -join ', ')); build with +crt-static" }
+  $crt = @(Get-PeImports $Path | Where-Object { $_ -match '^(vcruntime|msvcp)\d+.*\.dll$|^api-ms-win-crt-|^msvcrt\.dll$' })
+  if ($crt.Count) { throw "$name imports the C runtime ($($crt -join ', ')); build for the MSVC target with +crt-static, as package.ps1 does" }
   if ($header.Subsystem -ne 2) { throw "$name has PE subsystem $($header.Subsystem), expected 2 (Windows GUI)" }
   # 0x800 = LOAD_LIBRARY_SEARCH_SYSTEM32, from build.rs: no imported DLL from a planted copy.
   $flags = Get-PeDependentLoadFlags $Path
