@@ -5,43 +5,28 @@
 use eframe::egui;
 
 use crate::app::ReasonCraftApp;
-use crate::canvas::opening::SETTLE_SECS;
+use crate::canvas::opening::user_acted;
 
 /// In a window narrower than this, in points, the panel starts closed.
 pub const OPEN_FROM: f32 = 1100.0;
 
 /// Where the panel's start is.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub(crate) enum PanelStart {
-    /// It was last set to `open`, first at `since` (egui time; `None`
-    /// before the first frame). The window may still get its size.
-    Settling { since: Option<f64>, open: bool },
+    /// Not shown yet.
+    #[default]
+    Waiting,
+    /// Open or not for the window's `width` in points. The window may
+    /// still get its size, however long the start takes.
+    Set { open: bool, width: f32 },
     /// It is as the user has it.
     Done,
 }
 
-impl Default for PanelStart {
-    fn default() -> Self {
-        PanelStart::Settling {
-            since: None,
-            open: true,
-        }
-    }
-}
-
-/// Open or close the Building panel for the window's width while the app
-/// starts, unless the user changed it meanwhile.
+/// Open or close the Building panel for the window's width until the user
+/// does something, in the panel or elsewhere.
 pub(super) fn building(ctx: &egui::Context, app: &mut ReasonCraftApp) {
-    let PanelStart::Settling { since, open } = app.panel_start else {
-        return;
-    };
     if !ctx.content_rect().is_positive() {
-        return;
-    }
-    let now = ctx.input(|i| i.time);
-    let since = since.unwrap_or(now);
-    if app.left_panel != open || now - since > SETTLE_SECS {
-        app.panel_start = PanelStart::Done;
         return;
     }
     // The interface size of the settings applies from the next frame on:
@@ -49,9 +34,20 @@ pub(super) fn building(ctx: &egui::Context, app: &mut ReasonCraftApp) {
     let native = ctx.native_pixels_per_point().unwrap_or(1.0);
     let scale = native * app.settings.ui_scale_factor();
     let width = ctx.content_rect().width() * ctx.pixels_per_point() / scale;
+    match app.panel_start {
+        PanelStart::Done => return,
+        PanelStart::Set { open, width: seen } => {
+            // Input on a frame with a new width came before it was seen.
+            if app.left_panel != open || (user_acted(ctx) && seen == width) {
+                app.panel_start = PanelStart::Done;
+                return;
+            }
+        }
+        PanelStart::Waiting => {}
+    }
     app.left_panel = width >= OPEN_FROM;
-    app.panel_start = PanelStart::Settling {
-        since: Some(since),
+    app.panel_start = PanelStart::Set {
         open: app.left_panel,
+        width,
     };
 }
