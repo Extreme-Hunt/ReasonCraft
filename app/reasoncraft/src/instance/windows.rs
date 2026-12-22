@@ -44,8 +44,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
 
 use super::Elected;
 
-/// A connection: the client's or the server's end of the pipe.
-pub(super) type Conn = File;
+mod conn;
+pub(super) use conn::{Conn, finish, set_timeouts};
 
 /// The first copy's pipe, with one instance always waiting for the next
 /// launch (so the name never lapses between two of them).
@@ -87,7 +87,7 @@ impl Server {
         // The next instance first, so the name stays taken.
         let next = create_instance(&self.name, &self.access, false)?;
         let current = std::mem::replace(&mut self.waiting, next);
-        connected.map(|()| File::from(current))
+        connected.map(|()| Conn::new(File::from(current)))
     }
 }
 
@@ -117,7 +117,7 @@ pub(super) fn connect(scope: &str, deadline: Instant) -> io::Result<Conn> {
                 // over to may come to the front. Best effort.
                 // SAFETY: takes a process id only.
                 unsafe { AllowSetForegroundWindow(server_pid(&pipe)?) };
-                return Ok(pipe);
+                return Ok(Conn::new(pipe));
             }
             Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY as i32) => {
                 let left = deadline.saturating_duration_since(Instant::now());
@@ -133,18 +133,10 @@ pub(super) fn connect(scope: &str, deadline: Instant) -> io::Result<Conn> {
     }
 }
 
-/// Nothing to set: reads and writes are bounded by the waiting thread.
-pub(super) fn set_timeouts(_: &Conn, _: std::time::Duration) {}
-
 /// Whether `e` means that no copy serves the scope (any more): try to
 /// become it.
 pub(super) fn not_there(e: &io::Error) -> bool {
     e.kind() == io::ErrorKind::NotFound
-}
-
-/// Make sure the other end read everything before the pipe closes.
-pub(super) fn finish(conn: &Conn) {
-    let _ = conn.sync_all();
 }
 
 /// `\\.\pipe\<app>-<user SID>-<session>-<scope>`.
