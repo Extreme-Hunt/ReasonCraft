@@ -98,7 +98,9 @@ fn restored_doc_save_asks_when_original_changed() {
     wait(&mut app);
     let mut h = harness(app);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
-    h.run();
+    // The worker sees that the file changed, however long that takes.
+    h.run_steps(2);
+    settle(&mut h);
     assert!(matches!(
         h.state().modal,
         Some(Modal::ConfirmReplace {

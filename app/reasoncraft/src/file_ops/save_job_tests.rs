@@ -270,6 +270,8 @@ fn a_window_close_asked_while_a_save_fails_waits_behind_its_error() {
     let dir = tempfile::tempdir().unwrap();
     let fake = FakeDialogs::default();
     let (mut app, hold) = three_dirty_tabs(&fake);
+    // The close waits for the save to fail, however long that takes.
+    app.saves.window_close_wait = Some(Hold::MAX_WAIT);
     fake.set_save(dir.path().join("missing").join("a.rcraft"));
     apply(&mut app, Action::CloseTab(0));
     apply(&mut app, Action::ResolveUnsaved(UnsavedChoice::Save));

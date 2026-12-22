@@ -179,7 +179,7 @@ pub fn request_close_window(app: &mut ReasonCraftApp) {
     if window_closing(app) {
         return;
     }
-    save_job::wait_at_most(app, save_job::WINDOW_CLOSE_WAIT);
+    save_job::wait_for_window_close(app);
     app.link_edit = None;
     app.export_dialog = None;
     for tab in &mut app.tabs {

@@ -1,6 +1,6 @@
 //! UI tests for file operations: save, open, close prompts.
 
-use crate::common::{build, settle};
+use crate::common::{WAIT, build, settle};
 use eframe::egui;
 use egui_kittest::{Harness, kittest::Queryable};
 use reasoncraft::ReasonCraftApp;
@@ -315,8 +315,11 @@ fn chosen_rcraft_name_saves_without_extra_confirm() {
     assert!(!h.state().active_tab().is_dirty());
 }
 
+/// Two tabs with unsaved work. A window close waits for its save, however
+/// slow the disk, before it goes on.
 fn two_dirty_tabs() -> (Harness<'static, ReasonCraftApp>, FakeDialogs) {
     let (mut h, fake) = file_harness();
+    h.state_mut().saves.window_close_wait = Some(WAIT);
     h.run();
     type_claim(&mut h, "One");
     h.get_by_label(&t("tabs.new")).click();
