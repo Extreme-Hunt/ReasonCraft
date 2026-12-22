@@ -81,24 +81,8 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         .get(&tab.doc, tab.revision(), &measure, &params);
     let layout = &*kept;
 
-    let now = ctx.input(|i| i.time);
-    let opening = tab.opening.wants_view(&tab.camera, tab.viewport, rect, now);
-    if opening && let Some(claim) = layout.boxes.get(&tab.doc.root) {
-        let to = tab.doc.layout_direction;
-        tab.camera
-            .open(paint::content_bounds(layout), *claim, to, rect);
-        tab.opening.shown(tab.camera, now);
-    } else if let Some(old) = tab.viewport
-        && old != rect
-    {
-        tab.camera.follow_resize(old, rect);
-        // The box being edited stays in view as the window shrinks.
-        if let Some(edited) = tab.editing()
-            && let Some(world) = layout.boxes.get(&edited)
-        {
-            tab.camera.reveal(*world, rect, camera::REVEAL_MARGIN);
-        }
-    }
+    let acted = opening::user_acted(&ctx);
+    opening::follow_canvas(tab, layout, rect, settings.minimap, acted);
     tab.viewport = Some(rect);
     if tab.fit_pending {
         tab.camera.fit(paint::content_bounds(layout), rect);

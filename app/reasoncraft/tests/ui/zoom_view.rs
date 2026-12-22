@@ -6,7 +6,7 @@ use eframe::egui::{Key, Modifiers, Rect};
 use reasoncraft::canvas::measure::EguiMeasure;
 use reasoncraft_core::{Item, NodeId};
 
-/// The 117-box sample map, fitted to the view.
+/// The 117-box sample map, as it opens: at its main claim.
 fn sample() -> H {
     let doc = reasoncraft_core::fixtures::sample_iot_like(117);
     let mut h = build(app_with_doc(doc));

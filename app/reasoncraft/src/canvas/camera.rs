@@ -80,14 +80,36 @@ impl Camera {
     }
 
     /// The first view of an opened map: [`fit`](Self::fit), unless that
-    /// takes a zoom below [`OPEN_ZOOM_MIN`]. Then, at that zoom, the main
-    /// `claim` is at the edge of the view its children grow away from (the
-    /// top for a map laid out top-down) and centred along that edge.
-    pub fn open(&mut self, bounds: Rect, claim: Rect, to: LayoutDirection, viewport: Rect) {
+    /// takes a zoom below [`OPEN_ZOOM_MIN`]; then [`start_at`](Self::start_at)
+    /// the main `claim`, and true.
+    pub fn open(
+        &mut self,
+        bounds: Rect,
+        claim: Rect,
+        to: LayoutDirection,
+        viewport: Rect,
+        covered: Option<Rect>,
+    ) -> bool {
         self.fit(bounds, viewport);
-        if self.zoom >= OPEN_ZOOM_MIN {
-            return;
+        let at_claim = self.zoom < OPEN_ZOOM_MIN;
+        if at_claim {
+            self.start_at(claim, to, viewport, covered);
         }
+        at_claim
+    }
+
+    /// Show the map at [`OPEN_ZOOM_MIN`] with its main `claim` at the edge
+    /// of the view its children grow away from (the top for a map laid out
+    /// top-down), centred along that edge. Where that is under something
+    /// drawn over the view (`covered`, on screen), the claim goes to the
+    /// left of it or above it, whichever is nearer.
+    pub fn start_at(
+        &mut self,
+        claim: Rect,
+        to: LayoutDirection,
+        viewport: Rect,
+        covered: Option<Rect>,
+    ) {
         self.center_on(claim, viewport, OPEN_ZOOM_MIN);
         let shown = self.world_rect_to_screen(claim);
         let view = viewport.shrink(REVEAL_MARGIN);
@@ -96,6 +118,17 @@ impl Camera {
             LayoutDirection::BottomUp => self.offset.y += view.bottom() - shown.bottom(),
             LayoutDirection::LeftRight => self.offset.x += view.left() - shown.left(),
         }
+        let shown = self.world_rect_to_screen(claim);
+        let Some(covered) = covered.filter(|c| c.intersects(shown)) else {
+            return;
+        };
+        let left = egui::vec2(covered.left() - shown.right(), 0.0);
+        let up = egui::vec2(0.0, covered.top() - shown.bottom());
+        let nearest = [left, up]
+            .into_iter()
+            .filter(|by| viewport.contains_rect(shown.translate(*by)))
+            .min_by(|a, b| a.length().total_cmp(&b.length()));
+        self.offset += nearest.unwrap_or_default();
     }
 
     /// Show all of world rect `item` centred in `viewport`, with

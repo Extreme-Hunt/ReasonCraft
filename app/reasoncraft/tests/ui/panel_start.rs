@@ -1,7 +1,7 @@
 //! The Building panel starts closed in a window under 1100 points wide,
 //! and is the user's from then on.
 
-use eframe::egui::vec2;
+use eframe::egui::{Key, vec2};
 use reasoncraft::ReasonCraftApp;
 use reasoncraft::actions::{Action, Panel};
 
@@ -65,14 +65,31 @@ fn a_choice_of_the_user_stands() {
     assert!(!h.state().left_panel, "closed in a wide one");
 }
 
-/// Narrowing the window later closes nothing.
+/// Narrowing the window once the app is in use closes nothing.
 #[test]
-fn a_later_resize_changes_nothing() {
+fn a_resize_in_use_changes_nothing() {
     let mut h = at(1400.0, 1.0);
-    for _ in 0..10 {
-        h.step();
-    }
+    h.key_press(Key::F24);
+    h.run();
     h.set_size(vec2(900.0, 800.0));
     h.run();
     assert!(h.state().left_panel);
+}
+
+/// A window that gets its size long after its first frame, on a slow
+/// start, still decides.
+#[test]
+fn a_window_sized_late_decides() {
+    let mut h = common::builder()
+        .with_size(vec2(900.0, 700.0))
+        .with_step_dt(1.2)
+        .build_ui_state(
+            |ui, app: &mut ReasonCraftApp| app.show(ui),
+            ReasonCraftApp::new_for_test(),
+        );
+    h.run_steps(5);
+    assert!(!h.state().left_panel);
+    h.set_size(vec2(1600.0, 900.0));
+    h.run();
+    assert!(h.state().left_panel, "maximised late");
 }
