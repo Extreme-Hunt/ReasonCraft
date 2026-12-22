@@ -69,11 +69,9 @@ pub(super) fn section(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens, 
         };
         ui.label(RichText::new(text).color(tk.text_muted));
     });
-    if count == 0 {
-        find.clear();
-    }
     let mut above = before.clone();
-    if count > SHOWN || !find.is_empty() {
+    let in_use = !find.is_empty() || ui.memory(|m| m.has_focus(find_id));
+    if count > SHOWN || in_use {
         let label = t("settings.dictionary.find");
         let field = TextEdit::singleline(&mut find)
             .id(find_id)
