@@ -256,6 +256,8 @@ mod elbow_tests;
 #[cfg(test)]
 mod fan_tests;
 #[cfg(test)]
+mod skip_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod words_tests;

@@ -132,7 +132,11 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         pending.push(Action::Select(hit.map(Item::from)));
     }
 
-    let leads = marks_leads(layout, &measure, tab.camera.zoom);
+    let cam = tab.camera;
+    // Marks a few px outside are drawn too (see `Pass::visible`).
+    let seen = ui.clip_rect().expand(8.0);
+    let view = Rect::from_min_max(cam.screen_to_world(seen.min), cam.screen_to_world(seen.max));
+    let leads = marks_leads(layout, &measure, cam.zoom, view);
     let find_hits = if tab.find.open {
         tab.find_hits().iter().map(|h| h.node).collect()
     } else {
