@@ -88,6 +88,22 @@ fn match_case_and_whole_word() {
     assert_eq!(find_all(&d, "aa", word)[0].range, 4..6);
 }
 
+/// An accent or soft hyphen after the hit belongs to a longer word:
+/// replacing "cafe" must not leave its accent behind.
+#[test]
+fn whole_words_end_after_their_marks_and_soft_hyphens() {
+    let opts = FindOptions {
+        match_case: true,
+        whole_word: true,
+    };
+    let text = "cafe\u{301} cafe\u{ad}s my\u{ad}cafe cafe.";
+    let mut d = Document::new(text);
+    assert_eq!(find_all(&d, "cafe", opts).len(), 1);
+    assert_eq!(d.replace_all("cafe", "bar", opts).count, 1);
+    let end = text.len() - "cafe.".len();
+    assert_eq!(d.boxes[&d.root].text, format!("{}bar.", &text[..end]));
+}
+
 #[test]
 fn case_fold_with_length_change_is_safe() {
     let d = Document::new("İstanbul STRASSE straße");
