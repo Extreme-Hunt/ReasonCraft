@@ -8,8 +8,8 @@
 //! no sources. Blank text, notes and sources are refused.
 
 use reasoncraft_core::{
-    BoxKind, CardKind, Document, Item, NewItem, NewLoose, NodeId, Parent, SnippetSource,
-    can_attach, kind_accepts,
+    BoxKind, CardKind, Document, Item, MAX_BOX_CHARS, NewItem, NewLoose, NodeId, Parent,
+    SnippetSource, can_attach, caps, kind_accepts,
 };
 
 use crate::doc_tab::DocTab;
@@ -36,6 +36,12 @@ fn new_item(doc: &Document, to: Parent) -> Option<NewItem> {
 /// Whether `text` may be dropped on `to`.
 pub(super) fn allowed(doc: &Document, text: &str, to: Parent) -> bool {
     !text.trim().is_empty() && new_item(doc, to).is_some_and(|new| can_attach(doc, to, new))
+}
+
+/// Whether [`insert`] cuts `text`, as it is longer than a box holds.
+pub(super) fn too_long(text: &str) -> bool {
+    let text = text.trim();
+    caps::capped_len(text, MAX_BOX_CHARS) < text.len()
 }
 
 /// Add `text` (trimmed) at `to`, with `source` under the new premise, as
