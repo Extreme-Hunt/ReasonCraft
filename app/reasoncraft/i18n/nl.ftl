@@ -56,9 +56,9 @@ group-sources = Bronnen
 
 ## Commands
 action-new = Nieuw
-action-open = Openen
+action-open = Openen…
 action-save = Opslaan
-action-save_as = Opslaan als
+action-save_as = Opslaan als…
 action-import_argdown = Argdown importeren…
 action-undo = Ongedaan maken
 action-redo = Opnieuw
@@ -299,7 +299,7 @@ settings-autosave_interval = Seconden tussen automatisch opslaan
 settings-autosave_hint = Bewaart een kopie van niet-opgeslagen werk, zodat je het na een crash kunt herstellen. Je bestanden worden alleen geschreven als je opslaat.
 settings-ui_scale = Grootte van de interface
 settings-ui_scale_unit = { " " }%
-settings-reset = Standaardinstellingen herstellen
+settings-reset = Standaardinstellingen herstellen…
 settings-reset-hint = Zet alle instellingen terug zoals bij de eerste start. Je eigen woordenboek blijft bewaard.
 settings-reset-title = Alle instellingen herstellen?
 settings-reset-message = Elke instelling gaat terug naar de standaardwaarde: thema, talen, grootte van de interface, controles, exportkeuzes en de rest. Je eigen woordenboek blijft bewaard.

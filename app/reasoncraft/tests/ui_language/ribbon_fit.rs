@@ -104,7 +104,7 @@ fn ribbon_fits_in_dutch_at_1280() {
             args.set("group", group.to_owned());
             i18n::t_args("ribbon.group_more", &args)
         };
-        let icon_only = |r: Rect| r.width() <= 28.5 && r.height() <= 22.5;
+        let icon_only = |r: Rect| r.width() <= 28.5 && r.height() <= 24.5;
         for (name, rect) in buttons
             .iter()
             .filter(|(n, r)| !arrows.contains(n) && !icon_only(*r))

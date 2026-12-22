@@ -9,6 +9,7 @@ use crate::a11y::{choice_button, item};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::i18n::{FluentArgs, t, t_args};
+use crate::theme::CONTROL_H;
 
 const HEIGHT: f32 = 30.0;
 /// The most characters of a document's name a tab shows.
@@ -35,7 +36,7 @@ const MIN_CHIP: f32 = 88.0;
 const MAX_CHIP: f32 = 240.0;
 const CHIP_PAD: f32 = 52.0;
 /// The "+" and the menu of all tabs.
-const BUTTON: f32 = 24.0;
+const BUTTON: f32 = CONTROL_H;
 const GAP: f32 = 2.0;
 
 /// The chips the row shows and their widths, when it has `room` px.
@@ -156,10 +157,7 @@ fn all_tabs_menu(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         for i in 0..app.tabs.len() {
             let on = i == app.active;
             let title = app.tabs[i].title();
-            if ui
-                .add(choice_button(on, Button::selectable(on, title)))
-                .clicked()
-            {
+            if ui.add(choice_button(on, Button::new(title))).clicked() {
                 app.push(Action::ActivateTab(i));
             }
         }
@@ -204,11 +202,11 @@ fn tab_chip(ui: &mut egui::Ui, app: &mut ReasonCraftApp, i: usize, width: f32) {
     let close_label = t_args("tabs.close", &args);
     let close_rect = egui::Rect::from_center_size(
         rect.right_center() - Vec2::new(16.0, 0.0),
-        Vec2::splat(20.0),
+        Vec2::splat(CONTROL_H),
     );
     let surface = fill;
     let close = ui.put(close_rect, |ui: &mut egui::Ui| {
-        icon_button(ui, Icon::Close, &close_label, 20.0, true, &tk, surface)
+        icon_button(ui, Icon::Close, &close_label, CONTROL_H, true, &tk, surface)
     });
 
     if close.clicked() {

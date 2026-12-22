@@ -7,7 +7,7 @@
 //! bar and gives the keys back to the map.
 
 use eframe::egui::{
-    self, Button, Frame, Id, Key, Margin, Modifiers, RichText, Role, TextEdit, Ui, WidgetInfo,
+    self, Button, Frame, Id, Key, Margin, Modifiers, RichText, Role, Ui, WidgetInfo,
     text::CCursorRange, text_edit::TextEditState,
 };
 use reasoncraft_core::FindOptions;
@@ -19,7 +19,8 @@ use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args};
-use crate::theme::Tokens;
+use crate::shell::controls::{option, single_line};
+use crate::theme::{CONTROL_H, Tokens};
 
 /// The width of the query and the replacement field; less when the map
 /// is narrower.
@@ -109,7 +110,7 @@ fn bar(ui: &mut Ui, tab: &mut DocTab, tk: &Tokens, out: &mut Vec<Action>) {
         let hint = t("find.query");
         let mut query = tab.find.query.clone();
         let resp = ui.add(
-            TextEdit::singleline(&mut query)
+            single_line(&mut query)
                 .id(query_id)
                 .hint_text(&hint)
                 .desired_width(field_width(ui)),
@@ -121,7 +122,7 @@ fn bar(ui: &mut Ui, tab: &mut DocTab, tk: &Tokens, out: &mut Vec<Action>) {
         let opts = tab.find.opts;
         // The glyph (Aa, W) shows; the tooltip text is the name.
         let toggle = |ui: &mut Ui, on: bool, key: &str, tip: &str| {
-            let resp = ui.add(Button::selectable(on, t(key)));
+            let resp = option(ui, on, t(key));
             labelled(resp, t(tip)).on_hover_text(t(tip)).clicked()
         };
         if toggle(
@@ -166,7 +167,17 @@ fn bar(ui: &mut Ui, tab: &mut DocTab, tk: &Tokens, out: &mut Vec<Action>) {
         if ui.add_enabled(found, Button::new(t("find.next"))).clicked() {
             out.push(Action::FindNext);
         }
-        if icon_button(ui, Icon::Close, &t("find.close"), 22.0, true, tk, tk.panel).clicked() {
+        if icon_button(
+            ui,
+            Icon::Close,
+            &t("find.close"),
+            CONTROL_H,
+            true,
+            tk,
+            tk.panel,
+        )
+        .clicked()
+        {
             out.push(Action::CloseFind);
         }
     });
@@ -177,7 +188,7 @@ fn bar(ui: &mut Ui, tab: &mut DocTab, tk: &Tokens, out: &mut Vec<Action>) {
         let hint = t("find.replacement");
         let mut text = tab.find.replacement.clone();
         let resp = ui.add(
-            TextEdit::singleline(&mut text)
+            single_line(&mut text)
                 .id(replace_id)
                 .hint_text(&hint)
                 // No replacement can make a box longer than its cap.

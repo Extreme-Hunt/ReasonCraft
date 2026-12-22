@@ -3,6 +3,7 @@
 
 use eframe::egui::{self, DragValue, RichText, Ui};
 
+use super::controls::{DialogButton, dialog_buttons, option};
 use crate::a11y::{choice, labelled};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
@@ -59,6 +60,10 @@ impl ExportDialog {
 const TILE_SCALE: std::ops::RangeInclusive<f32> = 0.25..=4.0;
 const MARGIN_MM: std::ops::RangeInclusive<f32> = 0.0..=40.0;
 
+/// The height of the dialog without its options: margins, heading and
+/// buttons.
+const AROUND_OPTIONS: f32 = 130.0;
+
 /// Draw the open export or page setup dialog, if any, and queue the answer.
 pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
     let Some(mut dialog) = app.export_dialog.clone() else {
@@ -88,28 +93,32 @@ pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
         ui.spacing_mut().item_spacing.y = 8.0;
         crate::a11y::name_dialog(ui, &title);
         ui.label(RichText::new(&title).strong().size(16.0).color(tk.box_text));
-        match dialog.format {
-            Some(format) => image_options(ui, &tk, format, &mut dialog, has_selection),
-            None => page_options(ui, &tk, &mut dialog.page),
-        }
+        // In a low window the options scroll: the buttons stay in view.
+        egui::ScrollArea::vertical()
+            .max_height(ui.ctx().content_rect().height() - AROUND_OPTIONS)
+            .show(ui, |ui| match dialog.format {
+                Some(format) => image_options(ui, &tk, format, &mut dialog, has_selection),
+                None => page_options(ui, &tk, &mut dialog.page),
+            });
         ui.add_space(6.0);
         let mut answer = None;
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let confirm = match dialog.format {
-                Some(_) => t("export.dialog.export"),
-                None => t("export.dialog.ok"),
-            };
-            let confirm = ui.button(confirm);
-            if opened {
-                confirm.request_focus();
-            }
-            if confirm.clicked() || enter {
-                answer = Some(dialog.confirm());
-            }
-            if ui.button(t("export.dialog.cancel")).clicked() {
-                answer = Some(Action::CloseExportDialog);
-            }
-        });
+        let confirm = match dialog.format {
+            Some(_) => t("export.dialog.export"),
+            None => t("export.dialog.ok"),
+        };
+        let buttons = vec![
+            DialogButton::new(confirm).primary(true),
+            DialogButton::new(t("export.dialog.cancel")),
+        ];
+        let row = dialog_buttons(ui, &tk, buttons);
+        if opened {
+            row[0].request_focus();
+        }
+        if row[0].clicked() || enter {
+            answer = Some(dialog.confirm());
+        } else if row[1].clicked() {
+            answer = Some(Action::CloseExportDialog);
+        }
         answer
     });
     let cancel = response.should_close().then_some(Action::CloseExportDialog);
@@ -150,7 +159,9 @@ fn image_options(
                     let mut args = FluentArgs::new();
                     args.set("scale", scale);
                     let label = t_args("export.png.scale_value", &args);
-                    choice(ui.selectable_value(&mut opts.png_scale, scale, label));
+                    if choice(option(ui, opts.png_scale == scale, label)).clicked() {
+                        opts.png_scale = scale;
+                    }
                 }
             });
             ui.checkbox(&mut opts.transparent, t("export.png.transparent"));

@@ -4,13 +4,13 @@
 //! Change all, Ignore, Ignore all, Add to dictionary and Close.
 
 use eframe::egui::{
-    self, Button, FontId, Frame, Id, Margin, Rect, RichText, Role, Stroke, TextEdit, Ui,
-    WidgetInfo,
+    self, Button, FontId, Frame, Id, Margin, Rect, RichText, Role, Stroke, Ui, WidgetInfo,
     text::{LayoutJob, TextFormat},
 };
 
 use reasoncraft_core::FindHit;
 
+use super::controls::{option, single_line};
 use crate::a11y::{choice, labelled};
 use crate::actions::{Action, Spelling};
 use crate::doc_tab::DocTab;
@@ -195,7 +195,7 @@ fn details(
             ui.horizontal_wrapped(|ui| {
                 for s in found {
                     let on = pass.replacement == *s;
-                    if choice(ui.selectable_label(on, s.as_str())).clicked() {
+                    if choice(option(ui, on, s.as_str())).clicked() {
                         pass.replacement = s.clone();
                     }
                 }
@@ -204,7 +204,7 @@ fn details(
     }
     let label = t("spell.change_to");
     let resp = ui.add(
-        TextEdit::singleline(&mut pass.replacement)
+        single_line(&mut pass.replacement)
             .id(field_id)
             .hint_text(&label)
             .desired_width(f32::INFINITY),

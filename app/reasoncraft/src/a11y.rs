@@ -3,6 +3,7 @@
 use eframe::egui::{self, Id, Response, Role, WidgetInfo, accesskit};
 
 use crate::i18n::{FluentArgs, t_args};
+use crate::shell::controls::with_on_look;
 
 /// `response` announced by `name` instead of its visible text (a glyph
 /// such as `Aa`, or a word that only its surroundings make clear). It
@@ -56,9 +57,9 @@ pub fn choice(response: Response) -> Response {
     response
 }
 
-/// `button` as a [`choice`], on when `on`.
+/// `button` as a [`choice`] in a menu, on when `on`.
 pub fn choice_button<'a>(on: bool, button: egui::Button<'a>) -> impl egui::Widget + 'a {
-    move |ui: &mut egui::Ui| choice(ui.add(button.selected(on)))
+    move |ui: &mut egui::Ui| choice(with_on_look(ui, on, |ui| ui.add(button.selected(on))))
 }
 
 /// Name the widget `id` that egui made itself (a panel's resize handle),

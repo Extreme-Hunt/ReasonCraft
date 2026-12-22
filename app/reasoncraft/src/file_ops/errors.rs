@@ -69,6 +69,12 @@ pub fn error_key(op: FileOp, err: &FileError) -> &'static str {
     }
 }
 
+/// The name of Save As inside a sentence: without its button's "…".
+fn save_as_name() -> String {
+    let label = crate::i18n::t("action.save_as");
+    label.trim_end_matches('…').to_owned()
+}
+
 /// The user-facing explanation of `err`.
 pub fn error_text(op: FileOp, err: &FileError) -> String {
     let mut args = FluentArgs::new();
@@ -83,7 +89,7 @@ pub fn error_text(op: FileOp, err: &FileError) -> String {
         }
         FileError::Io(e) => {
             args.set("detail", io_detail(e));
-            args.set("save_as", crate::i18n::t("action.save_as"));
+            args.set("save_as", save_as_name());
         }
         FileError::Malformed(detail) => args.set("detail", detail.clone()),
         // Its detail is for the console (see `show_error`), not the user.
@@ -180,6 +186,6 @@ mod tests {
     #[test]
     fn the_read_only_message_points_to_save_as() {
         let text = error_text(Save, &io_err(io::ErrorKind::PermissionDenied));
-        assert!(text.contains(&crate::i18n::t("action.save_as")), "{text}");
+        assert!(text.contains("Save As to"), "{text}");
     }
 }

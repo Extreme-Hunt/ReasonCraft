@@ -3,7 +3,7 @@
 //! documents a crash left behind?", the report of an Argdown import, or
 //! "put every setting back to its default?".
 
-use eframe::egui::{self, Role, WidgetInfo};
+use eframe::egui;
 
 use crate::actions::{Action, UnsavedChoice};
 use crate::app::ReasonCraftApp;
@@ -11,6 +11,7 @@ use crate::doc_tab::DocTab;
 use crate::file_ops::Modal;
 use crate::i18n::{FluentArgs, t, t_args};
 use crate::recovery::{RecoveredDoc, RecoveryChoice};
+use crate::shell::controls::{DialogButton, dialog_buttons};
 
 /// A modal button: visible text key, accessible name key, action.
 type Button = (&'static str, &'static str, Action);
@@ -61,20 +62,25 @@ pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
             });
         }
         let mut answer = None;
-        // Laid out right to left, so the first button sits rightmost.
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            for (i, (text, name, action)) in buttons.into_iter().enumerate() {
-                let resp = ui.button(t(text));
+        // The default is the one that looks it: Cancel where the other
+        // answer loses something.
+        let row = (buttons.iter().enumerate())
+            .map(|(i, (text, name, _))| {
                 // A name of its own, so it differs from the title bar's Save.
-                resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, t(name)));
-                if i == default && opened {
-                    resp.request_focus();
-                }
-                if resp.clicked() || (i == default && enter) {
-                    answer = Some(action);
-                }
+                DialogButton::new(t(text))
+                    .named(t(name))
+                    .primary(i == default)
+            })
+            .collect();
+        let row = dialog_buttons(ui, &tk, row);
+        for (i, (resp, (_, _, action))) in row.into_iter().zip(buttons).enumerate() {
+            if i == default && opened {
+                resp.request_focus();
             }
-        });
+            if resp.clicked() || (i == default && enter) {
+                answer = Some(action);
+            }
+        }
         answer
     });
     // Esc or a click outside the modal dismisses / cancels it. The
@@ -174,13 +180,14 @@ fn recover_body(docs: &[RecoveredDoc]) -> String {
 fn buttons(modal: &Modal) -> (Vec<Button>, Action, usize) {
     let (buttons, dismiss) = buttons_and_dismiss(modal);
     let default = match modal {
-        Modal::Unsaved { waiting: false, .. } | Modal::Recover(_) => buttons.len() - 1,
-        _ => 0,
+        Modal::Unsaved { waiting: false, .. } | Modal::Recover(_) => 0,
+        _ => buttons.len() - 1,
     };
     (buttons, dismiss, default)
 }
 
-/// The buttons of `modal`, and the action for Esc or a click outside it.
+/// The buttons of `modal` from left to right (what confirms first, Cancel
+/// or Later last), and the action for Esc or a click outside it.
 fn buttons_and_dismiss(modal: &Modal) -> (Vec<Button>, Action) {
     let unsaved = Action::ResolveUnsaved;
     match modal {
@@ -191,37 +198,38 @@ fn buttons_and_dismiss(modal: &Modal) -> (Vec<Button>, Action) {
         Modal::Unsaved { waiting, .. } => {
             let mut buttons = vec![
                 (
-                    "unsaved.cancel",
-                    "unsaved.cancel",
-                    unsaved(UnsavedChoice::Cancel),
+                    "unsaved.save",
+                    "unsaved.save_changes",
+                    unsaved(UnsavedChoice::Save),
                 ),
                 (
                     "unsaved.discard",
                     "unsaved.discard",
                     unsaved(UnsavedChoice::Discard),
                 ),
+                (
+                    "unsaved.cancel",
+                    "unsaved.cancel",
+                    unsaved(UnsavedChoice::Cancel),
+                ),
             ];
             // While Save waits for images, it is already chosen.
-            if !waiting {
-                buttons.push((
-                    "unsaved.save",
-                    "unsaved.save_changes",
-                    unsaved(UnsavedChoice::Save),
-                ));
+            if *waiting {
+                buttons.remove(0);
             }
             (buttons, unsaved(UnsavedChoice::Cancel))
         }
         Modal::ConfirmReplace { .. } => (
             vec![
                 (
-                    "replace.cancel",
-                    "replace.cancel",
-                    Action::ResolveReplace(false),
-                ),
-                (
                     "replace.confirm",
                     "replace.confirm",
                     Action::ResolveReplace(true),
+                ),
+                (
+                    "replace.cancel",
+                    "replace.cancel",
+                    Action::ResolveReplace(false),
                 ),
             ],
             Action::ResolveReplace(false),
@@ -229,14 +237,14 @@ fn buttons_and_dismiss(modal: &Modal) -> (Vec<Button>, Action) {
         Modal::WorkRunning => (
             vec![
                 (
-                    "unsaved.cancel",
-                    "unsaved.cancel",
-                    Action::ResolveClosingWork(false),
-                ),
-                (
                     "closing.work.quit",
                     "closing.work.quit",
                     Action::ResolveClosingWork(true),
+                ),
+                (
+                    "unsaved.cancel",
+                    "unsaved.cancel",
+                    Action::ResolveClosingWork(false),
                 ),
             ],
             Action::ResolveClosingWork(false),
@@ -246,9 +254,9 @@ fn buttons_and_dismiss(modal: &Modal) -> (Vec<Button>, Action) {
             (
                 vec![
                     (
-                        "recovery.later",
-                        "recovery.later",
-                        answer(RecoveryChoice::Later),
+                        "recovery.restore_all",
+                        "recovery.restore_all",
+                        answer(RecoveryChoice::RestoreAll),
                     ),
                     (
                         "recovery.discard_all",
@@ -256,9 +264,9 @@ fn buttons_and_dismiss(modal: &Modal) -> (Vec<Button>, Action) {
                         answer(RecoveryChoice::DiscardAll),
                     ),
                     (
-                        "recovery.restore_all",
-                        "recovery.restore_all",
-                        answer(RecoveryChoice::RestoreAll),
+                        "recovery.later",
+                        "recovery.later",
+                        answer(RecoveryChoice::Later),
                     ),
                 ],
                 answer(RecoveryChoice::Later),
@@ -267,14 +275,14 @@ fn buttons_and_dismiss(modal: &Modal) -> (Vec<Button>, Action) {
         Modal::ResetSettings => (
             vec![
                 (
-                    "settings.reset.cancel",
-                    "settings.reset.cancel",
-                    Action::DismissModal,
-                ),
-                (
                     "settings.reset.confirm",
                     "settings.reset.confirm",
                     Action::ConfirmResetSettings,
+                ),
+                (
+                    "settings.reset.cancel",
+                    "settings.reset.cancel",
+                    Action::DismissModal,
                 ),
             ],
             Action::DismissModal,
@@ -282,14 +290,14 @@ fn buttons_and_dismiss(modal: &Modal) -> (Vec<Button>, Action) {
         Modal::ConfirmExportReplace { .. } => (
             vec![
                 (
-                    "replace.cancel",
-                    "replace.cancel",
-                    Action::ResolveExportReplace(false),
-                ),
-                (
                     "replace.confirm",
                     "replace.confirm",
                     Action::ResolveExportReplace(true),
+                ),
+                (
+                    "replace.cancel",
+                    "replace.cancel",
+                    Action::ResolveExportReplace(false),
                 ),
             ],
             Action::ResolveExportReplace(false),

@@ -16,10 +16,11 @@ use crate::actions::{Action, COMMENT_PRESETS};
 use crate::capped_text::CappedText;
 use crate::doc_tab::DocTab;
 use crate::i18n::t;
+use crate::shell::controls::option;
 use crate::shell::icon_button;
 use crate::shell::icons::Icon;
 use crate::spell::{FieldStyle, SpellFields};
-use crate::theme::Tokens;
+use crate::theme::{CONTROL_H, Tokens};
 
 /// The choices of the popover's verdict picker, with their label keys.
 const VERDICTS: [(Option<Verdict>, &str); 4] = [
@@ -162,7 +163,7 @@ fn contents(
                 ui,
                 Icon::Close,
                 &t("comment.close"),
-                18.0,
+                CONTROL_H,
                 true,
                 tk,
                 tk.panel,
@@ -208,8 +209,8 @@ fn contents(
         ui.spacing_mut().item_spacing.x = 4.0;
         for (verdict, key) in VERDICTS {
             let dot = dot_atom(verdict_colour(verdict, tk), verdict.is_none());
-            let chip = Button::selectable(draft.verdict == verdict, (dot, t(key)));
-            if crate::a11y::choice(ui.add(chip)).clicked() {
+            let chip = option(ui, draft.verdict == verdict, (dot, t(key)));
+            if crate::a11y::choice(chip).clicked() {
                 draft.verdict = verdict;
             }
         }
@@ -258,7 +259,7 @@ fn comment_row(ui: &mut Ui, node: NodeId, c: &Comment, tk: &Tokens, pending: &mu
         ui.label(RichText::new(author).strong().color(tk.box_text));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let label = t("comment.delete");
-            if icon_button(ui, Icon::Close, &label, 16.0, true, tk, tk.panel).clicked() {
+            if icon_button(ui, Icon::Close, &label, CONTROL_H, true, tk, tk.panel).clicked() {
                 pending.push(Action::RemoveComment {
                     node,
                     comment: c.id,

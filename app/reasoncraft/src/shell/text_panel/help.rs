@@ -9,6 +9,7 @@ use crate::canvas::input::Os;
 use crate::help::render::{self, Block, Span};
 use crate::help::{HelpPage, HelpState, TOPICS, blocks, keyboard, title};
 use crate::i18n::{t, ui_language};
+use crate::shell::controls::option;
 use crate::theme::Tokens;
 
 /// The topics listed under "Concepts" in the contents; the rest are
@@ -22,7 +23,7 @@ pub(super) fn show(ui: &mut Ui, help: &HelpState, os: Os, tk: &Tokens, out: &mut
             out.push(Action::HelpBack);
         }
         let on = help.page == HelpPage::Contents;
-        let contents = ui.add(Button::selectable(on, t("help.contents")));
+        let contents = option(ui, on, t("help.contents"));
         if not_a_toggle(contents).clicked() && !on {
             out.push(Action::OpenHelp(HelpPage::Contents));
         }

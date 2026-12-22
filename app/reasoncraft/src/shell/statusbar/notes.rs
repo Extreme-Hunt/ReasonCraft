@@ -14,7 +14,7 @@ use crate::app::ReasonCraftApp;
 use crate::i18n::{FluentArgs, t_args};
 use crate::shell::icon_button;
 use crate::shell::icons::Icon;
-use crate::theme::Tokens;
+use crate::theme::{CONTROL_H, Tokens};
 
 /// A note that stays until it is dismissed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,7 +81,7 @@ pub(crate) fn expire_notes(ctx: &egui::Context, app: &mut ReasonCraftApp) {
 
 /// The most of the window's height the lasting notes take; more scroll.
 const MAX_SHARE: f32 = 0.15;
-const DISMISS: f32 = 20.0;
+const DISMISS: f32 = CONTROL_H;
 const GAP: f32 = 8.0;
 /// Room for a scroll bar floating over the rows.
 const SCROLL_BAR: f32 = 10.0;
@@ -108,7 +108,7 @@ impl Rows {
     }
 
     fn row_height(galley: &Galley) -> f32 {
-        galley.size().y.max(DISMISS) + 4.0
+        (galley.size().y + 4.0).max(DISMISS)
     }
 
     /// The height the notes take above the bar.

@@ -11,7 +11,7 @@ use crate::actions::Action;
 use crate::app::{ReasonCraftApp, RibbonTab};
 use crate::commands;
 use crate::i18n::t;
-use crate::theme::Tokens;
+use crate::theme::{CONTROL_H, Tokens};
 
 mod evaluate;
 mod export;
@@ -27,9 +27,10 @@ mod view;
 use groups::{group, keeps_open, menu_item, menu_popup, small_column};
 
 const STRIP_H: f32 = 30.0;
-const BUTTON_H: f32 = 66.0;
-const SMALL_H: f32 = 22.0;
-const LABEL_H: f32 = 18.0;
+/// Three small buttons stacked.
+const BUTTON_H: f32 = 3.0 * SMALL_H;
+const SMALL_H: f32 = CONTROL_H;
+const LABEL_H: f32 = 16.0;
 /// Width of a small button without its label (in a compact group).
 const SMALL_COMPACT_W: f32 = 28.0;
 
@@ -58,7 +59,7 @@ pub fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
             let tab = app.ribbon_tab;
             if tab != RibbonTab::File {
                 overflow::row(ui, &tk, tab, BUTTON_H, |ui| {
-                    ui.set_height(BUTTON_H + LABEL_H + 4.0);
+                    ui.set_height(BUTTON_H + LABEL_H);
                     match tab {
                         RibbonTab::Home => home::show(ui, app),
                         RibbonTab::Insert => insert::show(ui, app),
@@ -119,6 +120,8 @@ enum State {
     Toggle(bool),
     /// One of several choices, of which one holds.
     Choice(bool),
+    /// A command, on while it waits for its next click.
+    Running(bool),
 }
 
 /// A large button for the registry command `id` (its label, action and
@@ -168,7 +171,9 @@ fn small_command(
     resp
 }
 
-/// Paint the hover or "on" background of a ribbon button; returns the colour under the icon.
+/// Paint the hover or "on" background of a ribbon button; returns the
+/// colour under the icon. One that is on or off (`switch`) has an edge
+/// while it is off too, or it looks like a command.
 fn button_bg(
     ui: &Ui,
     tk: &Tokens,
@@ -176,11 +181,21 @@ fn button_bg(
     resp: &Response,
     enabled: bool,
     selected: bool,
+    switch: bool,
 ) -> Color32 {
+    if switch && !selected {
+        let edge = if enabled {
+            tk.edge
+        } else {
+            tk.edge.gamma_multiply(0.5)
+        };
+        ui.painter()
+            .rect_stroke(rect, 4.0, Stroke::new(1.0, edge), StrokeKind::Inside);
+    }
     if selected {
         let fill = selected_fill(tk, tk.ribbon);
         ui.painter().rect_filled(rect, 4.0, fill);
-        let border = Stroke::new(1.0, tk.accent.gamma_multiply(0.7));
+        let border = Stroke::new(1.0, tk.accent);
         ui.painter()
             .rect_stroke(rect, 4.0, border, StrokeKind::Inside);
         fill
@@ -241,7 +256,7 @@ fn large_button(
             resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
             false
         }
-        State::Toggle(on) => {
+        State::Toggle(on) | State::Running(on) => {
             resp.widget_info(|| WidgetInfo::selected(Role::Button, enabled, on, label));
             on
         }
@@ -250,13 +265,14 @@ fn large_button(
             on
         }
     };
+    let switch = matches!(state, State::Toggle(_) | State::Choice(_));
     overflow::follow_focus(ui, &resp);
     if ui.is_rect_visible(rect) {
-        let surface = button_bg(ui, tk, rect, &resp, enabled, selected);
+        let surface = button_bg(ui, tk, rect, &resp, enabled, selected, switch);
         let icon_rect =
-            Rect::from_center_size(pos2(rect.center().x, rect.top() + 22.0), Vec2::splat(28.0));
+            Rect::from_center_size(pos2(rect.center().x, rect.top() + 25.0), Vec2::splat(28.0));
         icons::paint(ui.painter(), icon_rect, icon, colour, surface, tk);
-        let text_pos = pos2(rect.center().x - text_w / 2.0, rect.top() + 44.0);
+        let text_pos = pos2(rect.center().x - text_w / 2.0, rect.top() + 47.0);
         if dropdown {
             let x = text_pos.x + galley.size().x + ARROW_GAP;
             let y = text_pos.y + galley.size().y / 2.0;
@@ -297,7 +313,7 @@ fn small(ui: &mut Ui, tk: &Tokens, icon: Icon, label: &str, enabled: bool) -> Re
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
     overflow::follow_focus(ui, &resp);
     if ui.is_rect_visible(rect) {
-        let surface = button_bg(ui, tk, rect, &resp, enabled, false);
+        let surface = button_bg(ui, tk, rect, &resp, enabled, false, false);
         let icon_rect =
             Rect::from_center_size(rect.left_center() + Vec2::new(14.0, 0.0), Vec2::splat(16.0));
         icons::paint(ui.painter(), icon_rect, icon, colour, surface, tk);

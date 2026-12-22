@@ -69,7 +69,7 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
             connect.ribbon_icon(),
             &label,
             can,
-            State::Toggle(on),
+            State::Running(on),
         );
         if tips::command(resp, connect, can).clicked() {
             out.push(if on {
@@ -151,11 +151,7 @@ fn box_group(ui: &mut Ui, app: &ReasonCraftApp, out: &mut Vec<Action>) {
             } else {
                 for (kind, key) in card_kinds {
                     let selected = current_kind.as_ref() == Some(&kind);
-                    if menu_item(
-                        ui,
-                        true,
-                        choice_button(selected, Button::selectable(selected, t(key))),
-                    ) {
+                    if menu_item(ui, true, choice_button(selected, Button::new(t(key)))) {
                         out.push(Action::SetCardKind(kind));
                     }
                 }
