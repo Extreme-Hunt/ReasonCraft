@@ -20,7 +20,8 @@ use crate::i18n::{FluentArgs, t_args};
 /// tab is clean or closed.
 const RETRY: Option<u64> = Some(u64::MAX);
 
-/// Run once per frame with the egui time `now` (seconds). Shows a recovery
+/// Run once per frame with the time `now` (seconds, see
+/// [`crate::app::Clock`]). Shows a recovery
 /// prompt that waited for another message to close, and notes failed
 /// writes (their tabs are written again next time). Removes the copies
 /// of tabs that became clean; when the interval has passed since the last

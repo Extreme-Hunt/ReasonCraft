@@ -4,8 +4,14 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+mod clock;
+mod logic;
+#[cfg(test)]
+pub(crate) mod logic_tests;
 mod testing;
 mod window;
+pub use clock::Clock;
+pub(crate) use logic::bring_to_front;
 pub use window::{FIRST_SIZE, MIN_WINDOW, min_window_size};
 
 use crate::actions::{self, Action, LinkOpener, SystemOpener};
@@ -90,8 +96,10 @@ pub struct ReasonCraftApp {
     /// The recovery folder session autosave writes to; `None` when autosave
     /// is unavailable (and in tests, unless asked for).
     pub recovery: Option<crate::recovery::RecoveryStore>,
-    /// When the last autosave ran (egui time), or `None` before the first
-    /// tick.
+    /// The time autosave goes by.
+    pub clock: Clock,
+    /// When the last autosave ran (by [`Self::clock`]), or `None` before
+    /// the first tick.
     pub(crate) autosave_clock: Option<f64>,
     /// The recovery prompt, waiting for another message to be closed first.
     pub(crate) recovery_offer: Option<crate::recovery::Orphans>,
@@ -111,7 +119,7 @@ pub struct ReasonCraftApp {
     pub(super) window_title: String,
     /// Every unsaved-changes question was answered: let the window close.
     close_confirmed: bool,
-    /// Send the close command at the end of this frame.
+    /// Send the close command (see [`Self::send_close`]).
     close_now: bool,
     /// The first run: maximise the window if it does not fit (see
     /// [`window`]).
@@ -161,6 +169,7 @@ impl ReasonCraftApp {
             status_note: None,
             notes_shown: None,
             recovery: None,
+            clock: Clock::default(),
             autosave_clock: None,
             recovery_offer: None,
             export_dialog: None,
@@ -268,13 +277,17 @@ impl ReasonCraftApp {
     /// Whether work runs in the background whose result a later frame
     /// picks up: exports, images being prepared or decoded, saves, files
     /// being read to open, spelling dictionaries and suggestions, and
-    /// autosave writes. The
-    /// frame loop keeps looking (see [`Self::show`]); tests step frames
+    /// autosave writes. The frame loop keeps looking; tests step frames
     /// until it is done.
     pub fn background_busy(&self) -> bool {
+        self.jobs_busy() || self.images.busy()
+    }
+
+    /// The background work a frame picks up without drawing: all but the
+    /// decoded images, so these do not keep a hidden window awake.
+    fn jobs_busy(&self) -> bool {
         self.export.busy()
             || self.image_jobs.busy()
-            || self.images.busy()
             || self.saves.busy()
             || self.opens.busy()
             || self.spell.busy()
@@ -285,28 +298,16 @@ impl ReasonCraftApp {
         self.pending.push(action);
     }
 
-    /// Draw one frame and apply the actions it produced.
-    pub fn show(&mut self, ui: &mut egui::Ui) {
+    /// Draw one frame and apply the actions it produced. The work that
+    /// goes on without drawing is not done here: see [`logic`].
+    fn draw(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        self.egui_ctx = Some(ctx.clone());
-        actions::poll_exports(self);
-        actions::poll_images(self);
-        crate::file_ops::poll_saves(self);
-        crate::file_ops::poll_opens(self);
-        crate::spell::poll(self);
-        crate::instance::poll(self);
         shell::statusbar::expire_notes(&ctx, self);
         self.sync_theme(&ctx);
         self.sync_ui_scale(&ctx);
         self.fit_first_window(&ctx);
         self.sync_window_title(&ctx);
-        // The OS (or the title bar on macOS) asks to close, or Cmd+Q on
-        // macOS: ask about unsaved changes first.
-        let close_requested = ctx.input(|i| i.viewport().close_requested());
-        if close_requested && !self.close_confirmed {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.pending.push(Action::CloseWindow);
-        } else if self.quit_key(&ctx) {
+        if self.quit_key(&ctx) {
             self.pending.push(Action::CloseWindow);
         }
         // Shortcuts are taken out first, so no widget sees (or moves focus
@@ -347,21 +348,15 @@ impl ReasonCraftApp {
             }
             ctx.request_repaint();
         }
-        let now = ctx.input(|i| i.time);
-        crate::recovery::tick(self, now);
-        if let Some(secs) = crate::recovery::due_in(self, now) {
-            ctx.request_repaint_after(Duration::from_secs_f64(secs));
-        }
-        if self.background_busy() {
-            // Look for the result again soon, without spinning.
+        // For what this frame changed or started.
+        self.wake_for_work(&ctx);
+        if self.images.busy() {
             ctx.request_repaint_after(Duration::from_millis(30));
         }
         if crate::spell::walking(self) {
             ctx.request_repaint();
         }
-        if std::mem::take(&mut self.close_now) {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        }
+        self.send_close(&ctx);
     }
 
     fn sync_theme(&mut self, ctx: &egui::Context) {
@@ -377,8 +372,12 @@ impl ReasonCraftApp {
 }
 
 impl eframe::App for ReasonCraftApp {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.run_logic(ctx);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.show(ui);
+        self.draw(ui);
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {

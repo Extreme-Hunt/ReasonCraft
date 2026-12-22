@@ -1,8 +1,10 @@
-//! Building the app for tests: no storage, no real dialogs, links,
-//! clipboard or OS locale.
+//! Building the app for tests (no storage, no real dialogs, links,
+//! clipboard or OS locale) and running its frames.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+
+use eframe::egui;
 
 use super::{ReasonCraftApp, Settings};
 use crate::actions::FakeOpener;
@@ -37,6 +39,13 @@ impl ReasonCraftApp {
         let mut app = Self::new_for_test();
         app.start_recovery(Some(dir));
         app
+    }
+
+    /// One whole frame of a window on screen, as eframe runs it: the
+    /// per-frame work, then drawing.
+    pub fn show(&mut self, ui: &mut egui::Ui) {
+        self.run_logic(ui.ctx());
+        self.draw(ui);
     }
 
     fn build_for_test(
