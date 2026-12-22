@@ -18,6 +18,7 @@ use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_lang, t_lang_args, ui_language};
 use crate::scene::rating::{Mark, card_colour, mark_for};
 use crate::settings::{OutlineToggle, Settings};
+use crate::shell::controls::option;
 use crate::shell::source_icons::paint_source_icon;
 use crate::shell::{hover_fill, selected_fill};
 use crate::theme::Tokens;
@@ -121,8 +122,7 @@ fn toolbar(
         ui.spacing_mut().item_spacing.x = 4.0;
         for (toggle, key) in TOGGLES {
             let on = settings.outline_toggle(toggle);
-            let resp = ui
-                .selectable_label(on, t(&format!("outline.toggle.{key}")))
+            let resp = option(ui, on, t(&format!("outline.toggle.{key}")))
                 .on_hover_text(toggle_tip(ui_language(), key));
             if resp.clicked() {
                 out.push(Action::SetOutlineOption(toggle, !on));

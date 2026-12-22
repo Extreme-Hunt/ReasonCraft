@@ -18,11 +18,12 @@ use crate::capped_text::CappedText;
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args};
 use crate::link::{normalize_link, visible_link};
+use crate::shell::controls::single_line;
 use crate::shell::icon_button;
 use crate::shell::icons::Icon;
 use crate::shell::source_icons::source_atom;
 use crate::spell::{FieldStyle, SpellFields};
-use crate::theme::Tokens;
+use crate::theme::{CONTROL_H, Tokens};
 
 /// The tallest a snippet's text gets before it scrolls inside the card.
 const TEXT_MAX_H: f32 = 220.0;
@@ -83,7 +84,8 @@ pub(super) fn show(
             handle = Some(drag_handle(ui, tk));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let label = t("snippet.delete");
-                if icon_button(ui, Icon::Delete, &label, 20.0, true, tk, tk.box_fill).clicked() {
+                if icon_button(ui, Icon::Delete, &label, CONTROL_H, true, tk, tk.box_fill).clicked()
+                {
                     out.push(Action::RemoveSnippet(id));
                 }
                 // The ids go by the snippet, so the keyboard focus moves
@@ -130,7 +132,7 @@ fn order_buttons(ui: &mut Ui, (index, count): (usize, usize), tk: &Tokens) -> Op
     args.set("count", count);
     let button = |ui: &mut Ui, icon, key: &str, enabled| {
         let tip = t(&format!("snippet.{key}"));
-        let resp = icon_button(ui, icon, &tip, 20.0, enabled, tk, tk.box_fill);
+        let resp = icon_button(ui, icon, &tip, CONTROL_H, enabled, tk, tk.box_fill);
         labelled(resp, t_args(&format!("snippet.{key}_name"), &args))
     };
     let (can_up, can_down) = (index > 0, index + 1 < count);
@@ -341,7 +343,7 @@ fn source_line(ui: &mut Ui, tab: &DocTab, snippet: &Snippet, tk: &Tokens, out: &
 
 /// A one-line field for `text`, with `label` as its hint and accessible name.
 fn line_field(ui: &mut Ui, id: Id, text: &mut dyn TextBuffer, label: &str) -> Response {
-    let edit = TextEdit::singleline(text)
+    let edit = single_line(text)
         .id(id)
         .hint_text(label)
         .desired_width(ui.available_width());

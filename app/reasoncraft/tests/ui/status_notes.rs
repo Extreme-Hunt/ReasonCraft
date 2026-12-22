@@ -134,9 +134,10 @@ fn many_notes_leave_the_map_room() {
         h.run();
         let at = h.get_by_label(&dismiss(note)).rect();
         let bar = h.get_by_label(&t("status.toggle_theme")).rect();
+        // To the pixel: scrolling stops on whole ones.
         assert!(
-            at.top() >= map.bottom() && at.bottom() <= bar.top() + 1.0,
-            "{at:?}"
+            at.top() >= map.bottom() - 1.0 && at.bottom() <= bar.top() + 1.0,
+            "{at:?} between {map:?} and {bar:?}"
         );
     }
 }

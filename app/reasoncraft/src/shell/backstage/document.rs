@@ -1,12 +1,13 @@
 //! The backstage Document page: title, author and language of the open
 //! document.
 
-use eframe::egui::{self, RichText, TextEdit};
+use eframe::egui::{self, RichText};
 
 use crate::a11y::{choice, in_group, labelled};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::i18n::t;
+use crate::shell::controls::{option, single_line};
 use reasoncraft_core::meta::LANGUAGES;
 
 /// The picker for a language: one choice per language, the current one
@@ -18,7 +19,7 @@ pub(super) fn language_picker(ui: &mut egui::Ui, group: &str, current: &str) -> 
         for lang in LANGUAGES {
             let on = current == lang;
             let name = t(&format!("lang.{lang}"));
-            let resp = ui.selectable_label(on, &name);
+            let resp = option(ui, on, &name);
             if labelled(choice(resp), in_group(group, &name)).clicked() && !on {
                 picked = Some(lang.to_owned());
             }
@@ -57,7 +58,7 @@ pub(super) fn page(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     {
         let label = ui.label(RichText::new(t(key)).color(tk.box_text));
         let response = ui
-            .add(TextEdit::singleline(text).id(id).desired_width(280.0))
+            .add(single_line(text).id(id).desired_width(280.0))
             .labelled_by(label.id);
         changed |= response.changed();
     }

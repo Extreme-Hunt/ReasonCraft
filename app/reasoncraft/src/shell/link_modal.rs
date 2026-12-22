@@ -1,12 +1,13 @@
 //! The edit-link modal: a URL field with Save, Remove link and Cancel.
 //! Esc or a click outside cancels.
 
-use eframe::egui::{self, Key, Role, TextEdit, WidgetInfo};
+use eframe::egui::{self, Key, Role, WidgetInfo};
 
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::i18n::t;
 use crate::link::normalize_link;
+use crate::shell::controls::{DialogButton, dialog_buttons, single_line};
 
 /// Draw the link editor, if open, and queue the user's answer.
 pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
@@ -33,7 +34,7 @@ pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
             let heading = egui::RichText::new(t("link.title")).strong().size(16.0);
             ui.label(heading.color(tk.box_text));
             let field_id = egui::Id::unique("link_modal_url");
-            let field = TextEdit::singleline(&mut edit.text)
+            let field = single_line(&mut edit.text)
                 .id(field_id)
                 .hint_text(t("link.hint"))
                 .desired_width(f32::INFINITY);
@@ -51,32 +52,29 @@ pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
                 ui.label(egui::RichText::new(err).color(tk.objection));
             }
             let mut answer = None;
-            // One row high, so a vanished error message leaves no gap.
-            let row = egui::vec2(ui.available_width(), ui.spacing().interact_size.y);
-            let rtl = egui::Layout::right_to_left(egui::Align::Center);
-            ui.allocate_ui_with_layout(row, rtl, |ui| {
-                let save = ui.button(t("link.save"));
+            let buttons = vec![
                 // A name of its own, so it differs from the title bar's Save.
-                let name = t("link.save_link");
-                save.widget_info(|| WidgetInfo::labeled(Role::Button, true, &name));
-                if save.clicked() || enter {
-                    match normalize_link(&edit.text) {
-                        Ok(link) => answer = Some(Action::SetLink(link)),
-                        Err(e) => {
-                            edit.error = Some(e.message());
-                            // Back to the field, to fix the link.
-                            edit.focus = true;
-                        }
+                DialogButton::new(t("link.save"))
+                    .named(t("link.save_link"))
+                    .primary(true),
+                DialogButton::new(t("link.remove")).enabled(has_link),
+                DialogButton::new(t("link.cancel")),
+            ];
+            let row = dialog_buttons(ui, &tk, buttons);
+            if row[0].clicked() || enter {
+                match normalize_link(&edit.text) {
+                    Ok(link) => answer = Some(Action::SetLink(link)),
+                    Err(e) => {
+                        edit.error = Some(e.message());
+                        // Back to the field, to fix the link.
+                        edit.focus = true;
                     }
                 }
-                if ui.button(t("link.cancel")).clicked() {
-                    answer = Some(Action::CloseLinkEdit);
-                }
-                let remove = ui.add_enabled(has_link, egui::Button::new(t("link.remove")));
-                if remove.clicked() {
-                    answer = Some(Action::SetLink(None));
-                }
-            });
+            } else if row[1].clicked() {
+                answer = Some(Action::SetLink(None));
+            } else if row[2].clicked() {
+                answer = Some(Action::CloseLinkEdit);
+            }
             answer
         });
     let close = response.should_close();

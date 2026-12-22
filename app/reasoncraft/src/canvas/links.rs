@@ -126,8 +126,7 @@ pub(super) fn glyphs(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::canvas::plus_menu::BUTTON_PX;
-    use eframe::egui::Vec2;
+    use crate::canvas::plus_menu::button_rect;
 
     #[test]
     fn only_links_in_view_are_checked() {
@@ -173,8 +172,9 @@ mod tests {
         assert_eq!(after_number.left(), glyph.left() + 20.0);
         assert_eq!(glyph.center().y, world.top() + 11.0);
         for zoom in [MARKER_MIN_ZOOM, 0.5, 1.0, 2.0, 4.0] {
-            // The "+" button is BUTTON_PX screen px, centred on the corner.
-            let plus = Rect::from_center_size(world.right_bottom(), Vec2::splat(BUTTON_PX / zoom));
+            // The "+" button keeps its size on screen.
+            let screen = |r: Rect| r * zoom;
+            let (glyph, plus) = (screen(glyph), button_rect(screen(world)));
             assert!(!glyph.intersects(plus), "{zoom}: under the + button");
         }
     }

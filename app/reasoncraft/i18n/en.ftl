@@ -55,9 +55,9 @@ group-sources = Sources
 
 ## Commands
 action-new = New
-action-open = Open
+action-open = Open…
 action-save = Save
-action-save_as = Save As
+action-save_as = Save As…
 action-import_argdown = Import Argdown…
 action-undo = Undo
 action-redo = Redo
@@ -298,7 +298,7 @@ settings-autosave_interval = Seconds between autosaves
 settings-autosave_hint = Keeps a copy of unsaved work, so it can be restored after a crash. Your files are only written when you save.
 settings-ui_scale = Interface size
 settings-ui_scale_unit = { " " }%
-settings-reset = Reset to defaults
+settings-reset = Reset to defaults…
 settings-reset-hint = Puts every setting back as it was at the first start. Your personal dictionary is kept.
 settings-reset-title = Reset all settings?
 settings-reset-message = Every setting goes back to its default: theme, languages, interface size, checks, export choices and the rest. Your personal dictionary is kept.

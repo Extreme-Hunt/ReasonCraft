@@ -8,13 +8,14 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Align, Id, Label, Layout, Rect, Response, RichText, ScrollArea, TextEdit, UiBuilder,
+    self, Align, Id, Label, Layout, Rect, Response, RichText, ScrollArea, UiBuilder,
 };
 
 use crate::a11y::{labelled, live_region};
 use crate::actions::{Action, Spelling};
 use crate::app::ReasonCraftApp;
 use crate::i18n::{FluentArgs, t, t_args};
+use crate::shell::controls::single_line;
 use crate::theme::Tokens;
 use reasoncraft_spell::lookup_form;
 
@@ -73,7 +74,7 @@ pub(super) fn section(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens, 
     let in_use = !find.is_empty() || ui.memory(|m| m.has_focus(find_id));
     if count > SHOWN || in_use {
         let label = t("settings.dictionary.find");
-        let field = TextEdit::singleline(&mut find)
+        let field = single_line(&mut find)
             .id(find_id)
             .hint_text(&label)
             .desired_width(ui.available_width().min(MAX_WIDTH));

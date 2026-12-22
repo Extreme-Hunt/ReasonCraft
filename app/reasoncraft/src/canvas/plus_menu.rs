@@ -1,4 +1,4 @@
-//! The "+" button at the selected item's bottom-right corner and its menu
+//! The "+" button outside the selected item's bottom-right corner and its menu
 //! of things to add there.
 
 use eframe::egui::{self, Button, Popup, Rect, Role, Sense, Stroke, Vec2, WidgetInfo, vec2};
@@ -8,10 +8,20 @@ use crate::actions::{Action, connect_item, is_enabled};
 use crate::doc_tab::DocTab;
 use crate::i18n::t;
 use crate::shell::source_icons::source_atom;
-use crate::theme::Tokens;
+use crate::theme::{CONTROL_H, Tokens};
 
 /// Diameter of the "+" button, in screen px.
-pub(super) const BUTTON_PX: f32 = 20.0;
+const BUTTON_PX: f32 = CONTROL_H;
+/// From the item's corner to the button's centre, right and down: just
+/// over the radius along the diagonal, so the round button touches the
+/// corner and covers nothing of the item, however small it is drawn.
+const OFFSET: f32 = BUTTON_PX * 0.375;
+
+/// Where the "+" button of an item drawn at `item` (screen px) is.
+pub(super) fn button_rect(item: Rect) -> Rect {
+    let centre = item.right_bottom() + Vec2::splat(OFFSET);
+    Rect::from_center_size(centre, Vec2::splat(BUTTON_PX))
+}
 
 /// The menu entries for the current selection: label key and action.
 /// Entries that do not apply to this kind of item are left out; entries the
@@ -89,8 +99,7 @@ pub(super) fn show(
     let Some(world) = tab.selection.and_then(|i| layout.item_rect(i)) else {
         return;
     };
-    let corner = tab.camera.world_rect_to_screen(world).right_bottom();
-    let rect = Rect::from_center_size(corner, Vec2::splat(BUTTON_PX));
+    let rect = button_rect(tab.camera.world_rect_to_screen(world));
     let label = t("plus.open");
     let response = ui.interact(
         rect,

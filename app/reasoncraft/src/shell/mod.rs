@@ -4,6 +4,7 @@ pub mod about;
 pub mod backstage;
 pub mod building;
 pub mod command_search;
+pub mod controls;
 pub mod export_dialog;
 pub mod find_bar;
 pub mod icons;
@@ -47,7 +48,12 @@ pub fn hover_fill(t: &Tokens, surface: Color32) -> Color32 {
 
 /// Opaque background of a control that is "on" (a selected toggle), on `surface`.
 pub fn selected_fill(t: &Tokens, surface: Color32) -> Color32 {
-    surface.lerp_to_gamma(t.accent, 0.18)
+    selected_fill_of(t.accent, surface)
+}
+
+/// [`selected_fill`] from the `accent` colour alone.
+fn selected_fill_of(accent: Color32, surface: Color32) -> Color32 {
+    surface.lerp_to_gamma(accent, 0.18)
 }
 
 /// A square icon-only button. `label` is its accessible name and tooltip.

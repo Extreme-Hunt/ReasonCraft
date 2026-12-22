@@ -1,7 +1,8 @@
 //! The File backstage: a full-window page with file commands and settings.
 
-use eframe::egui::{self, Align, Frame, Id, Layout, Margin, RichText, Role, TextEdit, WidgetInfo};
+use eframe::egui::{self, Align, Frame, Id, Layout, Margin, RichText, Role, WidgetInfo};
 
+use super::controls::{option, single_line};
 use crate::a11y::{choice, in_group, labelled};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
@@ -97,8 +98,11 @@ pub fn keys(ctx: &egui::Context, app: &mut ReasonCraftApp) -> Vec<Action> {
 
 pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     let tk = app.tokens;
+    // In the smallest window the entries need part of the margin to fit.
+    let low = ui.available_height() < 380.0;
+    let margin = Margin::symmetric(24, if low { 14 } else { 24 });
     let shown = egui::CentralPanel::default()
-        .frame(Frame::new().fill(tk.panel).inner_margin(Margin::same(24)))
+        .frame(Frame::new().fill(tk.panel).inner_margin(margin))
         .show(ui, |ui| {
             let chosen = ui.data(|d| d.get_temp::<Option<Page>>(page_id()).flatten());
             let opened_on = chosen.unwrap_or_else(|| default_page(app));
@@ -183,7 +187,7 @@ fn settings_page(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
             ("theme.dark", ThemeChoice::Dark),
         ];
         for (key, theme) in themes {
-            let resp = ui.selectable_label(app.settings.theme == theme, t(key));
+            let resp = option(ui, app.settings.theme == theme, t(key));
             if labelled(choice(resp), in_group(&group, &t(key))).clicked() {
                 app.push(Action::SetTheme(theme));
             }
@@ -249,7 +253,7 @@ fn ui_language(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens) {
     ui.horizontal(|ui| {
         for &(lang, cmd) in commands::ui_language_choices() {
             let on = current == lang;
-            let resp = ui.selectable_label(on, t(cmd.label));
+            let resp = option(ui, on, t(cmd.label));
             if labelled(choice(resp), in_group(&group, &t(cmd.label))).clicked() && !on {
                 app.push(cmd.action.clone());
             }
@@ -269,7 +273,7 @@ fn default_doc_language(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens
         let follow = ("settings.default_language.ui".to_owned(), None);
         for (key, lang) in std::iter::once(follow).chain(langs) {
             let on = current.as_deref() == lang;
-            let resp = ui.selectable_label(on, t(&key));
+            let resp = option(ui, on, t(&key));
             if labelled(choice(resp), in_group(&group, &t(&key))).clicked() && !on {
                 app.push(Action::SetDefaultDocLanguage(lang.map(str::to_owned)));
             }
@@ -344,7 +348,7 @@ fn author_field(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens) {
     };
     let response = ui
         .add(
-            TextEdit::singleline(&mut text)
+            single_line(&mut text)
                 .id(id)
                 .hint_text(t("comment.anonymous"))
                 .desired_width(ui.available_width().min(280.0)),

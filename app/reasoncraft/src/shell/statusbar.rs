@@ -15,14 +15,14 @@ use crate::app::ReasonCraftApp;
 use crate::export::Notice;
 use crate::i18n::{FluentArgs, t, t_args};
 use crate::settings::TextTab;
-use crate::theme::{ThemeChoice, Tokens};
+use crate::theme::{CONTROL_H, ThemeChoice, Tokens};
 
 mod notes;
 pub use notes::{LastingNote, NOTE_SECS};
 pub(crate) use notes::{add_lasting_note, add_note, expire_notes};
 
 /// The height of the bar itself, without the notes above it.
-const BAR_H: f32 = 26.0;
+const BAR_H: f32 = 28.0;
 
 /// What the theme button and the zoom controls need at the right of the
 /// bar besides the slider: a long note leaves them this room.
@@ -43,6 +43,8 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         )
         .exact_size(BAR_H + notes.height())
         .show(ui, |ui| {
+            // The bar is as high as its buttons: no gap above them.
+            ui.spacing_mut().item_spacing.y = 0.0;
             let to_bar = notes.show(ui, app, &tk);
             ui.horizontal_centered(|ui| {
                 let now = ui.input(|i| i.time);
@@ -115,7 +117,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
                         (Icon::ThemeDark, ThemeChoice::Dark)
                     };
                     let label = t("status.toggle_theme");
-                    if icon_button(ui, icon, &label, 22.0, true, &tk, tk.panel).clicked() {
+                    if icon_button(ui, icon, &label, CONTROL_H, true, &tk, tk.panel).clicked() {
                         app.push(Action::SetTheme(next));
                     }
                 });
@@ -207,7 +209,7 @@ fn issue_chip(ui: &mut egui::Ui, count: usize, tk: &Tokens) -> Response {
         .painter()
         .layout_no_wrap(label.clone(), FontId::proportional(12.0), colour);
     let dot_w = if count > 0 { DOT + 5.0 } else { 0.0 };
-    let size = vec2(galley.size().x + dot_w + 12.0, 20.0);
+    let size = vec2(galley.size().x + dot_w + 12.0, CONTROL_H);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
     if ui.is_rect_visible(rect) {
