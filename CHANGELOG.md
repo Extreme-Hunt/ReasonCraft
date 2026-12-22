@@ -82,6 +82,11 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
 
+### Other
+- Linux packages (tar.gz, deb, rpm, AppImage) are reproducible: packaging the same binary again from the same commit gives the same files. Their build date is the commit's.
+- `serde` 1.0.230 and `pin-project-lite` 0.2.19 replace versions their authors withdrew; such a version now fails the dependency check, which also runs every week.
+- ReasonCraft is also tested with Rust's GNU toolchain on Windows, for those who build it themselves.
+
 ## [0.2.1] — 2026-12-21
 
 ### Changed
@@ -93,6 +98,8 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659).
 
 ## [0.2.0] — 2026-11-29
+
+The files of this release were rebuilt from its tag on 2026-12-21, after the repository moved, and replaced the first ones. Their checksums differ from those of the first files, and they have no build provenance, so `gh attestation verify` fails for them; `SHA256SUMS.txt` beside them is current.
 
 ### Changed
 - Files open in the background: Open, Recent, the command line and files handed over by a double-click read without freezing the window, with "Opening…" in the status bar; a file already open, or restored after a crash, is only brought to the front.
@@ -114,6 +121,8 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 ## [0.1.0] — 2026-11-08
 
 The first release.
+
+The files of this release were rebuilt from its tag on 2026-12-21, after the repository moved, and replaced the first ones. Their checksums differ from those of the first files, and they have no build provenance, so `gh attestation verify` fails for them; `SHA256SUMS.txt` beside them is current.
 
 ### Building maps
 - Claims, reasons, objections, rebuttals and co-premises, added from the keyboard (Tab, Shift+Tab, Ctrl+Enter) or the ribbon; reasons and objections against a whole card.
