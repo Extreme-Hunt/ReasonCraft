@@ -31,6 +31,11 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - A file that changes on disk at the very moment it is opened is noticed: saving asks before replacing it.
 - Restoring maps, and opening a file that is open already, no longer freeze the window when a network drive does not answer.
 - On Windows, a program that connects to ReasonCraft and then hangs no longer keeps double-clicked files from opening in the running window.
+- Esc while dragging a box, a card or a snippet cancels the drag instead of dropping it where the pointer is.
+- A paste too long for a box, comment, snippet or essay paragraph is cut before it is laid out instead of after, and the text already there is kept whole. Cut comments, citations and essay paragraphs are now noted too.
+- Text of more than 50,000 characters pasted or dropped on the map is cut with a note, as when typing.
+- Ctrl+Z while editing a box no longer brings back text from an earlier edit of that box.
+- Dragging no longer copies the whole map every frame to check where the item may go.
 
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
