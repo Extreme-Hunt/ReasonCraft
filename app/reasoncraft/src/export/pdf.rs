@@ -14,7 +14,12 @@ use resvg::usvg::{self, fontdb};
 use serde::{Deserialize, Serialize};
 
 use super::ExportError;
+use super::svg::{SvgOptions, scene_tree};
+use super::svg_images::{Copies, MAX_IMAGE_BYTES};
 use crate::actions::{LinkOpener, SystemOpener};
+use crate::scene::Scene;
+use crate::theme::Tokens;
+use reasoncraft_core::Assets;
 use reasoncraft_core::file::create_first_new;
 
 /// PDF points per millimetre.
@@ -52,7 +57,10 @@ impl Paper {
 /// Which way up the paper is.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Orientation {
+    /// Landscape for a map that is wider than tall, else portrait.
+    /// Versions up to 0.2.1 read it as portrait.
     #[default]
+    Automatic,
     Portrait,
     Landscape,
 }
@@ -85,7 +93,7 @@ impl Default for PageSetup {
     fn default() -> Self {
         Self {
             paper: Paper::A4,
-            orientation: Orientation::Portrait,
+            orientation: Orientation::Automatic,
             fit: Fit::OnePage,
             margin_mm: 10.0,
         }
@@ -93,13 +101,16 @@ impl Default for PageSetup {
 }
 
 impl PageSetup {
-    /// The page's width and height in pt.
-    pub fn page_size_pt(&self) -> (f32, f32) {
+    /// The page's width and height in pt, for a drawing of
+    /// `drawing_w` x `drawing_h`.
+    pub fn page_size_pt(&self, drawing_w: f32, drawing_h: f32) -> (f32, f32) {
         let (w, h) = self.paper.size_mm();
-        let (w, h) = match self.orientation {
-            Orientation::Portrait => (w, h),
-            Orientation::Landscape => (h, w),
+        let landscape = match self.orientation {
+            Orientation::Automatic => drawing_w > drawing_h,
+            Orientation::Portrait => false,
+            Orientation::Landscape => true,
         };
+        let (w, h) = if landscape { (h, w) } else { (w, h) };
         (w * PT_PER_MM, h * PT_PER_MM)
     }
 }
@@ -123,7 +134,7 @@ pub(super) fn placements(
     h: f32,
     setup: &PageSetup,
 ) -> Result<(Vec<Placement>, [f32; 4]), ExportError> {
-    let (pw, ph) = setup.page_size_pt();
+    let (pw, ph) = setup.page_size_pt(w, h);
     let margin = setup.margin_mm * PT_PER_MM;
     let (aw, ah) = (pw - 2.0 * margin, ph - 2.0 * margin);
     let valid = |v: f32| v.is_finite() && v > 0.0;
@@ -153,9 +164,10 @@ pub(super) fn placements(
             let count = |len: f32, avail: f32| ((len * s - 0.01) / avail).ceil().max(1.0);
             let (cols, rows) = (count(w, aw), count(h, ah));
             if cols * rows > MAX_PAGES as f32 {
-                return Err(ExportError::Pdf(format!(
-                    "{cols} × {rows} pages is more than {MAX_PAGES}"
-                )));
+                return Err(ExportError::TooManyPages {
+                    cols: cols as u32,
+                    rows: rows as u32,
+                });
             }
             let (cols, rows) = (cols as usize, rows as usize);
             let pages = (0..rows)
@@ -185,16 +197,35 @@ pub fn svg_to_pdf(
     };
     let tree =
         usvg::Tree::from_str(svg, &usvg_opts).map_err(|e| ExportError::Pdf(e.to_string()))?;
+    tree_to_pdf(&tree, setup)
+}
+
+/// `scene` (drawn at zoom 1) in the colours of `tokens` as a PDF laid out
+/// by `setup`.
+pub fn scene_to_pdf(
+    scene: &Scene,
+    assets: &Assets,
+    tokens: &Tokens,
+    setup: &PageSetup,
+    fonts: &fontdb::Database,
+) -> Result<Vec<u8>, ExportError> {
+    let opts = SvgOptions::for_pdf(tokens);
+    let copies = Copies::EachUse;
+    let tree = scene_tree(scene, assets, &opts, fonts, copies, MAX_IMAGE_BYTES)?;
+    tree_to_pdf(&tree, setup)
+}
+
+fn tree_to_pdf(tree: &usvg::Tree, setup: &PageSetup) -> Result<Vec<u8>, ExportError> {
     let (w, h) = (tree.size().width(), tree.size().height());
     let (pages, [ax, ay, aw, ah]) = placements(w, h, setup)?;
-    let (pw, ph) = setup.page_size_pt();
+    let (pw, ph) = setup.page_size_pt(w, h);
 
     let options = svg2pdf::ConversionOptions {
         embed_text: true,
         ..Default::default()
     };
     let (chunk, svg_ref) =
-        svg2pdf::to_chunk(&tree, options).map_err(|e| ExportError::Pdf(e.to_string()))?;
+        svg2pdf::to_chunk(tree, options).map_err(|e| ExportError::Pdf(e.to_string()))?;
 
     let mut alloc = Ref::new(1);
     let catalog_id = alloc.bump();

@@ -10,8 +10,9 @@
 use std::collections::VecDeque;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
+use reasoncraft_core::argdown::reads_back;
 use reasoncraft_core::outline::{OutlineOptions, build_outline};
 use reasoncraft_core::outline_md::{outline_markdown, outline_plain_text_lang};
 use reasoncraft_core::{Assets, Document, file, to_argdown};
@@ -19,10 +20,11 @@ use reasoncraft_core::{essay_markdown, essay_plain_text};
 use resvg::usvg::fontdb;
 
 use super::docx::{essay_docx, outline_docx};
+use super::gate::{Request, Target, WriteGate};
 use super::{
     ClipboardSink, ExportError, ExportOptions, ImageFormat, PageSetup, PngOptions, SvgOptions,
-    TextFormat, bundled_font_family, copy_scene_to_clipboard, scene_to_png, scene_to_svg,
-    shared_fontdb, svg_to_pdf, write_print_file,
+    TextFormat, bundled_font_family, copy_image, scene_to_clipboard_image, scene_to_pdf,
+    scene_to_png, scene_to_svg, shared_fontdb, write_print_file,
 };
 use crate::i18n::t_lang;
 use crate::jobs::{Hold, Job, JobState};
@@ -66,18 +68,32 @@ pub enum Make {
     },
 }
 
+impl Make {
+    /// Where the export goes, unless it always makes a file of its own.
+    fn target(&self) -> Option<Target> {
+        match self {
+            Self::Image { path, .. } | Self::Text { path, .. } => Some(Target::File(path.clone())),
+            Self::Copy { .. } => Some(Target::Clipboard),
+            Self::Print { .. } => None,
+        }
+    }
+}
+
 /// How an export ended.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Outcome {
     /// The file was written.
     Saved(PathBuf),
     /// The file was written, with something to tell about it: the i18n
-    /// key of a status note (e.g. images left out of an Argdown file).
-    SavedWithNote(PathBuf, &'static str),
+    /// keys of status notes (e.g. images left out of an Argdown file).
+    SavedWithNotes(PathBuf, Vec<&'static str>),
     /// The image is on the clipboard.
     Copied,
     /// The print file was written; it still has to be opened.
     ReadyToPrint(PathBuf),
+    /// A later export already put its result in the same place, so this
+    /// one was dropped.
+    Superseded,
 }
 
 /// One export, ready to run on a worker.
@@ -90,26 +106,37 @@ pub struct ExportWork {
 impl ExportWork {
     /// Makes the export and writes (or copies) it.
     pub fn run(self) -> Result<Outcome, ExportError> {
-        self.run_gated(&WriteGate::default())
+        self.run_gated(&WriteGate::default(), None)
     }
 
-    /// Like [`Self::run`], writing the file only while `gate` is open.
-    fn run_gated(self, gate: &WriteGate) -> Result<Outcome, ExportError> {
+    /// Like [`Self::run`], putting the result in place only while `gate`
+    /// is open and no later request than `request` did so already.
+    fn run_gated(
+        self,
+        gate: &WriteGate,
+        request: Option<&Request>,
+    ) -> Result<Outcome, ExportError> {
         let fonts = shared_fontdb();
         let (opts, page) = (&self.options, &self.page);
-        let (bytes, print, path, note) = match self.make {
+        let done = match self.make {
             Make::Copy { picture, sink } => {
-                // A copy that panicked earlier leaves nothing half done in
-                // the sink, so a poisoned lock is safe to take over.
-                let mut sink = sink.lock().unwrap_or_else(|e| e.into_inner());
                 let Picture {
                     scene,
                     assets,
                     tokens,
                 } = &picture;
                 let png = png_options(opts);
-                copy_scene_to_clipboard(scene, assets, tokens, &png, &fonts, &mut *sink)?;
-                return Ok(Outcome::Copied);
+                let image = scene_to_clipboard_image(scene, assets, tokens, &png, &fonts)?;
+                drop(picture);
+                gate.write(request, || {
+                    // Locked only now: Paste reads the same clipboard on
+                    // the UI thread. A copy that panicked earlier leaves
+                    // nothing half done in the sink, so a poisoned lock is
+                    // safe to take over.
+                    let mut sink = sink.lock().unwrap_or_else(|e| e.into_inner());
+                    copy_image(&mut *sink, image)?;
+                    Ok(Outcome::Copied)
+                })?
             }
             Make::Image {
                 format,
@@ -117,11 +144,16 @@ impl ExportWork {
                 path,
             } => {
                 let bytes = image_bytes(format, &picture, opts, page, &fonts)?;
-                (bytes, false, path, None)
+                gate.write(request, || {
+                    write_atomically(&path, &bytes)?;
+                    Ok(Outcome::Saved(path))
+                })?
             }
             Make::Print { picture, dir } => {
                 let bytes = image_bytes(ImageFormat::Pdf, &picture, opts, page, &fonts)?;
-                (bytes, true, dir, None)
+                gate.write(request, || {
+                    Ok(Outcome::ReadyToPrint(write_print_file(&bytes, &dir)?))
+                })?
             }
             Make::Text {
                 format,
@@ -129,24 +161,35 @@ impl ExportWork {
                 outline,
                 path,
             } => {
-                let note = (format == TextFormat::Argdown
-                    && doc.boxes.values().any(|b| b.image.is_some()))
-                .then_some("export.argdown_no_images");
-                (text_bytes(format, &doc, &outline)?, false, path, note)
+                let bytes = text_bytes(format, &doc, &outline)?;
+                let notes = match format {
+                    TextFormat::Argdown => argdown_notes(&doc, bytes.len()),
+                    _ => Vec::new(),
+                };
+                gate.write(request, || {
+                    write_atomically(&path, &bytes)?;
+                    Ok(if notes.is_empty() {
+                        Outcome::Saved(path)
+                    } else {
+                        Outcome::SavedWithNotes(path, notes)
+                    })
+                })?
             }
         };
-        // Held until the file is complete, so a closed gate never leaves a
-        // half-written file behind.
-        let _writing = gate.enter()?;
-        if print {
-            return Ok(Outcome::ReadyToPrint(write_print_file(&bytes, &path)?));
-        }
-        write_atomically(&path, &bytes)?;
-        Ok(match note {
-            Some(key) => Outcome::SavedWithNote(path, key),
-            None => Outcome::Saved(path),
-        })
+        Ok(done.unwrap_or(Outcome::Superseded))
     }
+}
+
+/// What to tell about `doc` exported as `bytes` bytes of Argdown.
+fn argdown_notes(doc: &Document, bytes: usize) -> Vec<&'static str> {
+    let mut notes = Vec::new();
+    if doc.boxes.values().any(|b| b.image.is_some()) {
+        notes.push("export.argdown_no_images");
+    }
+    if !reads_back(doc, bytes) {
+        notes.push("export.argdown_not_importable");
+    }
+    notes
 }
 
 /// `picture` as a PNG, an SVG or a PDF (which embeds the fonts and keeps
@@ -170,13 +213,9 @@ fn image_bytes(
                 text_as_paths: options.svg_outlines,
                 ..SvgOptions::new(tokens)
             };
-            scene_to_svg(scene, assets, &opts, &bundled_font_family()).into_bytes()
+            scene_to_svg(scene, assets, &opts, &bundled_font_family())?.into_bytes()
         }
-        ImageFormat::Pdf => {
-            let opts = SvgOptions::for_pdf(tokens);
-            let svg = scene_to_svg(scene, assets, &opts, &bundled_font_family());
-            svg_to_pdf(&svg, page, fonts)?
-        }
+        ImageFormat::Pdf => scene_to_pdf(scene, assets, tokens, page, fonts)?,
     })
 }
 
@@ -215,30 +254,6 @@ pub(super) fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), ExportEr
     Ok(file::atomic_write(path, false, |f| f.write_all(bytes))?)
 }
 
-/// Lets exports write their files until it is closed. Closing waits for a
-/// write in progress, so afterwards no export is in the middle of writing
-/// and none starts: the process can end without leaving a temporary file.
-#[derive(Clone, Default)]
-pub struct WriteGate(Arc<Mutex<bool>>);
-
-impl WriteGate {
-    /// Holds the gate open while the returned guard lives; an error once
-    /// it is closed.
-    fn enter(&self) -> Result<MutexGuard<'_, bool>, ExportError> {
-        // A writer that panicked left nothing half done we could fix.
-        let closed = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if *closed {
-            return Err(ExportError::Stopped);
-        }
-        Ok(closed)
-    }
-
-    /// Closes the gate, after the write in progress (if any) finished.
-    pub fn close(&self) {
-        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = true;
-    }
-}
-
 /// A message about the last export, shown in the status bar.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Notice {
@@ -248,10 +263,28 @@ pub enum Notice {
     Copied,
 }
 
+/// An export on its worker, and what it was asked to replace.
+struct Running {
+    job: Job<Result<Outcome, ExportError>>,
+    /// `None` for a print, which always makes a file of its own.
+    request: Option<Request>,
+}
+
+impl Running {
+    /// Whether one of `landed` took this export's place.
+    fn superseded(&self, landed: &[Request]) -> bool {
+        self.request
+            .as_ref()
+            .is_some_and(|r| landed.iter().any(|later| r.replaced_by(later)))
+    }
+}
+
 /// The exports running in the background, where they may go, and what
 /// the status bar says about the last one.
 pub struct ExportJobs {
-    running: Vec<Job<Result<Outcome, ExportError>>>,
+    running: Vec<Running>,
+    /// How many exports were started, which numbers them.
+    started: u64,
     /// Hold each export back until released before it starts (tests
     /// only).
     pub hold: Option<Hold>,
@@ -265,6 +298,9 @@ pub struct ExportJobs {
     pub waiting_errors: VecDeque<ExportError>,
     /// Closed when the window quits while exports run (see [`Self::stop`]).
     gate: WriteGate,
+    /// Keeps copies in order. Never closed, so quitting does not wait for
+    /// another program that holds the clipboard.
+    copies: WriteGate,
 }
 
 impl ExportJobs {
@@ -278,12 +314,14 @@ impl ExportJobs {
     pub fn new(clipboard: SharedClipboard, print_dir: PathBuf) -> Self {
         Self {
             running: Vec::new(),
+            started: 0,
             hold: None,
             clipboard,
             print_dir,
             notice: None,
             waiting_errors: VecDeque::new(),
             gate: WriteGate::default(),
+            copies: WriteGate::default(),
         }
     }
 
@@ -297,12 +335,25 @@ impl ExportJobs {
         self.running.len()
     }
 
-    /// Starts `work` on a worker thread and clears the last notice.
+    /// Starts `work` on a worker thread and clears the last notice. Of two
+    /// exports to the same place the one started last wins; neither waits
+    /// for the other.
     pub fn start(&mut self, work: ExportWork) {
         self.notice = None;
-        let gate = self.gate.clone();
-        self.running
-            .push(Job::spawn(self.hold.clone(), move || work.run_gated(&gate)));
+        self.started += 1;
+        let request = work.make.target().map(|target| Request {
+            target,
+            number: self.started,
+        });
+        let gate = match work.make {
+            Make::Copy { .. } => self.copies.clone(),
+            _ => self.gate.clone(),
+        };
+        let own = request.clone();
+        let job = Job::spawn(self.hold.clone(), move || {
+            work.run_gated(&gate, own.as_ref())
+        });
+        self.running.push(Running { job, request });
     }
 
     /// For quitting while exports run: no export writes a file from now
@@ -312,20 +363,29 @@ impl ExportJobs {
         self.gate.close();
     }
 
-    /// The results of the exports that ended since the last call.
+    /// The results of the exports that ended since the last call. An
+    /// export whose place a later one took is dropped without a word,
+    /// also while it is still being made: nothing waits for it any more.
     pub fn finished(&mut self) -> Vec<Result<Outcome, ExportError>> {
+        let mut ended = Vec::new();
+        for run in std::mem::take(&mut self.running) {
+            match run.job.poll() {
+                JobState::Running => self.running.push(run),
+                JobState::Done(result) => ended.push((run, result)),
+                JobState::Lost => ended.push((run, Err(ExportError::Stopped))),
+            }
+        }
+        let landed: Vec<Request> = (ended.iter())
+            .filter(|(_, result)| result.is_ok())
+            .filter_map(|(run, _)| run.request.clone())
+            .collect();
+        self.running.retain(|run| !run.superseded(&landed));
         let mut done = Vec::new();
-        self.running.retain(|job| match job.poll() {
-            JobState::Running => true,
-            JobState::Done(result) => {
+        for (run, result) in ended {
+            if !run.superseded(&landed) && !matches!(result, Ok(Outcome::Superseded)) {
                 done.push(result);
-                false
             }
-            JobState::Lost => {
-                done.push(Err(ExportError::Stopped));
-                false
-            }
-        });
+        }
         done
     }
 }

@@ -5,7 +5,7 @@ use std::io::Cursor;
 
 use image::ImageFormat;
 
-use super::svg::PNG_SIGNATURE;
+use super::svg_images::PNG_SIGNATURE;
 use crate::canvas::images::decode_stored;
 
 /// `asset` as PNG bytes: a PNG unchanged, a JPEG or WebP decoded (under

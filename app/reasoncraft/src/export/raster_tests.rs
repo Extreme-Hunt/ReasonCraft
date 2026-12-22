@@ -12,7 +12,7 @@ fn svg_for(scene: &Scene, transparent: bool) -> String {
         transparent,
         ..SvgOptions::new(&Tokens::dark())
     };
-    scene_to_svg(scene, &Assets::default(), &opts, &bundled_font_family())
+    scene_to_svg(scene, &Assets::default(), &opts, &bundled_font_family()).unwrap()
 }
 
 fn rect_scene(w: f32, h: f32) -> Scene {
@@ -42,7 +42,8 @@ fn png_has_expected_size_for_scale() {
         &assets,
         &SvgOptions::new(&Tokens::dark()),
         &bundled_font_family(),
-    );
+    )
+    .unwrap();
     let b = scene.bounds;
     let (bw, bh) = (
         b.width() + 2.0 * DEFAULT_MARGIN,
@@ -178,7 +179,7 @@ fn svg_with_control_characters_and_nan_is_valid() {
             text_as_paths: as_paths,
             ..SvgOptions::new(&Tokens::dark())
         };
-        let svg = scene_to_svg(&scene, &Assets::default(), &opts, &bundled_font_family());
+        let svg = scene_to_svg(&scene, &Assets::default(), &opts, &bundled_font_family()).unwrap();
         assert!(!svg.contains("NaN") && !svg.contains("inf"), "{svg}");
         assert!(!svg.contains(['\u{1}', '\u{b}', '\u{FFFE}', '\u{FFFF}']));
         if !as_paths {
@@ -204,7 +205,8 @@ fn png_preview_sample() {
         &assets,
         &SvgOptions::new(&Tokens::dark()),
         &bundled_font_family(),
-    );
+    )
+    .unwrap();
     let png = svg_to_png(&svg, &PngOptions::default(), &bundled_fontdb()).unwrap();
     std::fs::write(std::path::Path::new(&dir).join("task-4.png"), png).unwrap();
 }

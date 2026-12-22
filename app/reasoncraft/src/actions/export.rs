@@ -276,10 +276,12 @@ pub fn poll_exports(app: &mut ReasonCraftApp) {
     for result in app.export.finished() {
         match result {
             Ok(Outcome::Saved(path)) => app.export.notice = Some(Notice::Saved(path)),
-            Ok(Outcome::SavedWithNote(path, key)) => {
+            Ok(Outcome::SavedWithNotes(path, keys)) => {
                 app.export.notice = Some(Notice::Saved(path));
-                app.status_note = Some(t(key));
+                let notes: Vec<String> = keys.into_iter().map(t).collect();
+                app.status_note = Some(notes.join(" "));
             }
+            Ok(Outcome::Superseded) => {}
             Ok(Outcome::Copied) => app.export.notice = Some(Notice::Copied),
             Ok(Outcome::ReadyToPrint(path)) => {
                 if let Err(e) = app.link_opener.open(&path.to_string_lossy()) {

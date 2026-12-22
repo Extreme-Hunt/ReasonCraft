@@ -5,6 +5,7 @@
 mod assets;
 mod docx;
 mod docx_props;
+mod gate;
 mod job;
 mod pdf;
 mod raster;
@@ -12,6 +13,7 @@ mod request;
 mod svg;
 mod svg_attr;
 mod svg_bold;
+mod svg_images;
 
 use std::sync::{Arc, LazyLock};
 
@@ -24,11 +26,12 @@ pub use docx::{essay_docx, outline_docx};
 pub use job::{ExportJobs, ExportWork, Make, Notice, Outcome, Picture, SharedClipboard};
 pub use pdf::{
     Fit, MAX_PAGES, Orientation, PRINT_FILE_MAX_AGE, PageSetup, Paper, clean_old_print_files,
-    clean_print_files, print_via_pdf, print_via_pdf_with, svg_to_pdf, write_print_file,
+    clean_print_files, print_via_pdf, print_via_pdf_with, scene_to_pdf, svg_to_pdf,
+    write_print_file,
 };
 pub use raster::{
     ClipboardSink, FakeClipboard, MAX_CLIPBOARD_PIXELS, MAX_PIXELS, MAX_SIDE_PX, PngOptions,
-    SystemClipboard, copy_image, copy_png_to_clipboard, copy_scene_to_clipboard, png_to_rgba,
+    SystemClipboard, copy_image, copy_png_to_clipboard, png_to_rgba, scene_to_clipboard_image,
     scene_to_png, svg_to_png, svg_to_rgba,
 };
 pub use request::{
@@ -36,6 +39,7 @@ pub use request::{
     TextFormat,
 };
 pub use svg::{DEFAULT_MARGIN, SvgOptions, scene_to_svg, svg_size};
+pub use svg_images::MAX_IMAGE_BYTES;
 
 /// Why an export failed. The app layer shows [`key`](Self::key) through
 /// `t`; the details are for logs.
@@ -50,6 +54,13 @@ pub enum ExportError {
     ClipboardTooLarge {
         w: u32,
         h: u32,
+    },
+    /// The images in the map take more than [`MAX_IMAGE_BYTES`] together.
+    ImagesTooLarge,
+    /// The map would be tiled over more than [`MAX_PAGES`] pages.
+    TooManyPages {
+        cols: u32,
+        rows: u32,
     },
     Io(std::io::Error),
     Render(String),
@@ -68,6 +79,8 @@ impl ExportError {
         match self {
             Self::TooLarge { .. } => "export-error-too_large",
             Self::ClipboardTooLarge { .. } => "export-error-clipboard_too_large",
+            Self::ImagesTooLarge => "export-error-images_too_large",
+            Self::TooManyPages { .. } => "export-error-too_many_pages",
             Self::Io(_) => "export-error-io",
             Self::Render(_) => "export-error-render",
             Self::Clipboard(_) => "export-error-clipboard",
@@ -80,14 +93,16 @@ impl ExportError {
     /// The part of the error to show next to the message (`{ $detail }`).
     pub fn detail(&self) -> String {
         match self {
-            Self::TooLarge { w, h } | Self::ClipboardTooLarge { w, h } => {
+            Self::TooLarge { w, h }
+            | Self::ClipboardTooLarge { w, h }
+            | Self::TooManyPages { cols: w, rows: h } => {
                 let lang = crate::i18n::ui_language();
                 let size = |n: &u32| crate::i18n::format_count(u64::from(*n), lang);
                 format!("{} × {}", size(w), size(h))
             }
             Self::Io(e) => crate::file_ops::io_detail(e),
             Self::Render(s) | Self::Clipboard(s) | Self::Pdf(s) | Self::Open(s) => s.clone(),
-            Self::Stopped => String::new(),
+            Self::ImagesTooLarge | Self::Stopped => String::new(),
         }
     }
 }
@@ -209,6 +224,8 @@ mod bold_tests;
 #[cfg(test)]
 mod docx_tests;
 #[cfg(test)]
+mod gate_tests;
+#[cfg(test)]
 mod job_tests;
 #[cfg(test)]
 mod output_tests;
@@ -216,5 +233,7 @@ mod output_tests;
 mod pdf_tests;
 #[cfg(test)]
 mod raster_tests;
+#[cfg(test)]
+mod svg_images_tests;
 #[cfg(test)]
 mod tests;

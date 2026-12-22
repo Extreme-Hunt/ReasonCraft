@@ -175,7 +175,7 @@ fn export_does_not_depend_on_ui_scale() {
         ..SvgOptions::new(&tokens)
     };
     let assets = &h.state().tabs[0].assets;
-    let on_screen = scene_to_svg(&scene, assets, &opts, &bundled_font_family());
+    let on_screen = scene_to_svg(&scene, assets, &opts, &bundled_font_family()).unwrap();
     assert!(
         at_100 == on_screen,
         "the export at 100 % differs from the screen"

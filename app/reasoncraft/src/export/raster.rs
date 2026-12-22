@@ -9,8 +9,9 @@ use resvg::usvg::{self, fontdb};
 
 use reasoncraft_core::Assets;
 
-use super::svg::{SvgOptions, scene_to_svg, svg_size};
-use super::{ExportError, bundled_font_family};
+use super::ExportError;
+use super::svg::{SvgOptions, scene_tree, svg_size};
+use super::svg_images::{Copies, MAX_IMAGE_BYTES};
 use crate::scene::Scene;
 use crate::theme::Tokens;
 
@@ -76,7 +77,10 @@ pub fn svg_to_png(
     opts: &PngOptions,
     fonts: &fontdb::Database,
 ) -> Result<Vec<u8>, ExportError> {
-    let pixmap = render(svg, opts, fonts)?;
+    encode(&render(&parse(svg, fonts)?, opts)?)
+}
+
+fn encode(pixmap: &Pixmap) -> Result<Vec<u8>, ExportError> {
     pixmap
         .encode_png()
         .map_err(|e| ExportError::Render(e.to_string()))
@@ -87,8 +91,12 @@ pub fn svg_to_rgba(
     svg: &str,
     opts: &PngOptions,
     fonts: &fontdb::Database,
-) -> Result<(u32, u32, Vec<u8>), ExportError> {
-    let pixmap = render(svg, opts, fonts)?;
+) -> Result<RgbaImage, ExportError> {
+    Ok(straight(render(&parse(svg, fonts)?, opts)?))
+}
+
+/// `pixmap`'s pixels, no longer premultiplied by their opacity.
+fn straight(pixmap: Pixmap) -> RgbaImage {
     let (w, h) = (pixmap.width(), pixmap.height());
     let mut data = pixmap.take();
     for px in data.as_chunks_mut::<4>().0 {
@@ -99,16 +107,18 @@ pub fn svg_to_rgba(
             }
         }
     }
-    Ok((w, h, data))
+    (w, h, data)
 }
 
-fn render(svg: &str, opts: &PngOptions, fonts: &fontdb::Database) -> Result<Pixmap, ExportError> {
+fn parse(svg: &str, fonts: &fontdb::Database) -> Result<usvg::Tree, ExportError> {
     let usvg_opts = usvg::Options {
         fontdb: Arc::new(fonts.clone()),
         ..Default::default()
     };
-    let tree =
-        usvg::Tree::from_str(svg, &usvg_opts).map_err(|e| ExportError::Render(e.to_string()))?;
+    usvg::Tree::from_str(svg, &usvg_opts).map_err(|e| ExportError::Render(e.to_string()))
+}
+
+fn render(tree: &usvg::Tree, opts: &PngOptions) -> Result<Pixmap, ExportError> {
     let size = tree.size();
     let (w, h) = pixel_size(size.width(), size.height(), opts.scale)?;
     let mut pixmap = Pixmap::new(w, h).ok_or_else(|| ExportError::Render("empty image".into()))?;
@@ -116,7 +126,7 @@ fn render(svg: &str, opts: &PngOptions, fonts: &fontdb::Database) -> Result<Pixm
         pixmap.fill(Color::WHITE);
     }
     resvg::render(
-        &tree,
+        tree,
         Transform::from_scale(opts.scale, opts.scale),
         &mut pixmap.as_mut(),
     );
@@ -229,16 +239,27 @@ pub fn copy_png_to_clipboard(png_rgba: (u32, u32, Vec<u8>)) -> Result<(), Export
     copy_image(&mut SystemClipboard::default(), png_rgba)
 }
 
-/// `scene` in the colours of `tokens` as the live-text SVG a raster is
-/// drawn from. Its background follows `opts.transparent`, so the PNG and
-/// the SVG under it never disagree about transparency.
-fn raster_svg(scene: &Scene, assets: &Assets, tokens: &Tokens, opts: &PngOptions) -> String {
+/// `scene` in the colours of `tokens`, ready to be drawn. Its background
+/// follows `opts.transparent`, so the image and the drawing under it never
+/// disagree about transparency. Fails with `TooLarge` before anything is
+/// made when the image would pass the caps, and with `ImagesTooLarge` when
+/// the box images take more than `image_limit` bytes.
+pub(super) fn raster_tree(
+    scene: &Scene,
+    assets: &Assets,
+    tokens: &Tokens,
+    opts: &PngOptions,
+    fonts: &fontdb::Database,
+    image_limit: u64,
+) -> Result<usvg::Tree, ExportError> {
     let svg_opts = SvgOptions {
         text_as_paths: false,
         transparent: opts.transparent,
         ..SvgOptions::new(tokens)
     };
-    scene_to_svg(scene, assets, &svg_opts, &bundled_font_family())
+    let (w, h) = svg_size(scene, &svg_opts);
+    pixel_size(w, h, opts.scale)?;
+    scene_tree(scene, assets, &svg_opts, fonts, Copies::Once, image_limit)
 }
 
 /// `scene` (drawn at zoom 1) as PNG bytes in the colours of `tokens`.
@@ -249,24 +270,24 @@ pub fn scene_to_png(
     opts: &PngOptions,
     fonts: &fontdb::Database,
 ) -> Result<Vec<u8>, ExportError> {
-    svg_to_png(&raster_svg(scene, assets, tokens, opts), opts, fonts)
+    let tree = raster_tree(scene, assets, tokens, opts, fonts, MAX_IMAGE_BYTES)?;
+    encode(&render(&tree, opts)?)
 }
 
-/// Puts `scene` on `sink` as an image. Fails with `ClipboardTooLarge`
+/// `scene` as an image for the clipboard. Fails with `ClipboardTooLarge`
 /// before drawing anything when it would pass [`MAX_CLIPBOARD_PIXELS`].
-pub fn copy_scene_to_clipboard(
+pub fn scene_to_clipboard_image(
     scene: &Scene,
     assets: &Assets,
     tokens: &Tokens,
     opts: &PngOptions,
     fonts: &fontdb::Database,
-    sink: &mut dyn ClipboardSink,
-) -> Result<(), ExportError> {
+) -> Result<RgbaImage, ExportError> {
     let (w, h) = svg_size(scene, &SvgOptions::new(tokens));
     let (pw, ph) = pixel_size(w, h, opts.scale)?;
     if u64::from(pw) * u64::from(ph) > MAX_CLIPBOARD_PIXELS {
         return Err(ExportError::ClipboardTooLarge { w: pw, h: ph });
     }
-    let rgba = svg_to_rgba(&raster_svg(scene, assets, tokens, opts), opts, fonts)?;
-    copy_image(sink, rgba)
+    let tree = raster_tree(scene, assets, tokens, opts, fonts, MAX_IMAGE_BYTES)?;
+    Ok(straight(render(&tree, opts)?))
 }

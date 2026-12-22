@@ -178,7 +178,7 @@ fn preview_svg() -> (String, Vec<Vec<String>>) {
         text_as_paths: false,
         ..SvgOptions::new(&Tokens::light())
     };
-    let svg = scene_to_svg(&scene, &assets, &opts, &bundled_font_family());
+    let svg = scene_to_svg(&scene, &assets, &opts, &bundled_font_family()).unwrap();
     (svg, rows)
 }
 
@@ -189,8 +189,8 @@ fn pdf_one_page_has_one_page() {
     assert!(pdf.starts_with(b"%PDF-"));
     assert_eq!(page_count(&pdf), 1);
     assert!(
-        find(&pdf, b"/MediaBox [0 0 595.27").is_some(),
-        "A4 portrait"
+        find(&pdf, b"/MediaBox [0 0 841.88").is_some(),
+        "A4 landscape: the map is wider than tall"
     );
     assert!(find(&pdf, b"Helvetica").is_none(), "no page labels");
     // A huge drawing still fits on one page.
@@ -209,7 +209,7 @@ fn one_page_is_scaled_to_fit_and_centred() {
         orientation: Orientation::Landscape,
         ..PageSetup::default()
     };
-    let (pw, ph) = setup.page_size_pt();
+    let (pw, ph) = setup.page_size_pt(2000.0, 500.0);
     let m = 10.0 * 72.0 / 25.4;
     // Wider than the page area: the width decides the scale.
     let (pages, _) = placements(2000.0, 500.0, &setup).unwrap();
@@ -267,7 +267,6 @@ fn pdf_refuses_bad_setups() {
     for setup in [
         tile(0.0, Orientation::Portrait),
         tile(f32::NAN, Orientation::Portrait),
-        tile(500.0, Orientation::Portrait), // too many pages
         PageSetup {
             margin_mm: 120.0,
             ..PageSetup::default()
@@ -276,6 +275,52 @@ fn pdf_refuses_bad_setups() {
         let err = svg_to_pdf(&svg, &setup, &fonts).unwrap_err();
         assert_eq!(err.key(), "export-error-pdf", "{setup:?}");
     }
+}
+
+/// The message names the pages in the UI language, not in fixed English.
+#[test]
+fn too_many_pages_has_a_message_of_its_own() {
+    let setup = tile(500.0, Orientation::Portrait);
+    let err = svg_to_pdf(&rect_svg(1000, 600), &setup, &bundled_fontdb()).unwrap_err();
+    assert_eq!(err.key(), "export-error-too_many_pages");
+    // 125 x 75 m on pages of 190 x 277 mm.
+    assert_eq!(err.detail(), "658 × 271");
+    for lang in ["en", "nl"] {
+        let pages = crate::i18n::format_count(MAX_PAGES as u64, lang);
+        let text = crate::i18n::t_lang(lang, err.key());
+        assert!(text.contains(&pages), "{pages} in {text:?}");
+    }
+}
+
+#[test]
+fn automatic_takes_landscape_for_a_map_wider_than_tall() {
+    let page = |orientation, w, h| {
+        let setup = PageSetup {
+            orientation,
+            ..PageSetup::default()
+        };
+        let pdf = svg_to_pdf(&rect_svg(w, h), &setup, &bundled_fontdb()).unwrap();
+        let at = find(&pdf, b"/MediaBox [0 0 ").unwrap() + 15;
+        let text = String::from_utf8_lossy(&pdf[at..at + 40]).into_owned();
+        let size: Vec<f32> = (text.split([' ', ']']).take(2))
+            .map(|n| n.parse().unwrap())
+            .collect();
+        size[0] > size[1]
+    };
+    use Orientation::{Automatic, Landscape, Portrait};
+    assert!(page(Automatic, 1000, 600));
+    assert!(!page(Automatic, 600, 1000));
+    assert!(!page(Automatic, 600, 600), "square: portrait");
+    // A choice made by hand holds whatever the map's shape.
+    assert!(!page(Portrait, 1000, 600));
+    assert!(page(Landscape, 600, 1000));
+    // Tiles too: the 250 x 150 mm drawing fits one landscape page.
+    let pdf = svg_to_pdf(
+        &rect_svg(1000, 600),
+        &tile(1.0, Automatic),
+        &bundled_fontdb(),
+    );
+    assert_eq!(page_count(&pdf.unwrap()), 1);
 }
 
 #[test]
@@ -345,12 +390,21 @@ fn old_print_files_are_cleaned_up() {
 fn page_setup_defaults_and_old_settings() {
     let setup = PageSetup::default();
     assert_eq!(setup.paper, Paper::A4);
-    assert_eq!(setup.orientation, Orientation::Portrait);
+    assert_eq!(setup.orientation, Orientation::Automatic);
     assert_eq!(setup.fit, Fit::OnePage);
     assert_eq!(setup.margin_mm, 10.0);
     // Settings saved before page setup existed still load.
     let old: crate::settings::Settings = serde_json::from_str(r#"{"author":"Ann"}"#).unwrap();
     assert_eq!(old.page_setup, setup);
+    // A saved orientation keeps its meaning.
+    for (saved, meant) in [
+        ("Portrait", Orientation::Portrait),
+        ("Landscape", Orientation::Landscape),
+        ("Automatic", Orientation::Automatic),
+    ] {
+        let saved: PageSetup = ron::from_str(&format!("(orientation:{saved})")).unwrap();
+        assert_eq!(saved.orientation, meant);
+    }
     let tiled = PageSetup {
         fit: Fit::Tile { scale: 1.5 },
         ..setup

@@ -9,7 +9,7 @@ use eframe::egui;
 use egui_kittest::kittest::{NodeT, Queryable};
 use reasoncraft::actions::Action;
 use reasoncraft::export::{
-    ExportFormat, ExportOptions, ExportScope, ExportTheme, Notice, png_to_rgba,
+    ExportFormat, ExportOptions, ExportScope, ExportTheme, Notice, Orientation, png_to_rgba,
 };
 use reasoncraft::i18n::t;
 use reasoncraft::jobs::Hold;
@@ -66,6 +66,29 @@ fn export_dialog_defaults_to_light_theme() {
     assert_eq!(toggled, Some(egui::accesskit::Toggled::True));
     // With outlines on, the dialog says emoji are not kept.
     h.get_by_label(&t("export.note.emoji"));
+}
+
+#[test]
+fn page_setup_starts_automatic_and_keeps_a_choice() {
+    let (mut h, _, _) = harness(tempfile::tempdir().unwrap().path());
+    let on = |h: &H, key: &str| {
+        let label = t(key);
+        let toggled = h.get_by_label(&label).accesskit_node().toggled();
+        toggled == Some(egui::accesskit::Toggled::True)
+    };
+    h.state_mut().push(Action::OpenPageSetup);
+    h.run();
+    assert!(on(&h, "export.page.automatic"));
+    h.get_by_label(&t("export.page.portrait")).click();
+    h.run();
+    click_button(&mut h, "export.dialog.ok");
+    assert_eq!(
+        h.state().settings.page_setup.orientation,
+        Orientation::Portrait
+    );
+    h.state_mut().push(Action::OpenPageSetup);
+    h.run();
+    assert!(on(&h, "export.page.portrait") && !on(&h, "export.page.automatic"));
 }
 
 #[test]

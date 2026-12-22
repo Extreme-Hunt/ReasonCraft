@@ -58,19 +58,13 @@ fn scene_png_transparency_comes_from_png_options() {
 #[test]
 fn copy_scene_puts_pixels_on_the_sink() {
     let scene = rect_scene(20.0, 10.0);
-    let mut sink = Sink::default();
     let opts = PngOptions::default();
     let tokens = Tokens::dark();
     let fonts = bundled_fontdb();
-    copy_scene_to_clipboard(
-        &scene,
-        &Assets::default(),
-        &tokens,
-        &opts,
-        &fonts,
-        &mut sink,
-    )
-    .unwrap();
+    let image =
+        scene_to_clipboard_image(&scene, &Assets::default(), &tokens, &opts, &fonts).unwrap();
+    let mut sink = Sink::default();
+    copy_image(&mut sink, image).unwrap();
     let (w, h, px) = sink.0.unwrap();
     assert_eq!((w, h), (2 * 68, 2 * 58));
     assert_eq!(px.len(), (w * h * 4) as usize);
@@ -86,19 +80,16 @@ fn clipboard_copy_is_capped_lower_than_files() {
     };
     assert!(u64::from(9000u32 * 9000) > MAX_CLIPBOARD_PIXELS);
     assert!(u64::from(9000u32 * 9000) < MAX_PIXELS);
-    let mut sink = Sink::default();
-    let err = copy_scene_to_clipboard(
+    let err = scene_to_clipboard_image(
         &scene,
         &Assets::default(),
         &Tokens::light(),
         &opts,
         &bundled_fontdb(),
-        &mut sink,
     )
     .unwrap_err();
     assert_eq!(err.key(), "export-error-clipboard_too_large");
     assert_eq!(err.detail(), "9,000 × 9,000");
-    assert!(sink.0.is_none(), "nothing reached the clipboard");
 }
 
 #[test]
@@ -113,7 +104,8 @@ fn one_page_never_enlarges_a_small_map() {
         &Assets::default(),
         &SvgOptions::new(&Tokens::light()),
         &bundled_font_family(),
-    );
+    )
+    .unwrap();
     let tree = resvg::usvg::Tree::from_str(&svg, &Default::default()).unwrap();
     let (w, h) = (tree.size().width(), tree.size().height());
     let setup = PageSetup::default();
@@ -127,11 +119,11 @@ fn one_page_never_enlarges_a_small_map() {
         "smaller than the page"
     );
     // Still centred.
-    let (pw, ph) = setup.page_size_pt();
+    let (pw, ph) = setup.page_size_pt(w, h);
     assert!((p.left + w * p.scale / 2.0 - pw / 2.0).abs() < 0.01);
     assert!((p.top - h * p.scale / 2.0 - ph / 2.0).abs() < 0.01);
     // A big map is still shrunk to fit.
-    let (pages, _) = placements(20_000.0, 9_000.0, &setup).unwrap();
+    let (pages, [_, _, aw, _]) = placements(20_000.0, 9_000.0, &setup).unwrap();
     assert!((20_000.0 * pages[0].scale - aw).abs() < 0.01);
 }
 
@@ -242,7 +234,8 @@ fn export_uses_direction() {
             &Assets::default(),
             &SvgOptions::new(&Tokens::dark()),
             &bundled_font_family(),
-        );
+        )
+        .unwrap();
         let opt = resvg::usvg::Options {
             fontdb: shared_fontdb(),
             ..Default::default()
