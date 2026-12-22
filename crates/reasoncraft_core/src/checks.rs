@@ -137,6 +137,13 @@ pub struct Issue {
 /// count as "rating has started", and a parked note is not reported as
 /// `NotConnected`.
 pub fn run_checks(doc: &Document, set: &CheckSet) -> Vec<Issue> {
+    run_checks_counting(doc, set).0
+}
+
+/// [`run_checks`], and how many issues the author chose to ignore. An
+/// ignored hint that no longer applies, or whose check is off, counts for
+/// nothing.
+pub fn run_checks_counting(doc: &Document, set: &CheckSet) -> (Vec<Issue>, usize) {
     let order = visit_order(doc);
     let any_rating = order
         .iter()
@@ -161,8 +168,10 @@ pub fn run_checks(doc: &Document, set: &CheckSet) -> Vec<Issue> {
         let kind = CheckKind::IncompleteEvaluation;
         issues.insert(at, Issue { kind, item, terms });
     }
+    let found = issues.len();
     issues.retain(|i| !doc.ignored_hints.iter().any(|h| h.matches(i)));
-    issues
+    let ignored = found - issues.len();
+    (issues, ignored)
 }
 
 /// What every item check needs, computed once per run.

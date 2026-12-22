@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use reasoncraft_core::checks::{CheckSet, Issue, run_checks};
+use reasoncraft_core::checks::{CheckSet, Issue, run_checks_counting};
 use reasoncraft_core::outline::{OutlineLine, OutlineOptions, build_outline};
 
 use super::DocTab;
@@ -25,8 +25,15 @@ impl DocTab {
     /// the document or the set changed since the last call.
     pub fn issues(&mut self, set: &CheckSet) -> &[Issue] {
         let doc = &self.doc;
-        self.issue_cache
-            .get((self.revision, set.clone()), || run_checks(doc, set))
+        let key = (self.revision, set.clone());
+        let (issues, _) = (self.issue_cache).get(key, || run_checks_counting(doc, set));
+        issues
+    }
+
+    /// The issues last found (see [`Self::settled_issues`]), and how many
+    /// more there are that the author ignored.
+    pub fn last_issues(&self) -> (&[Issue], usize) {
+        (self.issue_cache.last()).map_or((&[], 0), |(issues, ignored)| (issues, *ignored))
     }
 
     /// Like [`Self::issues`], for what is shown while the author may be
@@ -43,8 +50,7 @@ impl DocTab {
         let stale = (self.issue_cache.key()).is_some_and(|(r, _)| *r != self.revision);
         let quiet = Duration::from_secs_f64((now - self.seen_revision.1).max(0.0));
         if self.session().is_some() && same_set && stale && quiet < ISSUE_SETTLE {
-            let kept = self.issue_cache.last().map_or(&[][..], Vec::as_slice);
-            return (kept, Some(ISSUE_SETTLE - quiet));
+            return (self.last_issues().0, Some(ISSUE_SETTLE - quiet));
         }
         (self.issues(set), None)
     }

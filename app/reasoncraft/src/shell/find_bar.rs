@@ -17,6 +17,7 @@ use super::icons::Icon;
 use crate::a11y::labelled;
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
+use crate::capped_text::CappedText;
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args};
 use crate::shell::controls::{option, single_line};
@@ -187,17 +188,21 @@ fn bar(ui: &mut Ui, tab: &mut DocTab, tk: &Tokens, out: &mut Vec<Action>) {
     ui.horizontal_wrapped(|ui| {
         let hint = t("find.replacement");
         let mut text = tab.find.replacement.clone();
+        // No replacement can make a box longer than its cap.
+        let mut buffer = CappedText::new(&mut text, reasoncraft_core::MAX_BOX_CHARS);
         let resp = ui.add(
-            single_line(&mut text)
+            single_line(&mut buffer)
                 .id(replace_id)
                 .hint_text(&hint)
-                // No replacement can make a box longer than its cap.
-                .char_limit(reasoncraft_core::MAX_BOX_CHARS)
                 .desired_width(field_width(ui)),
         );
         resp.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, &hint));
+        let cut = buffer.cut;
         if resp.changed() {
             out.push(Action::SetReplaceText(text));
+        }
+        if cut {
+            out.push(Action::TextCut { snippet: None });
         }
         if ui
             .add_enabled(found, Button::new(t("find.replace")))

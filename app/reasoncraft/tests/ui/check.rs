@@ -319,6 +319,40 @@ fn ignore_button_hides_hint_and_footer_restores_it() {
     assert!(has(&h, &heading("not_connected", 1)));
 }
 
+/// An ignored hint whose item was put right no longer counts: nothing is
+/// left out any more.
+#[test]
+fn an_ignored_hint_that_no_longer_applies_does_not_count() {
+    let mut d = clean_doc();
+    let Item::Box(loose) = d.add_loose(reasoncraft_core::NewLoose::Category, "Is it?") else {
+        panic!("a box")
+    };
+    let root = d.root;
+    d.set_text(root, "Is it so?").unwrap();
+    let mut h = harness_with(d, TextTab::Check);
+    h.run();
+    let issues = h.state_mut().tabs[0].issues(&CheckSet::default()).to_vec();
+    for issue in &issues {
+        h.state_mut().push(Action::IgnoreHint(issue.clone()));
+    }
+    h.run();
+    let left_out = |n: usize| {
+        let mut args = FluentArgs::new();
+        args.set("count", n);
+        t_args("check.left_out.ignored", &args)
+    };
+    assert!(has(&h, &left_out(issues.len())));
+    let tab = &mut h.state_mut().tabs[0];
+    tab.edit(|d| d.remove_item(Item::Box(loose), reasoncraft_core::RemoveMode::Branch))
+        .unwrap();
+    tab.edit(|d| d.set_text(root, "Robots help people"))
+        .unwrap();
+    h.run();
+    assert!(!h.state().tabs[0].doc.ignored_hints.is_empty());
+    let all_clear = has(&h, &t("check.all_clear"));
+    assert!(all_clear, "still says that hints were left out");
+}
+
 #[test]
 fn rows_do_not_overlap() {
     let mut d = clean_doc();

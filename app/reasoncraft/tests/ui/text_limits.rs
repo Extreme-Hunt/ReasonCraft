@@ -242,3 +242,17 @@ fn ctrl_z_undoes_the_first_text_of_a_new_box() {
     // Empty and selected: typing starts its next edit.
     typing_undoes_to(&mut h, new, "");
 }
+
+#[test]
+fn a_long_paste_in_the_replacement_is_cut_with_a_note() {
+    let mut h = harness(app_with_doc(Document::new("Claim")));
+    h.state_mut().push(Action::OpenFind { replace: true });
+    h.run();
+    h.state_mut()
+        .push(Action::SetReplaceText(nearly_full(MAX_BOX_CHARS)));
+    h.run();
+    focus(&mut h, &t("find.replacement"));
+    paste_at_start(&mut h);
+    assert_paste_was_cut(&tab(&h).find.replacement, MAX_BOX_CHARS);
+    assert_eq!(note(&h), Some(t("status.text_cut").as_str()));
+}
