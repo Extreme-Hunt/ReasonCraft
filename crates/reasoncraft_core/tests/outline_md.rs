@@ -2,7 +2,9 @@
 
 use reasoncraft_core::outline::{OutlineOptions, build_outline};
 use reasoncraft_core::outline_md::{outline_markdown, outline_plain_text_lang};
-use reasoncraft_core::{BoxKind, CardKind, Document, NewLoose, Parent, SourceType};
+use reasoncraft_core::{
+    BoxKind, CardKind, Document, EssaySlot, NewLoose, Parent, SourceType, essay_markdown,
+};
 
 fn sample(claim: &str, reason: &str) -> Document {
     let mut d = Document::new(claim);
@@ -127,4 +129,25 @@ fn deep_items_indent_at_most_max_indent_levels() {
         .max()
         .unwrap();
     assert_eq!(widest, 2 * MAX_INDENT);
+}
+
+/// Markdown takes a lone carriage return for a line ending, so text after
+/// one is escaped and indented like any other line.
+#[test]
+fn a_lone_carriage_return_starts_no_unescaped_markdown_line() {
+    let opts = OutlineOptions {
+        numbering: false,
+        labels: false,
+        notes: false,
+    };
+    let out = md(&sample("Claim\r# two", "One\r- two\r\nthree\r"), &opts, "en");
+    assert!(!out.contains('\r'), "{out:?}");
+    assert!(out.starts_with("# Claim \\# two\n"), "{out:?}");
+    assert!(out.contains("\n- One\n  \\- two\n  three\n"), "{out:?}");
+
+    let mut d = sample("Claim", "Reason");
+    d.set_essay_text(EssaySlot::Intro, "One\r# two\r\r1. three")
+        .unwrap();
+    let essay = essay_markdown(&d, "en");
+    assert!(essay.contains("One\n\\# two\n\n1\\. three"), "{essay:?}");
 }
