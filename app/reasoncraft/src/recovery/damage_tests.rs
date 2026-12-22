@@ -137,3 +137,20 @@ fn a_write_that_cannot_be_sent_is_reported() {
     assert_eq!(failures[0].tab_key, key);
     assert!(store.failing());
 }
+
+/// An exit removes each copy before its metadata, so one cut short leaves
+/// no copy without metadata, which would be offered. Here the copy cannot
+/// be deleted (it is a folder): its metadata must still be there.
+#[test]
+fn an_exit_removes_the_copies_before_their_metadata() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = open(&dir);
+    let key = write(&store, "Robots");
+    let folder = store.session_dir();
+    let copy = folder.join(format!("{key}.rcraft"));
+    std::fs::remove_file(&copy).unwrap();
+    std::fs::create_dir(&copy).unwrap();
+    store.shutdown(&[]);
+    assert!(folder.join(format!("{key}.json")).is_file());
+    assert!(folder.join("session.lock").is_file());
+}

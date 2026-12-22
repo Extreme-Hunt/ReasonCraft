@@ -106,6 +106,33 @@ pub(super) fn take_lock(folder: &Path) -> Option<File> {
     Some(lock)
 }
 
+/// Delete the files of the session `folder` but for its lock and the
+/// copies of the tabs `keep`; whether nothing else is left. Each is tried,
+/// even after one fails. The copies go first, and metadata only once its
+/// copy went (see [`remove_entry`]).
+pub(super) fn clear_session(folder: &Path, keep: &[Uuid]) -> bool {
+    let Ok(files) = fs::read_dir(folder) else {
+        return false;
+    };
+    // An entry that cannot be read counts as one left.
+    let mut all_read = true;
+    let mut paths: Vec<PathBuf> = files
+        .filter_map(|file| file.map_err(|_| all_read = false).ok())
+        .map(|file| file.path())
+        .filter(|path| !is_lock_file(path))
+        .collect();
+    let has_ext = |path: &Path, ext: &str| path.extension().is_some_and(|e| e == ext);
+    paths.sort_by_key(|path| !has_ext(path, "rcraft"));
+    let delete = |path: &PathBuf| {
+        let stem = path.file_stem();
+        let kept = (keep.iter()).any(|key| stem.is_some_and(|s| s == key.to_string().as_str()));
+        let has_copy = has_ext(path, "json") && path.with_extension("rcraft").exists();
+        !kept && !has_copy && fs::remove_file(path).is_ok()
+    };
+    let left = paths.iter().filter(|path| !delete(path)).count();
+    all_read && left == 0
+}
+
 /// The autosaved documents in `folder`: each `<tab_key>.rcraft`, also one
 /// whose metadata is gone or cannot be read (that gets a stand-in).
 pub(super) fn entries(folder: &Path, session: Uuid) -> Vec<RecoveredDoc> {
