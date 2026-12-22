@@ -2,9 +2,9 @@
 
 use reasoncraft_core::{Assets, BoxKind, Document, Parent, SourceType};
 
-use super::fonts::TEXT_FACE;
 use super::pdf_tests::extract_text;
 use super::tests::scene_of;
+use super::text_face::TEXT_FACE;
 use super::*;
 use crate::scene::Scene;
 use crate::theme::Tokens;

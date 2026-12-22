@@ -327,3 +327,19 @@ fn the_work_runs_once_in_a_frame_that_also_draws() {
         Some(Modal::Unsaved { window: true, .. })
     ));
 }
+
+/// A search for fonts that hangs does not keep the window open.
+#[test]
+fn a_close_does_not_wait_for_a_font_search() {
+    let ctx = egui::Context::default();
+    let mut app = ReasonCraftApp::new_for_test();
+    let hold = Hold::default();
+    app.fonts.hold = Some(hold.clone());
+    app.fonts.missing().note("中");
+    hidden_frame(&mut app, &ctx, false);
+    assert!(app.fonts.busy());
+    let sent = hidden_frame(&mut app, &ctx, true);
+    assert!(!sent.contains(&ViewportCommand::CancelClose));
+    assert!(app.close_confirmed);
+    hold.release();
+}

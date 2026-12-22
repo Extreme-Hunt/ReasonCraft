@@ -24,6 +24,32 @@ pub fn with_fs_type(bits: u16) -> Vec<u8> {
     bytes
 }
 
+/// `bytes` (a copy of [`SCRIPTS`]) with another weight.
+pub fn with_weight(bytes: &[u8], weight: u16) -> Vec<u8> {
+    let font = skrifa::FontRef::new(SCRIPTS).unwrap();
+    // `usWeightClass` is the third field of OS/2.
+    let at = table_start(&font, b"OS/2") + 4;
+    let mut bytes = bytes.to_vec();
+    bytes[at..at + 2].copy_from_slice(&weight.to_be_bytes());
+    bytes
+}
+
+/// `bytes` (a copy of [`SCRIPTS`]) without `c`, which must have a segment of
+/// its own in the character map: the segment gets the next code.
+pub fn without(bytes: &[u8], c: char) -> Vec<u8> {
+    let font = skrifa::FontRef::new(SCRIPTS).unwrap();
+    let start = table_start(&font, b"cmap");
+    let len = font.table_data(skrifa::Tag::new(b"cmap")).unwrap().len();
+    let code = u16::try_from(u32::from(c)).unwrap();
+    let mut bytes = bytes.to_vec();
+    for pair in bytes[start..start + len].as_chunks_mut::<2>().0 {
+        if *pair == code.to_be_bytes() {
+            *pair = (code + 1).to_be_bytes();
+        }
+    }
+    bytes
+}
+
 /// [`SCRIPTS`] with table `tag` filled with `byte`.
 pub fn with_broken(tag: &[u8; 4], byte: u8) -> Vec<u8> {
     let font = skrifa::FontRef::new(SCRIPTS).unwrap();

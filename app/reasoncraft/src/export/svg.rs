@@ -9,8 +9,9 @@ use reasoncraft_core::Assets;
 use resvg::usvg;
 
 use super::ExportError;
-use super::fonts::{ExportFonts, TEXT_FACE};
+use super::fonts::ExportFonts;
 use super::svg_images::{Copies, Images, MAX_IMAGE_BYTES, href, id};
+use super::text_face::TEXT_FACE;
 use crate::scene::{DASH_LEN, GAP_LEN, Scene, Shape, StrokeSpec, missing_image};
 use crate::theme::Tokens;
 

@@ -13,6 +13,7 @@ use skrifa::{FontRef, MetadataProvider as _, Tag};
 
 use super::{SystemFont, check, choice};
 use crate::export::ExportFonts;
+use crate::jobs::catch;
 
 /// The most fonts of the computer in use at a time.
 pub const MAX_FONTS: usize = 12;
@@ -38,6 +39,8 @@ pub struct Finder {
 struct Coverage {
     id: ID,
     families: Vec<String>,
+    /// How far from the normal weight and width it is.
+    off: (u16, bool),
     chars: BTreeSet<char>,
 }
 
@@ -71,14 +74,21 @@ impl Finder {
     pub fn find(&mut self, wanted: &BTreeSet<char>) -> Vec<SystemFont> {
         let (db, faces) = self.faces.get_or_insert_with(|| {
             let mut db = Database::new();
-            (self.installed)(&mut db);
+            // A font that breaks the parser ends the list; those before it
+            // are in.
+            let _ = catch(|| (self.installed)(&mut db));
             let faces = worth_trying(&db);
             (db, faces)
         });
-        let mut covers: Vec<Coverage> = faces
-            .iter()
-            .filter_map(|&id| coverage(db, id, wanted))
-            .collect();
+        let mut covers = Vec::new();
+        // One that breaks the parser is never tried again.
+        faces.retain(|&id| {
+            let seen = catch(|| coverage(db, id, wanted));
+            seen.is_ok_and(|cover| {
+                covers.extend(cover);
+                true
+            })
+        });
         let mut found = Vec::new();
         let mut left = wanted.clone();
         while self.fonts < MAX_FONTS
@@ -96,10 +106,10 @@ impl Finder {
                 continue;
             }
             let room = MAX_BYTES - self.bytes;
-            let Some(data) = read(db, taken.id, room) else {
+            let load = || Some(SystemFont::new(family.clone(), read(db, taken.id, room)?));
+            let Some(font) = catch(load).ok().flatten() else {
                 continue;
             };
-            let font = SystemFont::new(family.clone(), data);
             let of_font: String = taken.chars.iter().collect();
             if !check::usable(&font, &of_font) {
                 // Nor in a later search.
@@ -125,14 +135,22 @@ fn worth_trying(db: &Database) -> Vec<ID> {
         .collect();
     faces.sort_by_cached_key(|f| {
         (
-            f.weight.0.abs_diff(Weight::NORMAL.0),
-            f.stretch != Stretch::Normal,
+            off(f),
             f.monospaced,
             f.families[0].0.clone(),
             f.post_script_name.clone(),
         )
     });
     faces.into_iter().map(|f| f.id).collect()
+}
+
+/// How far a face is from the normal weight, and whether it is from the
+/// normal width.
+fn off(face: &FaceInfo) -> (u16, bool) {
+    (
+        face.weight.0.abs_diff(Weight::NORMAL.0),
+        face.stretch != Stretch::Normal,
+    )
 }
 
 /// Whether an SVG can name the family between quotes as it is.
@@ -155,6 +173,7 @@ fn coverage(db: &Database, id: ID, wanted: &BTreeSet<char>) -> Option<Coverage> 
     Some(Coverage {
         id,
         families: info.families.iter().map(|(name, _)| name.clone()).collect(),
+        off: off(info),
         chars,
     })
 }
@@ -180,7 +199,8 @@ fn embeddable(font: &FontRef<'_>) -> bool {
 }
 
 /// The place in `covers` of the font to take for `c`: by the names for its
-/// script, then the one with most of what is `left`, then the first.
+/// script, then the most normal face, then the one with most of what is
+/// `left`, then the first.
 fn best(
     covers: &[Coverage],
     c: char,
@@ -199,7 +219,12 @@ fn best(
     having
         .min_by_key(|(at, cover)| {
             let more = cover.chars.intersection(left).count();
-            (known(cover).unwrap_or(usize::MAX), usize::MAX - more, *at)
+            (
+                known(cover).unwrap_or(usize::MAX),
+                cover.off,
+                usize::MAX - more,
+                *at,
+            )
         })
         .map(|(at, _)| at)
 }

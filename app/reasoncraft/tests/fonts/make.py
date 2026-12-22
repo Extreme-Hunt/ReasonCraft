@@ -36,13 +36,20 @@ GROUPS = [
     (span(0x05D0, 0x05EA), 560, 600),  # Hebrew
     (span(0x0627, 0x064A), 520, 640),  # Arabic
     (span(0x0905, 0x0939), 640, 620),  # Devanagari letters
-    ([0x093E, 0x093F, 0x0940], 300, 620),  # its vowel signs aa, i, ii
+    ([0x093E, 0x093F, 0x0940, 0x094D], 300, 620),  # its signs aa, i, ii, virama
     (span(0x0E01, 0x0E30), 580, 560),  # Thai letters
     ([0x0E34, 0x0E35, 0x0E48], 200, 760),  # its marks i, ii, mai ek
     (span(0x3041, 0x3096), 1000, 700),  # hiragana
     ([ord(c) for c in "中文字日本語漢人東京大学生活的是不在有我"], 1000, 800),
     ([ord(c) for c in "한국어글자말"], 920, 760),
+    # A macron as wide as a letter, which some fonts have: it stands beside
+    # the letter instead of on it.
+    ([0x0078, 0x0304], 1000, 500),
 ]
+# Drawn as nothing: ideographic space, Braille blank and Hangul filler, and the
+# Hebrew points, which have no width.
+BLANK = [0x3000, 0x2800, 0x1160]
+POINTS = span(0x05B0, 0x05C2)
 
 glyphs = {".notdef": box(500, 0, 700)}
 widths = {".notdef": 500}
@@ -53,6 +60,11 @@ for chars, width, top in GROUPS:
         glyphs[name] = box(width, 0, top)
         widths[name] = width
         cmap[code] = name
+for code in [*BLANK, *POINTS]:
+    name = f"uni{code:04X}"
+    glyphs[name] = TTGlyphPen(None).glyph()
+    widths[name] = 0 if code in POINTS else 1000
+    cmap[code] = name
 
 font = FontBuilder(EM, isTTF=True)
 font.setupGlyphOrder(list(glyphs))

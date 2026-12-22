@@ -10,6 +10,8 @@
 
 use std::collections::BTreeSet;
 
+use unicode_normalization::char::is_combining_mark;
+
 const SIMPLIFIED: &[&str] = &[
     "Microsoft YaHei",
     "PingFang SC",
@@ -29,6 +31,9 @@ const TRADITIONAL: &[&str] = &[
     "Source Han Sans TC",
 ];
 const JAPANESE: &[&str] = &[
+    // Of the same weight as "Yu Gothic" by name, but drawn less thin, so it
+    // differs less from the other fonts beside it.
+    "Yu Gothic UI",
     "Yu Gothic",
     "Meiryo",
     "Hiragino Sans",
@@ -102,7 +107,10 @@ fn script(c: char) -> Script {
 }
 
 /// The character of `wanted` to look for first. Kana and hangul go before
-/// Han characters, as their fonts have most of those too.
+/// Han characters, as their fonts have most of those too. A character that
+/// shows nothing decides nothing: it would take the font for a script the
+/// text may not have. Nor does a mark, as egui shows a letter in the first
+/// font that has the letter, whatever has its marks.
 pub(super) fn first(wanted: &BTreeSet<char>) -> Option<char> {
     let rank = |c: &char| match script(*c) {
         Script::Kana => 0,
@@ -110,7 +118,20 @@ pub(super) fn first(wanted: &BTreeSet<char>) -> Option<char> {
         Script::Han => 2,
         _ => 3,
     };
-    wanted.iter().copied().min_by_key(|c| (rank(c), *c))
+    (wanted.iter().copied())
+        .filter(|&c| !is_combining_mark(c) && !blank(c))
+        .min_by_key(|c| (rank(c), *c))
+}
+
+/// Whether `c` shows nothing by design: spaces, fillers and the characters
+/// Unicode calls ignorable.
+fn blank(c: char) -> bool {
+    c.is_whitespace()
+        || matches!(c, '\u{00AD}' | '\u{034F}' | '\u{061C}' | '\u{115F}' | '\u{1160}'
+            | '\u{17B4}' | '\u{17B5}' | '\u{180B}'..='\u{180F}' | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{206F}' | '\u{2800}' | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}' | '\u{FFA0}' | '\u{FFF0}'..='\u{FFF8}'
+            | '\u{E0000}'..='\u{E0FFF}')
 }
 
 /// The families to try for `c`, best first, when `text` holds the
@@ -146,8 +167,8 @@ mod tests {
 
     #[test]
     fn han_characters_follow_the_kana_or_hangul_in_the_text() {
-        assert_eq!(best('漢', "漢字かな"), "Yu Gothic");
-        assert_eq!(best('漢', "漢字カナ한국"), "Yu Gothic");
+        assert_eq!(best('漢', "漢字かな"), "Yu Gothic UI");
+        assert_eq!(best('漢', "漢字カナ한국"), "Yu Gothic UI");
         assert_eq!(best('漢', "漢字 한국어"), "Malgun Gothic");
         assert_eq!(best('漢', "漢字"), "Microsoft YaHei");
         let order = families('漢', &BTreeSet::from(['漢']));
@@ -165,6 +186,8 @@ mod tests {
         assert_eq!(first("א漢"), Some('漢'));
         assert_eq!(first("א"), Some('א'));
         assert_eq!(first(""), None);
+        assert_eq!(first("\u{3000}\u{1160}\u{E48}א"), Some('א'));
+        assert_eq!(first("\u{3000}\u{1160}\u{E48}"), None);
     }
 
     #[test]

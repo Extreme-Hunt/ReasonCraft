@@ -2,7 +2,9 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use super::testing::{SCRIPTS, with_broken, with_fs_type};
+use resvg::usvg::fontdb::Source;
+
+use super::testing::{SCRIPTS, with_broken, with_fs_type, with_weight, without};
 use super::*;
 
 fn chars(text: &str) -> BTreeSet<char> {
@@ -145,7 +147,7 @@ fn window_and_exports_have_the_same_fonts_in_the_same_order() {
         .iter()
         .map(|name| defs.font_data[name].bytes().as_ptr() as usize)
         .collect();
-    let egui = FontDefinitions::default().families[&FontFamily::Proportional].len();
+    let egui = definitions(&[]).families[&FontFamily::Proportional].len();
     assert_eq!(window.len(), egui + 2);
     let fonts = ExportFonts::new(&system);
     let families: Vec<&str> = fonts.families().skip(egui).collect();
@@ -164,4 +166,88 @@ fn fonts_stop_at_the_most_that_may_be_in_use() {
         (finder.fonts, finder.bytes) = (fonts, bytes);
         assert_eq!(finder.find(&chars("ש")).len(), usize::from(room));
     }
+}
+
+/// Characters that show nothing do not cost the font that has them.
+#[test]
+fn a_blank_character_leaves_its_font_for_the_next_search() {
+    for blank in ["\u{3000}", "\u{2800}", "\u{1160}"] {
+        let mut finder = computer(vec![SCRIPTS.to_vec()]);
+        let mut found = finder.find(&chars(blank));
+        found.extend(finder.find(&chars("中")));
+        assert_eq!(found.len(), 1, "{blank:?}");
+    }
+}
+
+/// Of the faces of one family the regular one is taken, also when a
+/// lighter one has more of the text.
+#[test]
+fn the_regular_weight_of_a_family_is_taken() {
+    let regular = without(SCRIPTS, '字');
+    let light = with_weight(SCRIPTS, 300);
+    let heavy = with_weight(SCRIPTS, 700);
+    let size = |f: &SystemFont| f.data.bytes().to_vec();
+    for files in [
+        vec![light.clone(), regular.clone(), heavy.clone()],
+        vec![heavy.clone(), light.clone(), regular.clone()],
+    ] {
+        let found = computer(files).find(&chars("中字"));
+        assert_eq!(found.len(), 1, "one face of a family");
+        assert!(size(&found[0]) == regular);
+    }
+    // Without a regular one, the nearest.
+    let found = computer(vec![heavy, light.clone()]).find(&chars("中字"));
+    assert!(size(&found[0]) == light);
+}
+
+/// A font file that makes its reader panic after `reads` reads.
+struct Trap(AtomicUsize);
+
+impl AsRef<[u8]> for Trap {
+    fn as_ref(&self) -> &[u8] {
+        let left = self.0.fetch_sub(1, Ordering::SeqCst);
+        assert!(left > 0 && left < 1000, "a parser fails");
+        SCRIPTS
+    }
+}
+
+/// A font a parser fails on costs that font only, wherever it fails; also
+/// while the installed fonts are listed.
+#[test]
+fn a_panic_costs_one_font() {
+    let other = renamed(SCRIPTS, OTHER);
+    for reads in 0..12 {
+        let other = other.clone();
+        let mut finder = Finder::new(move |db| {
+            db.load_font_data(other.clone());
+            let trap = Arc::new(Trap(AtomicUsize::new(reads)));
+            db.load_font_source(Source::Binary(trap));
+        });
+        let found = finder.find(&chars("中"));
+        assert_eq!(found.len(), 1, "after {reads} reads");
+        // And the search goes on afterwards.
+        finder.find(&chars("ש"));
+    }
+}
+
+/// A mark alone is no reason to take a font: egui shows a letter in the
+/// first font that has it, whatever fonts have its marks.
+#[test]
+fn marks_do_not_take_a_font_of_their_own() {
+    let mut finder = computer(vec![SCRIPTS.to_vec()]);
+    assert!(finder.find(&chars("\u{0E48}")).is_empty());
+    assert_eq!(finder.find(&chars("ก\u{0E48}")).len(), 1);
+}
+
+/// Every mark of a letter without a font counts when one is chosen.
+#[test]
+fn the_marks_of_a_missing_letter_are_noted() {
+    let missing = Missing::default();
+    let family = FontFamily::Proportional;
+    let request = FallbackRequest {
+        cluster: "ก\u{0E48}",
+        family: &family,
+    };
+    missing.font_for(&request);
+    assert_eq!(missing.take(), chars("ก\u{0E48}"));
 }

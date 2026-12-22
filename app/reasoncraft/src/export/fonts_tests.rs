@@ -3,7 +3,8 @@
 use eframe::egui::{self, Align, Color32, Pos2, Rect, vec2};
 use resvg::usvg;
 
-use super::fonts::{FaceMetrics, Run, TEXT_FACE};
+use super::fonts::Run;
+use super::text_face::{FaceMetrics, TEXT_FACE};
 use super::*;
 use crate::fonts::{definitions, testing::scripts};
 use crate::scene::{Scene, Shape};
@@ -225,4 +226,70 @@ fn words_of_right_to_left_text_stand_from_left_to_right() {
         assert!(x('ש') > x('ו'), "a word reads from the right");
     });
     frame.textures_delta.clear();
+}
+
+/// Text exports drew before the computer's fonts were used: arrows and signs
+/// that only egui's other font has.
+#[test]
+fn signs_of_the_bundled_fonts_are_exported() {
+    let bundled = ExportFonts::bundled();
+    for row in ["a → b", "∀x"] {
+        let runs = bundled.runs(row, 13.0).expect("another font");
+        assert!(
+            runs.iter().any(|r| r.family.starts_with("'Hack', ")),
+            "{row}"
+        );
+        assert_eq!(
+            empty_boxes(&svg(row, live(), &bundled), &bundled),
+            0,
+            "{row}"
+        );
+    }
+}
+
+/// A letter is drawn in a font that has its marks too. A mark no font has is
+/// left out, as egui does, instead of drawn as an empty box.
+#[test]
+fn marks_on_letters_are_drawn_or_left_out() {
+    let bundled = ExportFonts::bundled();
+    let row = "сто\u{301}ит за\u{301}мок";
+    let runs = bundled.runs(row, 13.0).expect("a font with the accent");
+    let texts: Vec<&str> = runs.iter().map(|r| r.text.as_str()).collect();
+    assert_eq!(texts, ["ст", "о\u{301}", "ит з", "а\u{301}", "мок"]);
+    assert!(runs[1].family.starts_with("'Hack', "));
+    for pair in runs.windows(2) {
+        assert_eq!(pair[0].x + pair[0].width, pair[1].x);
+    }
+    // No bundled font has the macron.
+    let runs = bundled.runs("x\u{304} is", 13.0).expect("changed");
+    let text: String = runs.iter().map(|r| r.text.as_str()).collect();
+    assert_eq!(text, "x is");
+    // Nor does a font help that would put it beside the letter.
+    assert_eq!(fonts().runs("x\u{304} is", 13.0), Some(runs));
+    for row in [row, "x\u{304} is", "e\u{301}e\u{308}", "ก\u{302}"] {
+        let drawn = svg(row, live(), &fonts());
+        assert_eq!(empty_boxes(&drawn, &fonts()), 0, "{row}");
+    }
+    // Letters that have a form with the accent stay in the text font.
+    assert!(bundled.runs("cafe\u{301}", 13.0).is_none());
+}
+
+/// How many characters `svg` draws as the glyph for a missing one.
+fn empty_boxes(svg: &str, fonts: &ExportFonts) -> usize {
+    fn count(group: &usvg::Group) -> usize {
+        let of = |node: &usvg::Node| match node {
+            usvg::Node::Group(g) => count(g),
+            usvg::Node::Text(t) => {
+                let glyphs = t.layouted().iter().flat_map(|s| &s.positioned_glyphs);
+                glyphs.filter(|g| g.id.0 == 0).count()
+            }
+            _ => 0,
+        };
+        group.children().iter().map(of).sum()
+    }
+    count(
+        usvg::Tree::from_str(svg, &fonts.usvg_options())
+            .unwrap()
+            .root(),
+    )
 }

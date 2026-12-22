@@ -315,3 +315,48 @@ fn an_export_draws_with_the_fonts_of_its_start() {
     let svg = std::fs::read_to_string(path).unwrap();
     assert!(svg.contains("ReasonCraft Test Scripts"), "{svg}");
 }
+
+/// A search that never ends is given up, so the window can rest again.
+#[test]
+fn a_search_that_hangs_is_given_up() {
+    let (mut h, hold) = held(Document::new("中文"));
+    h.state_mut().clock.skip(std::time::Duration::from_secs(20));
+    h.step();
+    assert!(h.state().fonts.busy(), "a slow disk gets time");
+    h.state_mut().clock.skip(std::time::Duration::from_secs(20));
+    h.step();
+    assert!(!h.state().fonts.busy());
+    let root = h.state().tabs[0].doc.root;
+    h.state_mut().tabs[0]
+        .edit(|d| d.set_text(root, "한국"))
+        .unwrap();
+    settle(&mut h);
+    assert_eq!(h.state().fonts.searches(), 1, "no other thread to hang");
+    hold.release();
+}
+
+/// Characters that show nothing start no search, and do not choose the font
+/// for the text that follows; that text brings them along.
+#[test]
+fn a_blank_character_waits_for_the_text_around_it() {
+    let mut h = harness(app(Document::new("a\u{3000}b")));
+    assert_eq!(h.state().fonts.searches(), 0);
+    assert!(!h.state().fonts.busy());
+    let root = h.state().tabs[0].doc.root;
+    h.state_mut().tabs[0]
+        .edit(|d| d.set_text(root, "中\u{3000}文"))
+        .unwrap();
+    settle(&mut h);
+    assert_eq!(h.state().fonts.system().len(), 1);
+}
+
+/// The window has the fonts exports have, also before any search.
+#[test]
+fn the_window_shows_signs_of_the_bundled_fonts() {
+    let mut h = harness(app(Document::new("a → b ∀x")));
+    settle(&mut h);
+    assert_eq!(h.state().fonts.searches(), 0);
+    let families = h.ctx.fonts(|f| f.definitions().families.clone());
+    let window = families[&eframe::egui::FontFamily::Proportional].len();
+    assert_eq!(window, h.state().fonts.for_export().families().count());
+}
