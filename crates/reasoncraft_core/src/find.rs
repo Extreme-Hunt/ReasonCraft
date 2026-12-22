@@ -112,9 +112,14 @@ fn find_in_text(text: &str, query: &str, opts: FindOptions) -> Vec<Range<usize>>
 }
 
 /// Whether the characters just before and after `range` (if any) are
-/// neither alphanumeric nor `_`.
+/// neither alphanumeric nor `_`, nor part of such a letter (an accent
+/// written as a character of its own) or of the word (a soft hyphen).
 fn is_whole_word(text: &str, range: Range<usize>) -> bool {
-    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let attached = |c| {
+        matches!(c, '\u{ad}' | '\u{300}'..='\u{36f}' | '\u{1ab0}'..='\u{1aff}'
+            | '\u{1dc0}'..='\u{1dff}' | '\u{20d0}'..='\u{20ff}' | '\u{fe20}'..='\u{fe2f}')
+    };
+    let word = |c: char| c.is_alphanumeric() || c == '_' || attached(c);
     let before = text[..range.start].chars().next_back();
     let after = text[range.end..].chars().next();
     !before.is_some_and(word) && !after.is_some_and(word)
