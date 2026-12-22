@@ -120,7 +120,7 @@ fn row_actions(head: &str) -> Option<Vec<Action>> {
         "Edit the selected box" => vec![A::Edit],
         "Delete" => vec![A::Delete],
         "Delete with everything under it" => vec![A::DeleteBranch],
-        "Jump between the main map and the parking area" => vec![A::JumpParking],
+        "Jump between the main map and Not connected" => vec![A::JumpParking],
         "Open the comments of the selected box" => vec![A::CommentSelected],
         "Move to…" => vec![A::StartConnect],
         "Open the link of the selected box in the browser" => vec![A::OpenSelectedLink],

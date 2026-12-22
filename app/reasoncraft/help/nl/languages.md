@@ -34,7 +34,7 @@ Je kunt in elke taal schrijven. Voor schriften waarvoor ReasonCraft geen letters
 - **Hebreeuws, Arabisch en andere schriften die van rechts naar links lopen, worden maar deels ondersteund.** De letters van een woord staan in de goede volgorde en Arabische letters sluiten op elkaar aan, maar de woorden van een regel staan van links naar rechts. Een regel met meer dan één woord staat dus in de verkeerde volgorde, op de kaart en in een export als PNG, SVG of PDF.
 - Chinees, Japans en Koreaans delen veel tekens die elke taal net iets anders tekent. De eerste tekst die je gebruikt, bepaalt de keuze: staan er Japanse kana in, dan komt een Japans lettertype eerst, bij Koreaans hangul een Koreaans, en anders een Chinees. Die keuze geldt tot je ReasonCraft sluit.
 - Accenten die het lettertype van een letter niet heeft, zoals klemtoontekens in het Russisch, ontbreken op de kaart, maar staan wel in een export als PNG, SVG of PDF.
-- Een lettertype dat volgens zijn licentie niet in een pdf mag, wordt ook op de kaart niet gebruikt.
+- Een lettertype dat volgens zijn licentie niet in een PDF mag, wordt ook op de kaart niet gebruikt.
 
 ## Thema en grootte
 

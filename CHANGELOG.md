@@ -14,12 +14,13 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - Text in Chinese, Japanese, Korean, Hebrew, Arabic, Thai, Devanagari and other scripts shows in a font of your computer instead of as empty boxes, on the map, in the rest of the window and in PNG, SVG and PDF exports. Nothing is downloaded. Right-to-left text is only partly supported: the words of a line still stand from left to right.
 
 ### Changed
-- A map opens at a readable size: whole when it fits at 75 % or more, otherwise at 75 % with the main claim at its edge of the view. Fit and Fit selection still show everything.
+- A map opens at a readable size: whole when it fits at 75 % or more, otherwise at 75 % with the main claim at the top, or at the bottom or left, depending on the direction. Fit and Fit selection still show everything.
 - Every dialog has its buttons in one order: what confirms first, Cancel last at the right edge. The answer Enter gives is filled with the accent colour; where the other answer would lose something, that is Cancel.
 - The Building panel starts closed in a window under 1100 points wide. Open it with View → Building panel; it then stays open until you close it.
 - Buttons, toggles, tab close buttons and one-line fields are at least 24 points high.
 - Commands that open a dialog end in "…": Open…, Save As… and Reset to defaults… now do too.
-- The example maps give no hints of their own.
+- The example maps open without hints in the Check tab.
+- Items that are not part of the argument yet are called "Not connected" everywhere, as on the map, instead of "parking area".
 
 ### Fixed
 - Arrows and signs such as → and ∀ show on the map instead of as empty boxes.
@@ -28,26 +29,25 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - Pasting a loose claim (Argdown import makes one for every further top-level statement) no longer gives a file that cannot be opened: it becomes a reason under a claim, premise or card, and a category under a category.
 - A map with an internal fault is no longer saved over a good file; a message says so, and the recovery copy of such a map is repaired and restores as an unsaved copy, with a note.
 - Files with an unusable image shape or box width open, also those an earlier version wrote.
-- A file with two entries of the same name can be saved again after opening; only the first is kept, and the status bar says something was left out.
+- A file with two entries of the same name can be saved again after opening; only the first is kept, and a note above the status bar says that something was left out.
 - An image that does not match its name in the file is no longer left out silently.
 - Images that only a newer version of ReasonCraft knows about are kept when the file is saved.
 - Files with a very long name can be saved.
 - Closing a minimised window from the taskbar asks about unsaved changes: the window comes back and shows the question.
 - Autosave goes on while the window is minimised or hidden, and a file double-clicked then opens in that window instead of a second one.
-- Closing the window asks about a tab that was edited while another tab was being saved.
-- The window no longer closes while a map is still being saved: a dialog waits for it, as for exports, and closes by itself. After "Quit anyway" the next start offers to recover the map. If the save fails, the window stays open and shows why.
-- Without a usable recovery folder, that dialog says that the maps still being saved are lost after "Quit anyway".
-- A damaged settings file is no longer replaced without a word: it is kept under a name ending in `.bad`, and the status bar says so. One damaged setting no longer resets the others.
-- The personal dictionary has a file of its own, `dictionary.txt` beside the settings, so damaged settings no longer cost its words. Words move there from the settings at the first start; an older version does not see them there. When that file cannot be written, the status bar says so and the words stay in the settings and in `dictionary.backup.txt`.
+- Closing the window asks about a tab that was edited while another tab was being saved, and is no longer forgotten when a tab that was being saved and closed goes at the same moment.
+- The window no longer closes while a map is still being saved: a dialog waits for it, as for exports, and closes by itself. After "Quit anyway" the next start offers to recover the map; without a usable recovery folder, the dialog says that the map is lost then. If the save fails, the window stays open and shows why.
+- Closing the window while a file opened from another program is still being read (from a network drive that does not answer, say) shows that dialog too, so the window can be closed with "Quit anyway" instead of refusing every time.
+- A damaged settings file is no longer replaced without a word: it is kept under a name ending in `.bad`, and a note above the status bar says so. One damaged setting no longer resets the others.
+- The personal dictionary has a file of its own, `dictionary.txt` beside the settings, so damaged settings no longer cost its words. Words move there from the settings at the first start; an older version does not see them there. When that file cannot be written, a note above the status bar says so and the words stay in the settings and in `dictionary.backup.txt`.
 - A map whose file has an unusual name or date is autosaved too.
 - After a crash, a map whose recovery details are missing or damaged is offered as well, instead of staying hidden in the recovery folder.
-- Autosave goes on after an internal fault while writing a copy, and the status bar says that the copy failed.
+- Autosave goes on after an internal fault while writing a copy, and a note above the status bar says that the copy failed until a later one succeeds.
 - A file that changes on disk at the very moment it is opened is noticed: saving asks before replacing it.
 - Restoring maps, and opening a file that is open already, no longer freeze the window when a network drive does not answer.
 - On Windows, a program that connects to ReasonCraft and then hangs no longer keeps double-clicked files from opening in the running window.
 - Esc while dragging a box, a card or a snippet cancels the drag instead of dropping it where the pointer is.
-- A paste too long for a box, comment, snippet or essay paragraph is cut before it is laid out instead of after, and the text already there is kept whole. Cut comments, citations and essay paragraphs are now noted too.
-- Text of more than 50,000 characters pasted or dropped on the map is cut with a note, as when typing.
+- Text that is too long for its field (50,000 characters in most) is cut to what fits, keeping all the text already there, before it is laid out instead of after. A note now says so for comments, citations, essay paragraphs, the replacement text of the find bar and text pasted or dropped on the map too.
 - Ctrl+Z while editing a box no longer brings back text from an earlier edit of that box.
 - Dragging no longer copies the whole map every frame to check where the item may go.
 - Large maps draw faster: with elbow connectors, with numbers, with the minimap, with many long links, and when zoomed out so far that the text does not show.
@@ -57,6 +57,7 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - A PNG that would be too large is refused before the drawing is made.
 - Copy as image no longer keeps the clipboard busy while it draws, which froze the window on Paste.
 - When two exports go to the same file, or two copies to the clipboard, the one asked for last wins, also when it is ready first.
+- An export to a drive that does not answer no longer holds up exports to other files, and "Quit anyway" waits for it a second at most.
 - Lines deeper than 15 levels in a Word outline no longer run off the page.
 - The message for a PDF with too many pages is fully translated and says what to do.
 - Text with old-style line endings (a lone carriage return) no longer starts headings or lists by accident in Markdown exports.
@@ -65,19 +66,18 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - A file whose language names a region, such as `nl-NL`, is spellchecked in that language instead of not at all.
 - An accent written as a character of its own, or a soft hyphen, no longer splits a word for the spelling check, and replacing the word replaces all of it. Finding whole words treats them the same way.
 - Words in other scripts than Latin and web addresses without `www.`, such as `example.com`, are no longer marked as misspelled.
-- Notes about the safety of your work, such as autosave that cannot run or a map that was cut as it opened, stay until you dismiss them. A note that does not fit in the status bar shows its full text in a tooltip.
+- Notes about the safety of your work, such as autosave that cannot run or a map that was cut as it opened, stand above the status bar until you dismiss them. A note that does not fit in the status bar shows its full text in a tooltip.
 - Ctrl+F and Ctrl+H on an open find bar select the old query, so typing replaces it.
 - Undo and redo work while a button or a list row has the focus.
 - Screen readers announce only real switches as toggles; tabs, list rows and choices have their own roles. The margin and page-scale fields have full names.
 - An invalid link of a snippet stays in its field, with the hint, until it is corrected.
-- The Check tab no longer says that all is well when checks are turned off or hints are ignored; it says what was left out.
+- The Check tab no longer says that all is well when checks are turned off or hints are ignored; it says what was left out. An ignored hint that no longer applies does not count.
 - The status bar and the Check tab say "hints" everywhere, as the help does, instead of "issues" and "problems".
 - The help says which page F1 opens, and Evaluate → Clear → Map has one tooltip instead of two.
-- The note about a crash log shows its menu path without an empty box in place of the arrow.
 - In Dutch, the dictionary is called "woordenboek" everywhere.
 - The text of selected choices and toggles is easier to read in both themes; choices and toggles that are off have an edge, and text and number fields in the light theme are white.
 - The + button stands beside the selected box instead of over its text.
-- In a small window the edge of a side panel no longer runs through the status bar, and the export and page setup dialogs scroll their options so that their buttons stay in view.
+- In a small window the edge of a side panel no longer runs through the status bar, and the export and page setup dialogs and long messages scroll so that their buttons stay in view.
 
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.

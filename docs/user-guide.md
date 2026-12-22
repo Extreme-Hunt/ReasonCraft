@@ -8,7 +8,7 @@ This guide is a short tour. The full help is built into the app (the Help tab of
 1. Start ReasonCraft. File → New offers a blank map, four templates (Blank reasoning map, Blank grouping map, Essay plan, Peer review) and two example maps (a reasoning example and a grouping example). Open the reasoning example to see a finished map.
 2. Type your claim into the selected box.
 3. Press Tab to add a reason and Shift+Tab to add an objection. Ctrl+Enter adds a co-premise (Cmd+Enter on a Mac).
-4. Add sources from the Home ribbon, the "+" button on a box, or the Building panel on the left.
+4. Add sources from the Home ribbon, the "+" button on a box, or the Building panel on the left (View → Building panel if it is closed).
 5. Rate the map on the Evaluate tab: accept or reject claims, rate cards strong, weak or nil, and rate sources.
 6. Open the Text panel on the right for the Outline, the Essay, the Check hints, your Snippets and the Help.
 7. Save with Ctrl+S. Maps are `.rcraft` files. Recent maps are listed on the File page.

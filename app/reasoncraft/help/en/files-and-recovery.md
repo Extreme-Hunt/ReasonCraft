@@ -25,7 +25,7 @@ If ReasonCraft does not close normally, for example after a crash or a power cut
 
 If the original file changed in the meantime, you are asked before it is replaced.
 
-When autosave cannot run, when a map was cut or repaired as it opened, or when your settings could not be read, a note says so above the status bar. It stays until you click its cross.
+When autosave cannot run, when a map was cut or repaired as it opened, or when your settings could not be read, a note says so above the status bar. It stays until you click its cross; the note that a copy could not be written also goes once autosave works again.
 
 File > Settings sets how often autosave runs: from 30 to 600 seconds, or off.
 

@@ -2,7 +2,7 @@
 
 ReasonCraft saves a map as [Argdown](https://argdown.org) text (Export → **Argdown**) and reads Argdown files back (File → **Import Argdown…**). This page describes the part of Argdown that ReasonCraft uses and how a map is written as Argdown.
 
-The export is meant as an interchange file: it holds everything the map's structure and evaluation hold, so reading it back gives the same map (up to the [limits](#reading-argdown) of the import; the export says when a map is past them). That is why it always includes the parking area, unlike the image exports. Other Argdown tools can open it too; they show the arguments and relations, and ReasonCraft's own details as data.
+The export is meant as an interchange file: it holds everything the map's structure and evaluation hold, so reading it back gives the same map (up to the [limits](#reading-argdown) of the import; the export says when a map is past them). That is why it always includes the parking area (what the map shows under **Not connected**), unlike the image exports. Other Argdown tools can open it too; they show the arguments and relations, and ReasonCraft's own details as data.
 
 ## The Argdown syntax ReasonCraft reads and writes
 
