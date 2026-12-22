@@ -52,13 +52,32 @@ fn is_domain(run: &str) -> bool {
         && last.chars().all(|c| c.is_ascii_alphabetic())
         && (last.chars().all(|c| c.is_ascii_lowercase()) || !run.contains(char::is_lowercase))
         && name.split('.').all(label)
+        && name.contains(char::is_alphabetic)
+}
+
+/// Whether the domain at the start of `text`, `len` bytes long, goes on as
+/// an address, so that what follows is no prose. Only for the endings in
+/// general use: "etc.recieve/teh" is two words and a third.
+fn is_address(text: &str, len: usize) -> bool {
+    const ENDINGS: [&str; 11] = [
+        "com", "org", "net", "edu", "gov", "mil", "int", "info", "biz", "app", "dev",
+    ];
+    let last = text[..len].rsplit('.').next().unwrap_or_default();
+    let known = last.len() == 2 || ENDINGS.iter().any(|e| e.eq_ignore_ascii_case(last));
+    let mut rest = text[len..].chars();
+    known
+        && match rest.next() {
+            Some('/' | '?' | '#') => true,
+            Some(':') => rest.next().is_some_and(|c| c.is_ascii_digit()),
+            _ => false,
+        }
 }
 
 /// Byte ranges of checkable words in `text`.
 ///
 /// A word is a run of letters, with their combining marks and soft hyphens, that may
 /// hold internal `'`, `’` or `-`. Chunks that look like URLs or e-mail addresses, bare
-/// domains with what follows them, tokens with digits or letters of another script than
+/// domains with the path after them, tokens with digits or letters of another script than
 /// Latin, single letters and short all-caps acronyms are skipped.
 pub fn words(text: &str) -> Vec<Range<usize>> {
     let mut out = Vec::new();
@@ -113,7 +132,7 @@ fn chunk_words(text: &str, chunk: Range<usize>, out: &mut Vec<Range<usize>>) {
             looked = past(i, &|_, c| in_word(c) || matches!(c, '.' | '-'));
             let run = &s[byte(i)..byte(looked)];
             if is_domain(run.trim_end_matches(['.', '-'])) {
-                if (chars.get(looked)).is_some_and(|c| matches!(c.1, '/' | ':' | '?' | '#')) {
+                if is_address(&s[byte(i)..], run.len()) {
                     return;
                 }
                 i = looked;
@@ -122,9 +141,11 @@ fn chunk_words(text: &str, chunk: Range<usize>, out: &mut Vec<Range<usize>>) {
         }
         let start = i;
         i = past(i, &|i, c| in_word(c) || joins(i, c));
-        let token = &s[byte(start)..byte(i)];
+        // A soft hyphen at the end joins nothing.
+        let token = s[byte(start)..byte(i)].trim_end_matches(SOFT_HYPHEN);
         if !token.chars().any(char::is_numeric) && is_checkable(token) {
-            out.push(chunk.start + byte(start)..chunk.start + byte(i));
+            let start = chunk.start + byte(start);
+            out.push(start..start + token.len());
         }
     }
 }

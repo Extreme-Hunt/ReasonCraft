@@ -132,6 +132,11 @@ fn marks_and_soft_hyphens_belong_to_the_word() {
         assert!(flagged(&s, &text).is_empty(), "{good:?} is a word");
         assert_eq!(words(&text)[1], 4..4 + good.len(), "{good:?} is one word");
     }
+    // A soft hyphen that no letter follows joins nothing.
+    assert_eq!(
+        flagged(&s, "\u{ad}tehh\u{ad}\u{ad} fietz\u{ad}."),
+        ["tehh", "fietz"]
+    );
     // Replacing the range leaves nothing of the old word behind.
     let text = "één fie\u{301}\u{ad}tz.";
     let bad = s.misspelled(text);
@@ -196,6 +201,12 @@ fn bare_domains_are_skipped() {
         ["the", "mial", "Then", "wait", "what"]
     );
     assert_eq!(got("either/orr"), ["either", "orr"]);
+    // A number is no name, and only a well-known ending takes what
+    // follows with it.
+    assert_eq!(got("1.recieve 2.3.recieve"), ["recieve", "recieve"]);
+    assert_eq!(got("etc.recieve/teh etc.recieve:teh"), ["teh", "teh"]);
+    assert_eq!(got("exmaple.com:teh"), ["teh"]);
+    assert_eq!(got("exmaple.com:80/patth exmaple.nl#thinng"), [""; 0]);
 }
 
 #[test]
