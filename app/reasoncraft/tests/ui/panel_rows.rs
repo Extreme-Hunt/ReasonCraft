@@ -4,6 +4,7 @@
 use crate::common::{app_with_doc, build};
 use eframe::egui::{self, accesskit::Role};
 use egui_kittest::kittest::{NodeT, Queryable};
+use reasoncraft::a11y::in_group;
 use reasoncraft::i18n::t;
 use reasoncraft::settings::TextTab;
 use reasoncraft_core::fixtures::sample_iot_like;
@@ -42,7 +43,8 @@ fn rows(h: &H) -> Vec<String> {
 /// The name of the claim's row in the introduction.
 fn intro_claim(h: &H) -> String {
     let doc = &h.state().tabs[0].doc;
-    reasoncraft::a11y::in_group(&t("essay.intro"), &doc.boxes[&doc.root].text)
+    let claim = in_group(&t("a11y.map.claim"), &doc.boxes[&doc.root].text);
+    in_group(&t("essay.intro"), &claim)
 }
 
 #[test]

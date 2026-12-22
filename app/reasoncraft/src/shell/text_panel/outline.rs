@@ -9,9 +9,10 @@ use eframe::egui::{
 use reasoncraft_core::outline::{LineKind, LinkLabel, OutlineLine};
 use reasoncraft_core::outline_md::{outline_plain_text_lang, source_name};
 use reasoncraft_core::words::linking_words;
-use reasoncraft_core::{Item, SourceType};
+use reasoncraft_core::{BoxNode, Item, SourceType};
 
 use crate::actions::Action;
+use crate::canvas::access::words;
 use crate::canvas::scene_paint::paint_mark;
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_lang, t_lang_args, ui_language};
@@ -89,13 +90,15 @@ pub fn show(
             .show_rows(ui, ROW_H, lines.len(), |ui, range| {
                 for line in &lines[range] {
                     let selected = selection == Some(line.item);
-                    let mark = match line.item {
-                        Item::Box(b) if settings.show_markers => {
-                            doc.boxes.get(&b).and_then(mark_for)
-                        }
+                    let node = match line.item {
+                        Item::Box(b) if settings.show_markers => doc.boxes.get(&b),
                         _ => None,
                     };
-                    if row(ui, line, lang, mark, selected, settings, tk).clicked() {
+                    let rating = Rating {
+                        mark: node.and_then(mark_for),
+                        words: rating_words(line, node, lang),
+                    };
+                    if row(ui, line, lang, rating, selected, settings, tk).clicked() {
                         out.push(Action::Select(Some(line.item)));
                         out.push(Action::RevealSelection);
                     }
@@ -193,19 +196,44 @@ fn one_line_start(text: &str, max: usize) -> (String, bool) {
     (out, false)
 }
 
-/// The row's accessible name and tooltip: what it shows, uncut.
-fn row_label(line: &OutlineLine, lang: &str, settings: &Settings) -> String {
+/// How a row shows its rating.
+struct Rating {
+    mark: Option<Mark>,
+    /// Its words for the row's name and tooltip; empty when not rated.
+    words: String,
+}
+
+/// The ratings of `line`'s card and of its box `node` (`None` when markers
+/// are off), in the document language `lang` like the rest of the row.
+fn rating_words(line: &OutlineLine, node: Option<&BoxNode>, lang: &str) -> String {
+    let card = match line.kind {
+        LineKind::Premise { role, strength, .. } => {
+            strength.map(|s| words::card_rating(lang, s, role))
+        }
+        _ => None,
+    };
+    let own = node.and_then(|n| words::box_rating(lang, n));
+    card.into_iter().chain(own).collect::<Vec<_>>().join(", ")
+}
+
+/// The row's accessible name and tooltip: what it shows, uncut, and its
+/// `rating` in words.
+fn row_label(line: &OutlineLine, rating: &str, lang: &str, settings: &Settings) -> String {
     let (number, word) = lead(line, lang, settings);
     let label = [number, word, one_line(&line.text)]
         .into_iter()
         .filter(|p| !p.is_empty())
         .collect::<Vec<_>>()
         .join(" ");
-    if label.is_empty() {
+    let label = if label.is_empty() {
         t("outline.empty")
     } else {
         label
+    };
+    if rating.is_empty() {
+        return label;
     }
+    format!("{label} ({rating})")
 }
 
 /// The colour of the bar at a row's left edge, if it has one.
@@ -221,7 +249,7 @@ fn row(
     ui: &mut Ui,
     line: &OutlineLine,
     lang: &str,
-    mark: Option<Mark>,
+    rating: Rating,
     selected: bool,
     settings: &Settings,
     tk: &Tokens,
@@ -229,7 +257,8 @@ fn row(
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::click());
     // Made only when asked for: the box's whole text can be long.
-    let label = || row_label(line, lang, settings);
+    let label = || row_label(line, &rating.words, lang, settings);
+    let mark = rating.mark;
     crate::a11y::item(&resp, Role::ListItem, true, selected, &label());
     if !ui.is_rect_visible(rect) {
         return resp;
@@ -262,12 +291,13 @@ fn row(
     let right = rect.right() - 4.0 - if mark.is_some() { MARK + GAP } else { 0.0 };
     let font = FontId::proportional(FONT);
     let (number, word) = lead(line, lang, settings);
-    let mut elided = false;
+    // The tooltip has what is cut, and tells the rating.
+    let mut with_tip = !rating.words.is_empty();
     // Everything before the marker is cut at `right`, the lead words too.
     let mut put = |x: &mut f32, text: String, colour: Color32| {
         let (end, cut) = fitted(painter, *x, cy, right, text, &font, colour);
         *x = end + GAP;
-        elided |= cut;
+        with_tip |= cut;
     };
     if !number.is_empty() {
         put(&mut x, number, tk.text_muted);
@@ -289,13 +319,13 @@ fn row(
         _ => (text, tk.box_text),
     };
     put(&mut x, text, colour);
-    elided |= more;
+    with_tip |= more;
 
     if let Some(mark) = mark {
         let c = pos2(rect.right() - 4.0 - MARK / 2.0, cy);
         paint_mark(painter, c, MARK / 2.0, mark, tk);
     }
-    if elided {
+    if with_tip {
         resp.on_hover_ui(|ui| {
             ui.label(label());
         })
@@ -328,59 +358,5 @@ fn fitted(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn labels_tip_shows_the_table_linking_words() {
-        for lang in crate::i18n::UI_LANGUAGES {
-            let w = linking_words(lang);
-            let words = format!("{}, {}, {}", w.because, w.but, w.however);
-            let tip = toggle_tip(lang, "labels");
-            assert!(tip.contains(&words), "{lang}: {tip}");
-            // The words come from the placeable, not from the .ftl text.
-            let mut args = crate::i18n::FluentArgs::new();
-            args.set("words", "W1, W2, W3");
-            let tip = crate::i18n::t_lang_args(lang, "outline.tip.labels", &args);
-            assert!(tip.contains("W1, W2, W3") && !tip.contains(&words), "{tip}");
-        }
-        assert_eq!(toggle_tip("en", "notes"), "Include notes");
-    }
-
-    #[test]
-    fn rows_flatten_only_the_start_of_long_text() {
-        assert_eq!(
-            one_line_start(
-                "a  b
-c", 10
-            ),
-            ("a b c".to_owned(), false)
-        );
-        let long = "word ".repeat(10_000);
-        let (start, more) = one_line_start(&long, SHOWN_CHARS);
-        assert!(more);
-        assert!(start.len() <= SHOWN_CHARS + 5, "{}", start.len());
-        assert!(long.starts_with(&start));
-        assert_eq!(one_line_start("", 10), (String::new(), false));
-    }
-
-    #[test]
-    fn fitted_text_never_passes_its_right_edge() {
-        let ctx = egui::Context::default();
-        let mut out = ctx.run_ui(Default::default(), |ui| {
-            let p = ui.painter();
-            let font = FontId::proportional(FONT);
-            let long = "1a.1.1.1.1.1.1.1.1.1.1.1".to_owned();
-            let (end, cut) = fitted(p, 10.0, 20.0, 60.0, long, &font, Color32::WHITE);
-            assert!(end <= 60.0 && cut, "{end}");
-            let (end, cut) = fitted(p, 10.0, 20.0, 200.0, "1".into(), &font, Color32::WHITE);
-            assert!(end < 30.0 && !cut);
-            // No room at all: nothing painted, counted as cut.
-            assert_eq!(
-                fitted(p, 60.0, 20.0, 60.0, "x".into(), &font, Color32::WHITE),
-                (60.0, true)
-            );
-        });
-        out.textures_delta.clear();
-    }
-}
+#[path = "outline_tests.rs"]
+mod tests;

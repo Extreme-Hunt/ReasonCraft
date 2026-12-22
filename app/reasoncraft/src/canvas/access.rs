@@ -15,16 +15,15 @@
 use std::collections::{HashMap, HashSet};
 
 use eframe::egui::{self, Rect, Role, UiBuilder, accesskit};
-use reasoncraft_core::{
-    Acceptance, BoxKind, CardId, CardStrength, Document, Item, Layout, NodeId, Parent,
-    Role as CardRole, SourceRating,
-};
+use reasoncraft_core::{BoxKind, CardId, Document, Item, Layout, NodeId, Parent, Role as CardRole};
 
 use crate::actions::Action;
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args, ui_language};
 
 mod actions;
+pub(crate) mod words;
+use words::{box_rating, card_rating, role_name, source_name};
 
 /// The most characters of a box's text a child node is named with; the
 /// selection's own description has all of it.
@@ -210,7 +209,7 @@ impl<'a> Tree<'a> {
                     return String::new();
                 };
                 parts.push(self.box_kind(item, &node.kind));
-                if let Some(rating) = box_rating(node.acceptance, node.source_rating) {
+                if let Some(rating) = box_rating(ui_language(), node) {
                     parts.push(rating);
                 }
                 cut(&node.text, max_chars)
@@ -221,10 +220,10 @@ impl<'a> Tree<'a> {
                 };
                 let role = self.role(c);
                 let mut args = FluentArgs::new();
-                args.set("role", role_name(role));
+                args.set("role", role_name(ui_language(), role));
                 parts.push(t_args("a11y.map.card", &args));
                 if let Some(strength) = card.strength {
-                    parts.push(card_rating(strength, role));
+                    parts.push(card_rating(ui_language(), strength, role));
                 }
                 let texts: Vec<&str> = card
                     .premises
@@ -270,7 +269,7 @@ impl<'a> Tree<'a> {
                 let Some(&Parent::Card(c)) = self.owner.get(&item) else {
                     return t("a11y.map.supports");
                 };
-                let mut name = role_name(self.role(c));
+                let mut name = role_name(ui_language(), self.role(c));
                 let premises = &self.doc.cards[&c].premises;
                 if premises.len() > 1
                     && let Some(i) = premises.iter().position(|p| Item::Box(*p) == item)
@@ -284,11 +283,7 @@ impl<'a> Tree<'a> {
             }
             BoxKind::Category => t("a11y.map.category"),
             BoxKind::Note => t("a11y.map.note"),
-            BoxKind::Source { source_type } => {
-                let mut args = FluentArgs::new();
-                args.set("type", t(&format!("source.{}", source_type.key())));
-                t_args("a11y.map.source", &args)
-            }
+            BoxKind::Source { source_type } => source_name(source_type),
         }
     }
 
@@ -318,48 +313,6 @@ impl<'a> Tree<'a> {
         args.set("total", siblings.len());
         Some(t_args("a11y.map.position", &args))
     }
-}
-
-fn role_name(role: CardRole) -> String {
-    t(match role {
-        CardRole::Supports => "a11y.map.supports",
-        CardRole::Opposes => "a11y.map.opposes",
-        CardRole::Rebuts => "a11y.map.rebuts",
-    })
-}
-
-/// "accepted", "rated Solid" and the like.
-fn box_rating(acceptance: Option<Acceptance>, source: Option<SourceRating>) -> Option<String> {
-    if let Some(a) = acceptance {
-        return Some(t(match a {
-            Acceptance::Accept => "a11y.map.accept",
-            Acceptance::Unsure => "a11y.map.unsure",
-            Acceptance::Reject => "a11y.map.reject",
-        }));
-    }
-    let rating = t(match source? {
-        SourceRating::Solid => "eval.solid",
-        SourceRating::Shaky => "eval.shaky",
-        SourceRating::Nil => "eval.nil",
-    });
-    let mut args = FluentArgs::new();
-    args.set("rating", rating);
-    Some(t_args("a11y.map.rated", &args))
-}
-
-/// "strongly supports" and the like, as the card's label on the map says.
-fn card_rating(strength: CardStrength, role: CardRole) -> String {
-    let strength = match strength {
-        CardStrength::Strong => "strong",
-        CardStrength::Weak => "weak",
-        CardStrength::Nil => "nil",
-    };
-    let role = match role {
-        CardRole::Supports => "supports",
-        CardRole::Opposes => "opposes",
-        CardRole::Rebuts => "rebuts",
-    };
-    t(&format!("rating.{strength}.{role}"))
 }
 
 /// `text` cut to `max` characters, with "…" when cut.

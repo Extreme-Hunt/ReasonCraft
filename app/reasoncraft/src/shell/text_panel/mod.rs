@@ -6,6 +6,7 @@ use eframe::egui::{self, Color32, Role, Stroke, Ui};
 mod check;
 mod drag_chip;
 mod essay;
+mod essay_kept;
 mod essay_rows;
 mod essay_slot;
 mod help;

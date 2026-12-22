@@ -241,7 +241,7 @@ fn map_labels_follow_document_language_not_ui() {
         assert!(!texts.contains(&en), "{en:?} in {texts:?}");
     }
     // The Outline beside it is document text too.
-    let row = "1 omdat Cleaner air";
+    let row = "1 omdat Cleaner air (steunt sterk)";
     assert!(
         h.query_by_role_and_label(Role::ListItem, row).is_some(),
         "{row}"

@@ -9,6 +9,7 @@ use eframe::egui::{
 use reasoncraft_core::essay::{EssaySlot, MAX_ESSAY_CHARS};
 use reasoncraft_core::{Item, SourceType};
 
+use crate::a11y::{in_group, item};
 use crate::actions::Action;
 use crate::canvas::scene_paint::paint_mark;
 use crate::capped_text::CappedText;
@@ -30,6 +31,7 @@ const MARK: f32 = 10.0;
 const GAP: f32 = 6.0;
 const PAD_Y: f32 = 3.0;
 const FONT: f32 = 13.0;
+const CAPTION_FONT: f32 = 11.0;
 
 /// The indent for `depth` in a column `width` wide.
 pub(super) fn indent(depth: usize, width: f32) -> f32 {
@@ -39,6 +41,8 @@ pub(super) fn indent(depth: usize, width: f32) -> f32 {
 /// How a statement is drawn.
 pub(super) struct Statement<'a> {
     pub item: Item,
+    /// Its role and rating in words, shown above the text; empty for none.
+    pub caption: String,
     pub text: &'a str,
     pub depth: usize,
     /// The colour of the bar at the left edge; `None` for no bar.
@@ -47,9 +51,10 @@ pub(super) struct Statement<'a> {
     pub source: Option<&'a SourceType>,
     pub mark: Option<Mark>,
     pub selected: bool,
-    /// The accessible name, when the text alone does not tell the row
-    /// apart (the claim shows in the introduction and the conclusion).
-    pub name: Option<String>,
+    /// The part of the essay, named first for screen readers, when the
+    /// text does not tell the row apart (the claim shows in the
+    /// introduction and the conclusion).
+    pub part: Option<&'a str>,
 }
 
 /// A map statement, wrapped to the panel's width. Clicking it selects the
@@ -69,10 +74,25 @@ pub(super) fn statement(ui: &mut Ui, s: &Statement, tk: &Tokens, out: &mut Vec<A
     let mut job = LayoutJob::simple(text.clone(), FontId::proportional(FONT), colour, wrap);
     job.halign = egui::Align::LEFT;
     let galley = ui.painter().layout_job(job);
-    let height = galley.size().y + 2.0 * PAD_Y;
+    let mut name = text;
+    let mut caption = None;
+    let mut caption_h = 0.0;
+    if !s.caption.is_empty() {
+        name = in_group(&s.caption, &name);
+        let font = FontId::proportional(CAPTION_FONT);
+        let words = s.caption.clone();
+        let laid_out = ui
+            .painter()
+            .layout(words, font, tk.text_muted, wrap + icon_w);
+        caption_h = laid_out.size().y;
+        caption = Some(laid_out);
+    }
+    if let Some(part) = s.part {
+        name = in_group(part, &name);
+    }
+    let height = caption_h + galley.size().y + 2.0 * PAD_Y;
     let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
-    let name = s.name.as_ref().unwrap_or(&text);
-    crate::a11y::item(&resp, Role::ListItem, true, s.selected, name);
+    item(&resp, Role::ListItem, true, s.selected, &name);
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         if s.selected {
@@ -89,13 +109,18 @@ pub(super) fn statement(ui: &mut Ui, s: &Statement, tk: &Tokens, out: &mut Vec<A
             painter.rect_filled(r, 1.0, bar);
         }
         x += BAR_W + GAP;
-        let first_line = rect.top() + PAD_Y + galley.rows.first().map_or(0.0, |r| r.height()) / 2.0;
+        let top = rect.top() + PAD_Y;
+        if let Some(caption) = caption {
+            painter.galley(pos2(x, top), caption, tk.text_muted);
+        }
+        let top = top + caption_h;
+        let first_line = top + galley.rows.first().map_or(0.0, |r| r.height()) / 2.0;
         if let Some(source) = s.source {
             let icon = Rect::from_center_size(pos2(x + ICON / 2.0, first_line), vec2(ICON, ICON));
             paint_source_icon(painter, icon, source, tk.text_muted);
             x += icon_w;
         }
-        painter.galley(pos2(x, rect.top() + PAD_Y), galley, colour);
+        painter.galley(pos2(x, top), galley, colour);
         if let Some(mark) = s.mark {
             let c = pos2(rect.right() - 4.0 - MARK / 2.0, first_line);
             paint_mark(painter, c, MARK / 2.0, mark, tk);

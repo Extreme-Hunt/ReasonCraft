@@ -317,3 +317,35 @@ fn outline_refreshes_after_edit() {
     let (rev, _) = tab.outline_cache.key().expect("cached");
     assert_eq!(*rev, tab.revision());
 }
+
+/// A row's name tells its rating in words, in the document's language as
+/// the rest of the row; so does its tooltip.
+#[test]
+fn a_rated_row_names_its_rating() {
+    use reasoncraft_core::{Acceptance, CardStrength};
+    let mut d = Document::new("Claim");
+    let (card, premise) = d
+        .add_card(Parent::Box(d.root), CardKind::Reason, "Robots help")
+        .unwrap();
+    d.set_card_strength(card, Some(CardStrength::Strong))
+        .unwrap();
+    d.set_acceptance(premise, Some(Acceptance::Reject)).unwrap();
+    let mut h = harness_with(d);
+    h.run();
+    assert!(has_row(&h, "Claim"), "unrated: no rating");
+    let name = "1 because Robots help (strongly supports, rejected)";
+    assert!(has_row(&h, name));
+    let at = h
+        .get_by_role_and_label(Role::ListItem, name)
+        .rect()
+        .center();
+    h.event(egui::Event::PointerMoved(at));
+    for _ in 0..90 {
+        h.step();
+    }
+    assert_eq!(h.get_all_by_label(name).count(), 2, "with its tooltip");
+    h.state_mut().tabs[0].doc.meta.language = "nl".into();
+    h.state_mut().tabs[0].bump_revision();
+    h.run();
+    assert!(has_row(&h, "1 omdat Robots help (steunt sterk, verworpen)"));
+}
