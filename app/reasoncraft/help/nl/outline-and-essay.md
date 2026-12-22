@@ -24,7 +24,7 @@ Het tabblad Betoog is een schrijfplan dat je kaart volgt. Het geeft je een tekst
 - **Eén deel per tak** onder de bewering, het sterkste eerst: eerst sterke blokken, dan onbeoordeelde, dan zwakke en dan die met "Geen"; bij gelijke sterkte gaan redenen voor bezwaren. Een deel noemt zijn premissen met hun onderbouwing, dan de bezwaren en de weerleggingen die ze beantwoorden, elk met een veld voor een alinea. De stippen in de kop van een deel tonen de sterkte van het blok.
 - **Conclusie**: toont de bewering nog eens. Vat de belangrijkste redenen samen.
 
-Boven elke uitspraak staat wat ze is en hoe je haar hebt beoordeeld, bijvoorbeeld "Reden, steunt sterk, aanvaard". Klik op een uitspraak om haar op de kaart te vinden. Typen in een veld is één stap voor ongedaan maken, van de eerste toets tot je het veld verlaat.
+Boven elke uitspraak in deze delen staat wat ze is en, als je haar hebt beoordeeld, hoe, bijvoorbeeld "Reden, steunt sterk, aanvaard". Bij de teksten die nu geen plek hebben, verderop in het tabblad, staat zo'n regel niet. Klik op een uitspraak om haar op de kaart te vinden. Typen in een veld is één stap voor ongedaan maken, van de eerste toets tot je het veld verlaat.
 
 Het betoog wordt in het bestand van de kaart bewaard. Het is er voor argumentkaarten; een groeperingskaart heeft geen betoog, dus daar zegt het tabblad Betoog dat en is Exporteren > Betoog grijs. Alinea's die je schreef toen de kaart redenen had, blijven onder die melding staan en keren terug in het betoog zodra de kaart weer redenen heeft.
 

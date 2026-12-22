@@ -9,9 +9,9 @@ New here? The [user guide](docs/user-guide.md) is a short tour, and the full hel
 ## What you can do
 
 - **Start from an example or a template.** File → New offers a blank map, four templates (Blank reasoning map, Blank grouping map, Essay plan and Peer review) and two finished example maps, a reasoning map and a grouping map. The Building panel also lists the templates, and the Help ribbon tab the examples. They open as new maps without a file, so closing one you have not changed asks nothing: a template in the language of new documents (File → Settings), an example in the interface language. File → Recent lists the last ten maps you opened or saved.
-- **Build the argument.** Add reasons, objections, rebuttals and co-premises by keyboard or from the ribbon, attack a whole card, and group items under categories and notes. Items you have not connected yet wait in the parking area until you drag them into the map or use **Move to…**, which also moves connected items by keyboard (**Move to parking** takes one out of the map).
+- **Build the argument.** Add reasons, objections, rebuttals and co-premises by keyboard or from the ribbon, attack a whole card, and group items under categories and notes. Items you have not connected yet wait under **Not connected** until you drag them into the map or use **Move to…**, which also moves connected items by keyboard (**Move to parking** takes one out of the map).
 - **Reorder.** Drag an item between its siblings, or press Alt+Left / Alt+Right (Alt+Up / Alt+Down in a left-to-right map).
-- **Cut, copy and paste.** Ctrl+X / Ctrl+C (or Cut and Copy in the Home ribbon) take the selected box or card with everything under it; Ctrl+V (Paste) puts a copy under the selected box or card, or in the parking area when nothing is selected, in the same map or another tab, images included. A copied premise comes back as the premise of a new card of the same kind. Other programs get the text, one box per line; text copied in another program pastes as a new box, like text dropped on the map.
+- **Cut, copy and paste.** Ctrl+X / Ctrl+C (or Cut and Copy in the Home ribbon) take the selected box or card with everything under it; Ctrl+V (Paste) puts a copy under the selected box or card, or under Not connected when nothing is selected, in the same map or another tab, images included. A copied premise comes back as the premise of a new card of the same kind. Other programs get the text, one box per line; text copied in another program pastes as a new box, like text dropped on the map.
 - **Back claims with sources.** Seventeen source types (expert opinion, statistic, publication, web, quote, personal experience and more), each with its own icon. Add a source from the Home ribbon, the "+" menu, Ctrl+Shift+E or the building panel, and change its type later.
 - **Use the building panel.** View → Building panel lists boxes, sources and preset comments. It starts closed in a window under 1100 points wide. Click an entry to insert it at the selection, or drag it onto the map. Targets that cannot take it show red, and the drop does nothing.
 - **Evaluate.** On the Evaluate tab (or with Alt+1/2/3/0, and Alt+Shift+0 to clear the whole map), accept, doubt or reject claims and premises, rate cards strong, weak or nil, and rate sources solid, shaky or nil. Ratings tint boxes, colour borders, label cards and set connector weight. Markers and shading can be switched off, and you can clear one rating or all of them.
@@ -21,7 +21,7 @@ New here? The [user guide](docs/user-guide.md) is a short tour, and the full hel
 - **Lay the map out your way.** View → Layout direction draws the map top-down (the default), bottom-up or left to right; the direction is saved with the map, and changing it is one undo step. In a left-to-right map the co-premises of a card stack vertically. View → Connectors draws the lines curved, as elbows or as tapered bands that widen toward the parent; this is your own preference, kept for every map. Exports use the direction and style you see.
 - **Keep your bearings.** A map opens whole if that takes no zoom below 75 %; a larger one opens at 75 %, at its main claim, and Ctrl+1 shows all of it. View → Minimap shows an overview of the whole map in the corner of the canvas, with the part in view outlined; click or drag in it to move there. By default it appears only when the map does not fit the window, and it can also be always on or off. View → Numbers puts the Outline's numbers (1, 1a, 1.w1, P1) on the boxes, on screen and in exports.
 - **Search commands.** The box in the title bar (Alt+Q) finds any command by name, including the ones without a ribbon button, and runs it with Enter.
-- **Find and replace.** Ctrl+F (or Find… in the Home ribbon) opens a find bar above the map that searches the text of every box: claims, premises, categories, sources and notes, the main map first, then the parking area. Match case and whole word are switches in the bar; the counter shows which hit you are on, the hit's box is selected and brought into view, and every box with a hit gets an outline. Ctrl+H (Replace…) adds Replace and Replace all; Replace all is one undo step.
+- **Find and replace.** Ctrl+F (or Find… in the Home ribbon) opens a find bar above the map that searches the text of every box: claims, premises, categories, sources and notes, the main map first, then what is under Not connected. Match case and whole word are switches in the bar; the counter shows which hit you are on, the hit's box is selected and brought into view, and every box with a hit gets an outline. Ctrl+H (Replace…) adds Replace and Replace all; Replace all is one undo step.
 - **Check spelling.** Misspelled words get a red underline while you type in a box, an essay paragraph, a snippet or a comment, using the English or Dutch dictionary of the document's language (bundled, so it works offline). F7 (or Spelling in the Home ribbon) walks the misspellings of box text, sources and notes from the selection, with suggestions and Change, Change all, Ignore, Ignore all and Add to dictionary; Change and Change all are one undo step each. Underlines never show on the map or in exports. File → Settings lists the words of your personal dictionary, each with Remove, and turns spellcheck off.
 - **Autosave and recovery.** While you work, ReasonCraft keeps a copy of every map with unsaved changes in a recovery folder, every 45 seconds by default (File → Settings: 30 to 600 seconds, or 0 to turn it off). Your own files are only written when you save. If the app does not close normally, the next start offers to restore those maps (Restore all, Discard all or Decide later); a restored map opens as "(recovered)" with its unsaved changes, and if its file changed in the meantime you are asked before it is replaced. The recovery folder is:
   - Windows: `%LOCALAPPDATA%\ReasonCraft\recovery`
@@ -47,10 +47,10 @@ Files from older versions open unchanged, and files from newer versions keep any
 
 ## The Text panel
 
-- **Outline.** The map as a numbered list in canvas order: `1`, `1.1`, … for cards, letters for co-premises (`1a`, `1b`), `.w1` for an attack on a whole card, and `P1`, `P2` for items in the parking area. Sources sit unnumbered under their box. Switches turn the numbers, the linking words (because, but, however), indenting, role colours and notes on or off; your choice is remembered. Click a line to select its box on the map. **Copy all** puts the outline on the clipboard as indented plain text.
-- **Check.** Hints based on the course rules: missing key words (a word of the statement above that none of a card's premises uses), two statements in one ("and"/"or", or "en"/"of" in Dutch), questions, premises nothing supports, empty top-level categories, a partly rated map (one hint with the number of unrated items; click it to go to the first), ratings that disagree, and items in the parking area (notes there are left alone, and parked items are drafts: they are not asked for support or a rating). Click a hint to select the item and bring it into view. The status bar shows the number of hints; click it to open this tab. Each check can be turned off in File → Settings. Checks are hints only: they never block anything.
+- **Outline.** The map as a numbered list in canvas order: `1`, `1.1`, … for cards, letters for co-premises (`1a`, `1b`), `.w1` for an attack on a whole card, and `P1`, `P2` for items under Not connected. Sources sit unnumbered under their box. Switches turn the numbers, the linking words (because, but, however), indenting, role colours and notes on or off; your choice is remembered. Click a line to select its box on the map. **Copy all** puts the outline on the clipboard as indented plain text.
+- **Check.** Hints based on the course rules: missing key words (a word of the statement above that none of a card's premises uses), two statements in one ("and"/"or", or "en"/"of" in Dutch), questions, premises nothing supports, empty top-level categories, a partly rated map (one hint with the number of unrated items; click it to go to the first), ratings that disagree, and items under Not connected (notes there are left alone, and the other items are drafts: they are not asked for support or a rating). Click a hint to select the item and bring it into view. The status bar shows the number of hints; click it to open this tab. Each check can be turned off in File → Settings. Checks are hints only: they never block anything.
 - **Snippets.** Keep pieces of source text beside the map. **New snippet** adds an empty one; **Paste as snippet** (or Ctrl+V while the pointer is over the tab and no text field has focus) adds the clipboard text. A snippet holds up to 50,000 characters; longer text is cut, with a notice. Tag a snippet with a source type, a citation and a link, and drag the handle to reorder the list.
-- **Build the map from snippets.** Select text in a snippet and drag the **Drag to map** chip onto the map, or hold Alt and drag a snippet's handle to take its whole text. On a claim or premise the text becomes a new reason under it, on a card a reason for the whole card, on empty canvas a reason in the parking area, and on a category a new category. The snippet's source goes under the new premise, and the drop is one undo step. Change the new card's type afterwards with **Type**. Blank text, notes and sources refuse the drop and show red.
+- **Build the map from snippets.** Select text in a snippet and drag the **Drag to map** chip onto the map, or hold Alt and drag a snippet's handle to take its whole text. On a claim or premise the text becomes a new reason under it, on a card a reason for the whole card, on empty canvas a reason under Not connected, and on a category a new category. The snippet's source goes under the new premise, and the drop is one undo step. Change the new card's type afterwards with **Type**. Blank text, notes and sources refuse the drop and show red.
 
 ## The Essay tab
 
@@ -63,14 +63,14 @@ The Essay tab in the Text panel turns a reasoning map into the outline of an ess
 - **Conclusion** shows the claim again; sum up the main reasons.
 - Click a statement to select it on the map and bring it into view.
 - Typing in a field is one undo step, from the first key to leaving the field.
-- **Not in the essay right now** lists text written for items that are parked or no longer part of an argument. It is kept, and comes back into its section when the item returns.
+- **Not in the essay right now** lists text written for items that are under Not connected or no longer part of an argument. It is kept, and comes back into its section when the item returns.
 - **Unplaced notes:** when you delete an item that has essay text, the text moves here with the item's text as its label, so nothing you wrote is lost. **Copy text** puts it on the clipboard and **Remove note** deletes it (undo brings it back, and undoing the delete puts the text back in its place).
 
 The essay is saved inside the `.rcraft` file. Earlier versions of ReasonCraft open such files without showing the essay, and keep it when they save.
 
 ## Export and print
 
-Everything is on the **Export** tab of the ribbon. Exports run in the background: the status bar shows "Exporting…", then "Export done." with an **Open folder** link. Status messages go away after a few seconds, or when you next change the map or give a file or export command.
+Everything is on the **Export** tab of the ribbon. Exports run in the background: the status bar shows "Exporting…", then "Export done." with an **Open folder** link. Status messages go away after a few seconds, or when you next change the map or give a file or export command; notes about the safety of your work, such as autosave that cannot write, stand above the status bar until you dismiss them.
 
 - **PNG, SVG, PDF.** A dialog first asks what to export (the whole map or the selection and what is under it) and in which colours (the light theme, the default, or the theme you are using).
   - *PNG:* scale 1× to 4×, and an optional transparent background. Images are limited to 16,384 px on a side and about 134 megapixels (512 MiB of pixels); for larger maps, use SVG or PDF.
@@ -80,7 +80,7 @@ Everything is on the **Export** tab of the ribbon. Exports run in the background
 - **Print** makes a PDF with the page setup and opens it in your PDF viewer, where you print it. The PDF, which holds your map, stays in the system's temporary folder for up to a day, or until the next start of ReasonCraft after that: each start deletes print files older than a day.
 - **Outline** (menu): the outline as Markdown, plain text or a Word document, with the numbering and switches of the Outline tab.
 - **Essay** (menu): the essay as Markdown, plain text or a Word document, with the document's title and author and a heading for each part.
-- **Argdown** saves the whole map, with the parking area, as [Argdown](https://argdown.org) text that other Argdown tools can read. Images are left out. A map with more than 5,000 boxes, or a file over 2 MB, cannot be imported again; the status bar says so. The mapping is described in [docs/argdown.md](docs/argdown.md).
+- **Argdown** saves the whole map, with what is under Not connected, as [Argdown](https://argdown.org) text that other Argdown tools can read. Images are left out. A map with more than 5,000 boxes, or a file over 2 MB, cannot be imported again; the status bar says so. The mapping is described in [docs/argdown.md](docs/argdown.md).
 
 Exports show what the map shows (layout, wrapped lines, colours, ratings, source icons and images) without the screen-only parts: the selection, the "+" button, comment badges, link glyphs, find highlights, the minimap and the dot grid. One thing can differ: an accent written as a character of its own, such as the stress marks in Russian text, may be missing on the map while PNG, SVG and PDF exports show it. In the outline and essay, the linking words ("because"/"omdat", "but"/"maar") and source names follow the document language (English or Dutch). Word files use the built-in Title and Heading styles, so they open in Word and LibreOffice and pick up their styles.
 
@@ -131,7 +131,7 @@ The full set of checks CI runs, how the code is organised and how to add a comma
 
 ### Separate profile (portable use and testing)
 
-Set the environment variable `REASONCRAFT_PROFILE_DIR` to an absolute folder to keep the settings file (`app.ron`), the personal dictionary (`dictionary.txt`, one word a line; you can edit it while ReasonCraft is closed; `dictionary.removed.txt` and `dictionary.added.txt` beside it hold changes that other files do not show yet), the recovery folder and the crash log (`crash.log`) there instead of in your user profile. This is useful for running from a USB stick or for trying things out without touching your own settings, for example in PowerShell: `$env:REASONCRAFT_PROFILE_DIR = "$env:TEMP\rc-test"; reasoncraft`. An empty or relative value is ignored (with a warning on stderr and a note in the status bar). A copy started with another profile folder runs in a window of its own.
+Set the environment variable `REASONCRAFT_PROFILE_DIR` to an absolute folder to keep the settings file (`app.ron`), the personal dictionary (`dictionary.txt`, one word a line; you can edit it while ReasonCraft is closed; `dictionary.removed.txt` and `dictionary.added.txt` beside it hold changes that other files do not show yet), the recovery folder and the crash log (`crash.log`) there instead of in your user profile. This is useful for running from a USB stick or for trying things out without touching your own settings, for example in PowerShell: `$env:REASONCRAFT_PROFILE_DIR = "$env:TEMP\rc-test"; reasoncraft`. An empty or relative value is ignored (with a warning on stderr and a note above the status bar). A copy started with another profile folder runs in a window of its own.
 
 A debug build (`cargo run -p reasoncraft`) adds **View → Load sample map (debug)**, which opens a generated map of 117 boxes.
 
@@ -164,12 +164,12 @@ macOS has its own column: there Cmd takes the place of Ctrl and Option of Alt, a
 | F2 | F2 | Edit the selected box |
 | Enter | Enter | Edit the selected box (context) |
 | Esc | Esc | Stop editing (context) |
-| Delete | Delete | Delete (items under it move to the parking area) |
+| Delete | Delete | Delete (items under it move to Not connected) |
 | – | Backspace | Delete, like Delete (context) |
 | Shift+Delete | Shift+Delete | Delete with everything under it |
 | – | Shift+Backspace | Delete with everything under it, like Shift+Delete (context) |
 | Arrow keys | Arrow keys | Move the selection (Up from a premise selects its card; Down from a card selects its first premise). The arrows follow the layout direction: bottom-up, Down goes to the parent; left-to-right, Left goes to the parent and Up/Down move between siblings (context) |
-| Ctrl+Shift+P | Shift+Cmd+P | Jump between the main map and the parking area |
+| Ctrl+Shift+P | Shift+Cmd+P | Jump between the main map and Not connected |
 | Ctrl+Shift+M | Shift+Cmd+M | Open the comments of the selected box (Esc closes them) |
 | Ctrl+Shift+L | Shift+Cmd+L | Open the link of the selected box in the browser |
 | Ctrl+Shift+K | Shift+Cmd+K | Move to…: pick where the selected item goes (see below) |
@@ -179,7 +179,7 @@ macOS has its own column: there Cmd takes the place of Ctrl and Option of Alt, a
 | Alt+3 | Option+Cmd+3 | Rate the selection low: reject a claim or premise, nil card or source |
 | Alt+0 | Option+Cmd+0 | Clear the selection's rating |
 | Alt+Shift+0 | Option+Shift+Cmd+0 | Clear every rating in the map |
-| Ctrl+X / Ctrl+C / Ctrl+V | Cmd+X / Cmd+C / Cmd+V | Cut / copy / paste: cut or copy the selected item with everything under it; paste puts what was copied under the selected box or card (in the parking area with nothing selected), and text copied in another program becomes a new box |
+| Ctrl+X / Ctrl+C / Ctrl+V | Cmd+X / Cmd+C / Cmd+V | Cut / copy / paste: cut or copy the selected item with everything under it; paste puts what was copied under the selected box or card (under Not connected with nothing selected), and text copied in another program becomes a new box |
 | Ctrl+Z | Cmd+Z | Undo |
 | Ctrl+Y or Ctrl+Shift+Z | Cmd+Y or Shift+Cmd+Z | Redo |
 | Ctrl+S | Cmd+S | Save |
@@ -223,7 +223,7 @@ All other keys stay with the field.
 
 ### While moving an item (Move to…)
 
-Move to… works on any item but the root claim, in the map or in the parking area; a selected premise moves its card. Targets follow the same rules as dragging: an item cannot go into its own branch. Home > Move to parking (also in Search commands) takes the selected item out of the map.
+Move to… works on any item but the root claim, in the map or under Not connected; a selected premise moves its card. Targets follow the same rules as dragging: an item cannot go into its own branch. Home > Move to parking (also in Search commands) takes the selected item out of the map.
 
 | Windows / Linux | macOS | Action |
 | --- | --- | --- |
@@ -245,7 +245,7 @@ Dragging also reorders: drop an item between its siblings (an insertion bar show
 
 - The window can't be made smaller than 800 × 500 interface points (so at 150 % interface size it is at least 1200 × 750 screen points), and never more than 90 % of the screen. In Dutch, in that smallest window, the Text panel's tabs wrap onto a second line.
 
-- A map nests at most 512 levels deep. A file holding deeper branches opens with them in the parking area, and adding, moving or pasting something that would nest deeper is refused; the status bar says so either way. Past 32 levels, outline numbers keep their last 32 parts after "…", and copied or exported outline text indents no further.
+- A map nests at most 512 levels deep. A file holding deeper branches opens with them under Not connected, and a note above the status bar says so. Adding, moving or pasting something that would nest deeper is refused, with a message in the status bar. Past 32 levels, outline numbers keep their last 32 parts after "…", and copied or exported outline text indents no further.
 
 - macOS: the app has no app menu (About, Hide, Quit), so that Cmd+Q reaches the window and asks about unsaved changes first. Quitting from the Dock, or logging out or shutting down, still quits without asking; with autosave on, the next start offers to recover the work up to the last autosave.
 

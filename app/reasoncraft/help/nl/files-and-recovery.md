@@ -25,7 +25,7 @@ Sluit ReasonCraft niet normaal af, bijvoorbeeld na een crash of een stroomstorin
 
 Is het oorspronkelijke bestand intussen veranderd, dan word je gevraagd voordat het wordt vervangen.
 
-Kan automatisch opslaan niet werken, is een kaart bij het openen ingekort of hersteld, of konden je instellingen niet worden gelezen, dan staat daar een melding over boven de statusbalk. Die blijft staan tot je op het kruisje klikt.
+Kan automatisch opslaan niet werken, is een kaart bij het openen ingekort of hersteld, of konden je instellingen niet worden gelezen, dan staat daar een melding over boven de statusbalk. Die blijft staan tot je op het kruisje klikt; de melding dat er geen kopie kon worden geschreven, verdwijnt ook zodra automatisch opslaan weer werkt.
 
 In Bestand > Instellingen stel je in hoe vaak automatisch opslaan gebeurt: van 30 tot 600 seconden, of uit.
 

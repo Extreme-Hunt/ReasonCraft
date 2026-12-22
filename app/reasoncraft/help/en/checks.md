@@ -25,7 +25,7 @@ How the words are compared:
 - **Empty categories**: in a grouping map, a main category has nothing under it. See [Grouping maps](grouping-maps).
 - **Not rated yet**: you have started rating, but some statements, cards or sources have no rating yet. This is one hint with the number of unrated items; click it to go to the next one.
 - **Ratings that disagree**: a card is rated strong while all its premises are rejected; a source is rated solid while its premise is rejected; or a card is rated nil while its premises are accepted and nothing objects to it.
-- **In the parking area**: an item is still under Not connected, so it is not part of the argument yet. Notes there are left alone, and items under Not connected are treated as drafts: they are not asked for support or a rating.
+- **Not connected**: an item is still under Not connected, so it is not part of the argument yet. Notes there are left alone, and items under Not connected are treated as drafts: they are not asked for support or a rating.
 
 ## Ignoring a hint
 
