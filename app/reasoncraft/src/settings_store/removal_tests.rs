@@ -44,16 +44,20 @@ fn a_removal_survives_a_crash_before_the_settings_are_saved() {
     assert_eq!(Copy::start(&file).words(), ["beta", "alpha"]);
 }
 
-/// Stopped between writing the removal down and writing the dictionary
-/// (or with a dictionary that cannot be written).
+/// The list of removals says nothing about the dictionary's own file: a
+/// word there was typed back, by hand while the app was closed.
 #[test]
-fn a_removal_written_down_counts_for_the_dictionary_too() {
+fn a_removed_word_typed_back_into_the_file_counts() {
     let (dir, file) = folder();
-    write_old(&file, &[]);
-    std::fs::write(dir.path().join("dictionary.txt"), "alpha\nbeta\n").unwrap();
-    std::fs::write(dir.path().join("dictionary.removed.txt"), "alpha\n").unwrap();
-    assert_eq!(Copy::start(&file).words(), ["beta"]);
-    assert_eq!(dictionary(&file), "beta\n");
+    write_old(&file, &["alpha", "beta"]);
+    Copy::start(&file).remove_now("alpha");
+    let path = dir.path().join("dictionary.txt");
+    std::fs::write(&path, "beta\nalpha\n").unwrap();
+    assert_eq!(Copy::start(&file).words(), ["beta", "alpha"]);
+    // It is no longer removed, also when the file goes missing.
+    assert!(!dir.path().join("dictionary.removed.txt").exists());
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(Copy::start(&file).words(), ["alpha", "beta"]);
 }
 
 #[test]
@@ -139,4 +143,72 @@ fn a_removal_that_cannot_be_written_down_costs_no_other_word() {
     std::fs::remove_dir(&blocked).unwrap();
     copy.save();
     assert_eq!(Copy::start(&file).words(), ["beta", "gamma"]);
+}
+
+/// Nothing that keeps the removals from being rewritten costs a word added
+/// again: a start brings it back, whatever the last run could not write.
+#[test]
+fn a_word_added_again_survives_an_exit_that_could_not_write_it() {
+    for blocker in [
+        "dictionary.lock",
+        "dictionary.removed.txt",
+        "dictionary.txt",
+    ] {
+        for unblock_first in [true, false] {
+            let (dir, file) = folder();
+            write_old(&file, &["alpha", "beta"]);
+            let mut copy = Copy::start(&file);
+            copy.remove_now("alpha");
+            let path = dir.path().join(blocker);
+            let was = std::fs::read(&path).unwrap();
+            std::fs::remove_file(&path).unwrap();
+            std::fs::create_dir(&path).unwrap();
+            copy.add_now("alpha");
+            copy.save();
+            assert_eq!(copy.notes(), ["settings.dictionary_failed"], "{blocker}");
+            drop(copy);
+            if !unblock_first {
+                let has = Copy::start(&file).words().contains(&"alpha".to_owned());
+                assert!(has, "{blocker}: while blocked");
+            }
+            std::fs::remove_dir(&path).unwrap();
+            std::fs::write(&path, was).unwrap();
+            let mut copy = Copy::start(&file);
+            let mut words = copy.words().to_vec();
+            words.sort();
+            assert_eq!(words, ["alpha", "beta"], "{blocker}");
+            copy.save();
+            assert!(dictionary(&file).contains("alpha"));
+            assert!(!dir.path().join("dictionary.added.txt").exists());
+            // Removing it for good works as before.
+            copy.remove_now("alpha");
+            assert_eq!(Copy::start(&file).words(), ["beta"]);
+        }
+    }
+}
+
+/// The copy that can write takes over what another could not, and the
+/// last thing the user did with a word counts.
+#[test]
+fn a_word_added_again_reaches_the_other_copies() {
+    let (dir, file) = folder();
+    write_old(&file, &["alpha", "beta"]);
+    let mut a = Copy::start(&file);
+    let mut b = Copy::start(&file);
+    a.remove_now("alpha");
+    let lock = dir.path().join("dictionary.lock");
+    std::fs::remove_file(&lock).unwrap();
+    std::fs::create_dir(&lock).unwrap();
+    a.add_now("alpha");
+    a.add_now("gamma");
+    a.save();
+    a.remove_now("gamma");
+    // An exit saves; after a crash here "gamma" would come back, as its
+    // removal could not be written.
+    a.save();
+    std::fs::remove_dir(&lock).unwrap();
+    drop(a);
+    b.save();
+    assert_eq!(b.words(), ["beta", "alpha"]);
+    assert_eq!(dictionary(&file), "beta\nalpha\n");
 }

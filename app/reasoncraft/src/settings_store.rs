@@ -191,12 +191,12 @@ impl Store {
         let listed = settings.spell_words.clone();
         self.seen.extend(listed.iter().cloned());
         self.add_unseen(&mut settings, Vec::new());
-        if self.sync_words(&mut settings)
-            && !self.locked
-            && let Some(dictionary) = &self.dictionary
+        if !self.locked
+            && let Some(dictionary) = &mut self.dictionary
         {
-            dictionary.prune_removed(&listed);
+            dictionary.in_settings = Some(listed);
         }
+        self.sync_words(&mut settings);
         settings
     }
 
@@ -270,10 +270,13 @@ impl Store {
             self.notes.push(("settings.dictionary_damaged", kept));
         }
         match &result {
-            Ok(()) => dictionary.drop_backup(),
+            Ok(()) => {}
             Err(err) => {
                 eprintln!("warning: personal dictionary: {err}");
                 self.seen.extend(words.iter().cloned());
+                if let Err(err) = dictionary.write_added() {
+                    eprintln!("warning: words added to the personal dictionary: {err}");
+                }
                 if let Err(err) = dictionary.write_backup(words) {
                     eprintln!("warning: personal dictionary's backup: {err}");
                 }
