@@ -10,8 +10,8 @@
      -BuildOnly builds the exe and writes licence.rtf and returns before anything is signed, and no
      cargo runs outside that build, so -SkipBuild runs nothing the build made; -BinDir needs -SkipBuild.
   2. Assert-ReleaseExe accepts the x64 release exe, refuses it labelled arm64 ("machine"), refuses
-     the debug exe, which imports the C runtime, a copy that imports msvcrt.dll, as a GNU build
-     does, and a copy without DependentLoadFlags 0x800.
+     the debug exe, which imports the C runtime, a copy that imports msvcrt.dll, as a GNU
+     build can, and a copy without DependentLoadFlags 0x800.
   3. sign.ps1 without signing secrets warns, leaves the file unsigned and exits 0, also on the
      release branch; a partly configured set warns, and fails with
      REASONCRAFT_REFUSE_PARTIAL_SIGNING=1; a certificate signs (with a stub signtool); each
@@ -106,14 +106,15 @@ Assert-ReleaseExe $release 'x64' | Out-Null
 Write-Output 'PASS the x64 release exe is an x64 GUI exe with a static C runtime.'
 Assert-Throws 'an x64 exe labelled arm64 is refused' 'machine' { Assert-ReleaseExe $release 'arm64' }
 Assert-Throws 'the debug exe, which needs the C runtime, is refused' 'C runtime' { Assert-ReleaseExe $debug 'x64' }
-# A copy of the release exe whose first imported DLL is renamed to msvcrt.dll stands for a GNU build.
+# A copy of the release exe whose first imported DLL is renamed to msvcrt.dll stands for a GNU build
+# with a MinGW-w64 on that runtime.
 $gnu = Join-Path $TargetDir 'packaging-script-test-msvcrt.exe'
 $layout = Get-PeLayout $release
 $descriptor = ConvertTo-PeOffset $layout ([BitConverter]::ToUInt32($layout.Bytes, $layout.Directories + 8))
 $nameOffset = ConvertTo-PeOffset $layout ([BitConverter]::ToUInt32($layout.Bytes, $descriptor + 12))
 [Text.Encoding]::ASCII.GetBytes("msvcrt.dll`0").CopyTo($layout.Bytes, $nameOffset)
 [IO.File]::WriteAllBytes($gnu, $layout.Bytes)
-Assert-Throws 'an exe that imports msvcrt.dll, as a GNU build does, is refused' 'C runtime \(msvcrt\.dll\)' { Assert-ReleaseExe $gnu 'x64' }
+Assert-Throws 'an exe that imports msvcrt.dll, as a GNU build can, is refused' 'C runtime \(msvcrt\.dll\)' { Assert-ReleaseExe $gnu 'x64' }
 Remove-Item -LiteralPath $gnu
 # A copy of the release exe with DependentLoadFlags cleared stands for a build without build.rs's flag.
 $unflagged = Join-Path $TargetDir 'packaging-script-test-unflagged.exe'
