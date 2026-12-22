@@ -36,6 +36,8 @@ struct Place {
 pub struct SpellPass {
     /// The box the pass started at.
     start: Option<NodeId>,
+    /// The document's language it checks in.
+    lang: String,
     /// Where to look next.
     at: Place,
     /// The misspelling on show (its box is selected), and its word.
@@ -72,10 +74,10 @@ impl SpellPass {
     }
 
     /// Whether the pass must look (again) for its misspelling: it waits
-    /// for the dictionary, or the document changed under the current one
-    /// (its box no longer holds the word there).
+    /// for the dictionary, the document changed under the current one
+    /// (its box no longer holds the word there), or its language changed.
     pub fn needs_advance(&self, doc: &Document) -> bool {
-        !self.done && self.current_word(doc).is_none()
+        self.lang != doc.meta.language || (!self.done && self.current_word(doc).is_none())
     }
 
     /// Whether the walk stopped at its time limit and goes on next frame.
@@ -117,7 +119,8 @@ pub(super) fn advance(tab: &mut DocTab, service: &mut SpellService) {
 
 /// Move `tab`'s pass to the next misspelling from where it is, selecting
 /// and revealing its box; or finish it. While the dictionary loads it
-/// waits, and past [`SLICE`] since `started` it stops at the next box;
+/// waits. In another language than before it starts over, also when it was
+/// done. Past [`SLICE`] since `started` it stops at the next box;
 /// [`super::poll`] goes on next frame.
 fn walk_on(tab: &mut DocTab, service: &mut SpellService, started: Instant) {
     let Some(mut pass) = tab.spelling.take() else {
@@ -125,6 +128,13 @@ fn walk_on(tab: &mut DocTab, service: &mut SpellService, started: Instant) {
     };
     pass.sliced = false;
     let lang = tab.doc.meta.language.clone();
+    if pass.lang != lang {
+        pass = SpellPass {
+            start: pass.start,
+            lang: lang.clone(),
+            ..SpellPass::default()
+        };
+    }
     let order = walk(&tab.doc, pass.start);
     pass.current = None;
     let found = pass
