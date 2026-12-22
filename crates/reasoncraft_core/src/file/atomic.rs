@@ -57,16 +57,15 @@ pub fn create_first_new_with(
 }
 
 /// Makes a new, empty temporary file next to `path`, named
-/// `<name>.<pid>-<counter>.tmp`; a file that already has that name (the
-/// user's, or another writer's) is never touched.
+/// `.rc-<pid>-<counter>.tmp`; a file that already has that name (the
+/// user's, or another writer's) is never touched. The name is short and
+/// not built on `path`'s, which may be as long as the file system allows.
 fn create_temp(path: &Path, private: bool) -> io::Result<(PathBuf, File)> {
     static COUNTER: AtomicUsize = AtomicUsize::new(0);
     let pid = std::process::id();
     let candidates = std::iter::repeat_with(|| {
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let mut name = path.as_os_str().to_owned();
-        name.push(format!(".{pid}-{n}.tmp"));
-        PathBuf::from(name)
+        path.with_file_name(format!(".rc-{pid}-{n}.tmp"))
     });
     create_first_new(candidates, private)
 }

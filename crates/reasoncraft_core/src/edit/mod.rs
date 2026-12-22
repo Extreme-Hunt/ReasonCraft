@@ -4,6 +4,7 @@ mod add;
 mod depth;
 mod fragment;
 mod move_remove;
+mod repair;
 #[cfg(test)]
 mod tests;
 mod validate;
@@ -26,8 +27,6 @@ pub enum EditError {
     NotAllowed,
     #[error("item not found")]
     NotFound,
-    #[error("a claim's last premise cannot be removed")]
-    LastPremiseOfRoot,
     #[error("this move would create a cycle")]
     Cycle,
     /// The item would sit deeper than [`MAX_DEPTH`] levels.

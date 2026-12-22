@@ -2,7 +2,7 @@
 
 use indexmap::IndexMap;
 use jiff::Timestamp;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
@@ -33,6 +33,19 @@ fn rfc3339_secs(at: Timestamp) -> String {
 /// while they have it (`skip_serializing_if = "is_default"`).
 pub(crate) fn is_default<T: Default + PartialEq>(v: &T) -> bool {
     *v == T::default()
+}
+
+/// A length read from a file: `None` unless it is finite and above zero.
+/// JSON has no infinity (a number past `f32` reads as one, and is written
+/// as `null`), so such a value would make the next file unreadable.
+fn length<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f32>, D::Error> {
+    let value = Option::<f32>::deserialize(d)?;
+    Ok(value.filter(|v| v.is_finite() && *v > 0.0))
+}
+
+/// An image's aspect read from a file: square when it is unusable.
+fn aspect<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
+    Ok(length(d)?.unwrap_or(1.0))
 }
 
 /// Current file schema version.
@@ -111,6 +124,7 @@ pub struct Comment {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ImageRef {
     pub asset: String,
+    #[serde(deserialize_with = "aspect")]
     pub aspect: f32,
     /// Unknown fields, kept so files roundtrip.
     #[serde(flatten)]
@@ -137,7 +151,11 @@ pub struct BoxNode {
     pub id: NodeId,
     pub kind: BoxKind,
     pub text: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "length"
+    )]
     pub width: Option<f32>,
     #[serde(default)]
     pub children: Vec<Item>,

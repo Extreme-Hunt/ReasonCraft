@@ -40,6 +40,8 @@ fn error_keys_per_variant() {
         max: 8_000_000,
     };
     assert_eq!(error_key(Save, &too_long()), "error.save.too_much_text");
+    let fault = || FileError::InternalFault("a box is lost".into());
+    assert_eq!(error_key(Save, &fault()), "error.save.internal_fault");
     let text = error_text(Save, &too_long());
     assert!(
         text.contains("8,000,001") && text.contains("8,000,000"),
@@ -57,6 +59,7 @@ fn error_keys_per_variant() {
         (Save, io()),
         (Save, malformed()),
         (Save, too_long()),
+        (Save, fault()),
     ] {
         let text = error_text(op, &err);
         assert!(!text.starts_with("error."), "missing ftl entry: {text}");

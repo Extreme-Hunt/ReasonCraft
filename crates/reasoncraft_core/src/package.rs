@@ -12,6 +12,9 @@ use crate::model::Document;
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Assets {
     entries: BTreeMap<String, Arc<[u8]>>,
+    /// Keys of an opened file's images that no field this build knows
+    /// refers to. A field from a newer version may, so they are saved too.
+    unclaimed: BTreeSet<String>,
 }
 
 impl Assets {
@@ -27,6 +30,16 @@ impl Assets {
         self.entries.insert(key, bytes.into());
     }
 
+    /// Note which of the images just read from a file `doc` does not refer
+    /// to, so saving keeps them.
+    pub(crate) fn mark_unclaimed(&mut self, doc: &Document) {
+        let used = referenced_keys(doc);
+        self.unclaimed = (self.entries.keys())
+            .filter(|k| !used.contains(k.as_str()))
+            .cloned()
+            .collect();
+    }
+
     pub fn get(&self, key: &str) -> Option<Arc<[u8]>> {
         self.entries.get(key).cloned()
     }
@@ -34,8 +47,8 @@ impl Assets {
     /// Copy asset `key` from `other`, if it has it (a pasted image).
     ///
     /// Assets are never dropped while a document is open: undo and redo
-    /// may bring back a box that shows one. Saving writes only the assets
-    /// the document refers to (see [`Self::referenced`]).
+    /// may bring back a box that shows one. Saving leaves out those the
+    /// document does not refer to (see [`Self::saved`]).
     pub fn copy_from(&mut self, other: &Assets, key: &str) {
         if let Some(bytes) = other.entries.get(key) {
             self.entries.insert(key.to_owned(), bytes.clone());
@@ -50,15 +63,16 @@ impl Assets {
         self.entries.is_empty()
     }
 
-    /// The assets `doc` refers to, in key order.
-    pub(crate) fn referenced<'a>(
+    /// The assets saved with `doc`, in key order: those it refers to, and
+    /// those its file held that may belong to a newer version's field.
+    pub(crate) fn saved<'a>(
         &'a self,
         doc: &Document,
     ) -> impl Iterator<Item = (&'a str, &'a Arc<[u8]>)> {
         let used = referenced_keys(doc);
         self.entries
             .iter()
-            .filter(move |(k, _)| used.contains(k.as_str()))
+            .filter(move |(k, _)| used.contains(k.as_str()) || self.unclaimed.contains(*k))
             .map(|(k, v)| (k.as_str(), v))
     }
 }
