@@ -3,11 +3,13 @@
 //! it centres the view on that point. It is a screen overlay, never part
 //! of a scene, so exports never show it.
 
+use std::sync::Arc;
+
+use eframe::egui::epaint::{Mesh, RectShape, Shape, TessellationOptions, Tessellator};
 use eframe::egui::{
     self, Color32, Pos2, Rect, Role, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, vec2,
 };
-use reasoncraft_core::layout::IndicatorOptions;
-use reasoncraft_core::{BoxKind, Document, Layout, LayoutDirection, Role as MapRole};
+use reasoncraft_core::{BoxKind, Document, Layout, Role as MapRole};
 
 use super::paint::content_bounds;
 use crate::doc_tab::DocTab;
@@ -36,9 +38,14 @@ pub struct MiniRect {
     pub filled: bool,
 }
 
-/// What the cached picture was made for: the document revision, the
-/// theme, the layout direction and the marks that size the boxes.
-type CacheKey = (u64, bool, LayoutDirection, IndicatorOptions);
+/// What the cached picture was made for: the layout, by its number in
+/// [`super::layout_cache::LayoutCache::runs`] (a new one for every change
+/// of the document, the layout settings or the fonts), and the theme.
+type PictureKey = (u64, bool);
+
+/// What the cached mesh was made for besides the picture: the minimap's
+/// place and egui's drawing settings, as shapes snap to screen pixels.
+type MeshKey = (PictureKey, Rect, f32, TessellationOptions);
 
 /// The minimap's picture: the rects to draw and what they span.
 pub struct Picture {
@@ -46,22 +53,42 @@ pub struct Picture {
     bounds: Rect,
 }
 
-/// The minimap's picture, kept until its [`CacheKey`] changes.
-pub type Cache = Memo<CacheKey, Picture>;
+/// The minimap's picture and the triangles it is drawn as, each kept until
+/// its key changes: egui would work out thousands of rounded rects anew
+/// every frame.
+#[derive(Default)]
+pub struct Cache {
+    picture: Memo<PictureKey, Picture>,
+    mesh: Memo<MeshKey, Arc<Mesh>>,
+}
 
-/// The picture of `doc` laid out as `layout`, made again only when `key`
-/// differs from the one it was made for: card frames first, then boxes.
-fn cached<'a>(
-    cache: &'a mut Cache,
-    key: CacheKey,
-    doc: &Document,
-    layout: &Layout,
-    tk: &Tokens,
-) -> &'a Picture {
-    cache.get(key, || Picture {
-        rects: picture(doc, layout, tk),
-        bounds: content_bounds(layout),
-    })
+/// `rects` drawn through `map`, tessellated as egui would with `options` at
+/// `pixels_per_point`.
+fn mesh_of(
+    rects: &[MiniRect],
+    map: &Mapping,
+    pixels_per_point: f32,
+    options: TessellationOptions,
+) -> Mesh {
+    // Rects use neither the font texture nor its prepared discs.
+    let mut tessellator = Tessellator::new(pixels_per_point, options, [1, 1], Vec::new());
+    let mut mesh = Mesh::default();
+    for r in rects {
+        tessellator.tessellate_rect(&r.shape(map), &mut mesh);
+    }
+    mesh
+}
+
+impl MiniRect {
+    fn shape(&self, map: &Mapping) -> RectShape {
+        let rect = map.rect(self.rect);
+        if self.filled {
+            RectShape::filled(rect, 1.0, self.colour)
+        } else {
+            let line = Stroke::new(1.0, self.colour);
+            RectShape::stroke(rect, 1.0, line, StrokeKind::Middle)
+        }
+    }
 }
 
 /// Card frames as outlines in their colour, then boxes filled in theirs:
@@ -164,14 +191,7 @@ impl Mapping {
 /// Draw the minimap over the canvas `viewport` when `mode` asks for it,
 /// and centre the view on the point pressed or dragged over in it. It
 /// hides while a box is being edited, so it never covers the editor.
-pub(super) fn show(
-    ui: &Ui,
-    tab: &mut DocTab,
-    layout: &Layout,
-    tk: &Tokens,
-    mode: MinimapMode,
-    marks: IndicatorOptions,
-) {
+pub(super) fn show(ui: &Ui, tab: &mut DocTab, layout: &Layout, tk: &Tokens, mode: MinimapMode) {
     let viewport = ui.max_rect();
     if tab.editing().is_some() {
         return;
@@ -179,10 +199,18 @@ pub(super) fn show(
     if !shown(mode, content_bounds(layout), tab.camera.zoom, viewport) {
         return;
     }
-    let key = (tab.revision(), tk.dark, tab.doc.layout_direction, marks);
-    let cache = cached(&mut tab.minimap, key, &tab.doc, layout, tk);
+    let key = (tab.layout_cache.runs(), tk.dark);
+    let picture = tab.minimap.picture.get(key, || Picture {
+        rects: picture(&tab.doc, layout, tk),
+        bounds: content_bounds(layout),
+    });
     let panel = panel_rect(viewport);
-    let map = Mapping::new(cache.bounds, panel);
+    let map = Mapping::new(picture.bounds, panel);
+    let ppp = ui.ctx().pixels_per_point();
+    let options = ui.ctx().tessellation_options(|o| *o);
+    let mesh = tab.minimap.mesh.get((key, panel, ppp, options), || {
+        Arc::new(mesh_of(&picture.rects, &map, ppp, options))
+    });
 
     // A picture for the mouse, so Tab skips it: the keyboard moves the
     // view with the selection (the arrow keys bring it into view), the
@@ -202,14 +230,7 @@ pub(super) fn show(
         Stroke::new(1.0, tk.attachment_line),
         StrokeKind::Inside,
     );
-    for r in &cache.rects {
-        let rect = map.rect(r.rect);
-        if r.filled {
-            painter.rect_filled(rect, 1.0, r.colour);
-        } else {
-            painter.rect_stroke(rect, 1.0, Stroke::new(1.0, r.colour), StrokeKind::Middle);
-        }
-    }
+    painter.add(Shape::Mesh(Arc::clone(mesh)));
     let cam = tab.camera;
     let view = Rect::from_min_max(
         cam.screen_to_world(viewport.min),
@@ -266,6 +287,48 @@ mod tests {
         assert!(!shown(MinimapMode::Auto, content, 1.0, small));
         assert!(shown(MinimapMode::On, content, 1.0, small), "asked for");
         assert!(shown(MinimapMode::Auto, content, 1.0, viewport()));
+    }
+
+    /// The kept mesh is what egui makes of the rects painted one by one,
+    /// also where shapes snap to finer pixels.
+    #[test]
+    fn mesh_is_what_egui_draws() {
+        use reasoncraft_core::fixtures::{FixedMeasure, sample_iot_like};
+        let doc = sample_iot_like(300);
+        let layout = reasoncraft_core::layout(&doc, &FixedMeasure, &Default::default());
+        let rects = picture(&doc, &layout, &Tokens::dark());
+        for ppp in [1.0, 1.25, 2.0] {
+            let ctx = egui::Context::default();
+            ctx.set_pixels_per_point(ppp);
+            let panel = Rect::from_min_size(pos2(33.3, 20.7), SIZE);
+            let map = Mapping::new(content_bounds(&layout), panel);
+            let draw = |ui: &mut Ui| {
+                let painter = ui.ctx().layer_painter(ui.layer_id()).with_clip_rect(panel);
+                for r in &rects {
+                    let rect = map.rect(r.rect);
+                    if r.filled {
+                        painter.rect_filled(rect, 1.0, r.colour);
+                    } else {
+                        let line = Stroke::new(1.0, r.colour);
+                        painter.rect_stroke(rect, 1.0, line, StrokeKind::Middle);
+                    }
+                }
+            };
+            // The scale is taken over in the second frame.
+            ctx.run_ui(Default::default(), draw).textures_delta.clear();
+            let mut out = ctx.run_ui(Default::default(), draw);
+            out.textures_delta.clear();
+            assert_eq!(out.pixels_per_point, ppp);
+            let drawn = ctx.tessellate(out.shapes, ppp);
+            let [one] = &drawn[..] else {
+                panic!("{} meshes", drawn.len());
+            };
+            let egui::epaint::Primitive::Mesh(drawn) = &one.primitive else {
+                panic!("not a mesh");
+            };
+            let options = ctx.tessellation_options(|o| *o);
+            assert_eq!(*drawn, mesh_of(&rects, &map, ppp, options), "{ppp}");
+        }
     }
 
     #[test]

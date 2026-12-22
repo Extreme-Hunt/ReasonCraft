@@ -174,14 +174,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     drag::update(ui, &response, layout, tab, &tokens, pending, panning);
     drag::panel_drop(ui, &response, layout, tab, &tokens, pending);
     // Under the inline editor and the "+" button, which take its clicks.
-    minimap::show(
-        ui,
-        tab,
-        layout,
-        &tokens,
-        settings.minimap,
-        params.indicators,
-    );
+    minimap::show(ui, tab, layout, &tokens, settings.minimap);
     access::expose(ui, tab, layout, rect, pending);
     let mut fields = SpellFields::new(spell, settings, &tab.doc.meta.language, &tokens);
     editor::show(ui, tab, layout, &tokens, &mut fields, pending);
