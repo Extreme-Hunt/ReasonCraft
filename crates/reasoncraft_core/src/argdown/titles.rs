@@ -38,11 +38,11 @@ impl Names {
             main: Vec::new(),
             parked: Vec::new(),
         };
-        let mut used = HashSet::new();
+        let mut titles = Titles::default();
         let mut counts = Counts::default();
-        names.main = names.walk(doc, Item::Box(doc.root), &mut used, &mut counts);
+        names.main = names.walk(doc, Item::Box(doc.root), &mut titles, &mut counts);
         for &item in &doc.parking {
-            let mut cards = names.walk(doc, item, &mut used, &mut counts);
+            let mut cards = names.walk(doc, item, &mut titles, &mut counts);
             if let Item::Card(top) = item {
                 cards.retain(|&c| c != top);
             }
@@ -66,7 +66,7 @@ impl Names {
         &mut self,
         doc: &Document,
         start: Item,
-        used: &mut HashSet<String>,
+        titles: &mut Titles,
         counts: &mut Counts,
     ) -> Vec<CardId> {
         let mut cards = Vec::new();
@@ -80,7 +80,7 @@ impl Names {
                     // Notes are data of their owner, except a parked one.
                     if node.kind != BoxKind::Note || item == start {
                         counts.statements += 1;
-                        let title = unique(base_title(&node.text), counts.statements, used);
+                        let title = titles.unique(base_title(&node.text), counts.statements);
                         self.boxes.insert(id, title);
                     }
                     for &child in &node.children {
@@ -153,20 +153,71 @@ pub(super) fn base_title(text: &str) -> String {
     title.trim_end().to_owned()
 }
 
-/// `base`, or `Statement <n>` when it is empty, made unique among `used`
-/// by appending " 2", " 3", ….
-fn unique(base: String, n: usize, used: &mut HashSet<String>) -> String {
-    let base = if base.is_empty() {
-        format!("Statement {n}")
-    } else {
-        base
-    };
-    let mut title = base.clone();
-    let mut k = 1;
-    while used.contains(&title) {
-        k += 1;
-        title = format!("{base} {k}");
+/// The titles given out so far.
+#[derive(Default)]
+struct Titles {
+    used: HashSet<String>,
+    /// The number to try next for a base taken before. Titles are never
+    /// given back, so every lower one stays taken.
+    next: HashMap<String, usize>,
+}
+
+impl Titles {
+    /// `base`, or `Statement <n>` when it is empty, made unique by
+    /// appending the first free of " 2", " 3", ….
+    fn unique(&mut self, base: String, n: usize) -> String {
+        let base = if base.is_empty() {
+            format!("Statement {n}")
+        } else {
+            base
+        };
+        if self.used.insert(base.clone()) {
+            return base;
+        }
+        let next = self.next.entry(base.clone()).or_insert(2);
+        loop {
+            let title = format!("{base} {next}");
+            *next += 1;
+            if self.used.insert(title.clone()) {
+                return title;
+            }
+        }
     }
-    used.insert(title.clone());
-    title
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The reference: tries every number from 2 for each box.
+    fn from_two(base: &str, n: usize, used: &mut HashSet<String>) -> String {
+        let base = match base {
+            "" => format!("Statement {n}"),
+            _ => base.to_owned(),
+        };
+        let mut title = base.clone();
+        let mut k = 1;
+        while used.contains(&title) {
+            k += 1;
+            title = format!("{base} {k}");
+        }
+        used.insert(title.clone());
+        title
+    }
+
+    /// Also where a text reads like the numbered title of another.
+    #[test]
+    fn titles_are_those_of_counting_from_two() {
+        let bases = ["a", "a 2", "", "a 4", "a 2 2", "Statement 9", "b", "a 3"];
+        let mut titles = Titles::default();
+        let mut used = HashSet::new();
+        let mut at = 1;
+        for n in 1..=400 {
+            at = (at * 5 + 3) % 509;
+            let base = bases[at % bases.len()];
+            let want = from_two(base, n, &mut used);
+            assert_eq!(titles.unique(base.to_owned(), n), want);
+        }
+        assert!(used.contains("a 5") && used.contains("a 2 3"));
+    }
 }
