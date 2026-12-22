@@ -8,7 +8,7 @@ use std::hash::{Hash, Hasher};
 use std::ops::Range;
 use std::sync::Arc;
 
-use reasoncraft_spell::Speller;
+use reasoncraft_spell::{Speller, lookup_form};
 
 use super::MAX_SUGGESTIONS;
 use super::line_cache::LineCache;
@@ -45,7 +45,7 @@ pub struct SpellService {
     /// The personal dictionary (kept beside the settings), added to every
     /// dictionary as it loads.
     personal: Vec<String>,
-    /// "Ignore all" words, until the app closes.
+    /// "Ignore all" words as they are looked up, until the app closes.
     ignored: HashSet<String>,
     /// Misspellings per (language, line hash).
     cache: LineCache,
@@ -84,6 +84,7 @@ impl SpellService {
     /// loading it on a worker thread and returns `None`, as do calls while
     /// it loads and after it failed. Never blocks.
     pub fn get(&mut self, lang: &str) -> Option<Arc<Speller>> {
+        let lang = key(lang);
         self.poll(lang);
         match self.dicts.get(lang) {
             Some(Dict::Ready(s)) => Some(s.clone()),
@@ -102,16 +103,19 @@ impl SpellService {
 
     /// Whether `lang`'s dictionary was asked for (loading, loaded or failed).
     pub fn requested(&self, lang: &str) -> bool {
+        let lang = key(lang);
         self.dicts.contains_key(lang)
     }
 
     /// Whether `lang`'s dictionary is being loaded.
     pub fn is_loading(&self, lang: &str) -> bool {
+        let lang = key(lang);
         matches!(self.dicts.get(lang), Some(Dict::Loading { .. }))
     }
 
     /// Why `lang`'s dictionary failed to load, if it did.
     pub fn failure(&self, lang: &str) -> Option<&str> {
+        let lang = key(lang);
         match self.dicts.get(lang) {
             Some(Dict::Failed(e)) => Some(e),
             _ => None,
@@ -179,6 +183,7 @@ impl SpellService {
     /// Found once per line: a line seen before hits the cache, so typing
     /// checks only the line typed in.
     pub fn misspelled(&mut self, lang: &str, text: &str) -> Option<Ranges> {
+        let lang = key(lang);
         let speller = self.get(lang)?;
         let mut found = Vec::new();
         let mut at = 0;
@@ -204,7 +209,7 @@ impl SpellService {
             speller
                 .misspelled(line)
                 .into_iter()
-                .filter(|r| !self.ignored.contains(&line[r.clone()]))
+                .filter(|r| !self.ignored.contains(&lookup_form(&line[r.clone()])))
                 .collect(),
         );
         self.cache.insert(key, ranges.clone());
@@ -215,6 +220,7 @@ impl SpellService {
     /// out on a worker thread: `None` while that runs (the first call
     /// starts it) and while the dictionary loads. Never blocks.
     pub fn suggest_async(&mut self, lang: &str, word: &str) -> Option<Vec<String>> {
+        let lang = key(lang);
         let key = (lang.to_owned(), word.to_owned());
         if let Some(entry) = self.suggestions.get_mut(&key) {
             if let Suggestions::Pending(job) = entry {
@@ -240,15 +246,15 @@ impl SpellService {
 
     /// Accept `word` everywhere until the app closes.
     pub fn ignore_all(&mut self, word: &str) {
-        self.ignored.insert(word.to_owned());
+        self.ignored.insert(lookup_form(word));
         self.cache.clear();
     }
 
     /// Add `word` to the personal dictionary of every language and return
-    /// it as kept (trimmed); `None`, adding nothing, for a word no
+    /// it as kept; `None`, adding nothing, for a word no
     /// dictionary can hold (see [`reasoncraft_spell::personal_word`]).
     pub fn add_word(&mut self, word: &str) -> Option<String> {
-        let word = reasoncraft_spell::personal_word(word)?.to_owned();
+        let word = reasoncraft_spell::personal_word(word)?;
         let mut taken = true;
         for dict in self.dicts.values_mut() {
             if let Dict::Ready(s) = dict {
@@ -258,7 +264,7 @@ impl SpellService {
                     // the word for the session (and from the next start
                     // through the personal list).
                     None => {
-                        self.ignored.insert(word.clone());
+                        self.ignored.insert(lookup_form(&word));
                     }
                 }
             }
@@ -273,11 +279,35 @@ impl SpellService {
         Some(word)
     }
 
+    /// Make `words` the personal dictionary: after a word was removed, or
+    /// another copy of the app changed it. A loaded dictionary cannot give
+    /// up a word without losing a word of its own that is the same, so the
+    /// dictionaries load afresh (in the background) when next asked for.
+    pub fn set_personal(&mut self, words: &[String]) {
+        let new: HashSet<&String> = words.iter().collect();
+        if self.personal.iter().collect::<HashSet<_>>() == new {
+            return;
+        }
+        for gone in self.personal.iter().filter(|w| !new.contains(w)) {
+            self.ignored.remove(&lookup_form(gone));
+        }
+        self.personal = words.to_vec();
+        self.dicts.retain(|_, d| matches!(d, Dict::Failed(_)));
+        self.suggestions.clear();
+        self.cache.clear();
+    }
+
     /// How many lines were checked against a dictionary so far (each
     /// cache miss counts once).
     pub fn checks_run(&self) -> u64 {
         self.checks
     }
+}
+
+/// The language whose dictionary checks text tagged `lang`: `nl` for
+/// `nl-NL`. A tag no dictionary is for stays as it is, and fails to load.
+fn key(lang: &str) -> &str {
+    reasoncraft_spell::dictionary(lang).unwrap_or(lang)
 }
 
 /// A suggestion job's result once it ended (none when it was lost).

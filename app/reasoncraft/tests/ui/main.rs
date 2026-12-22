@@ -61,6 +61,7 @@ mod snippets;
 mod spelling;
 mod spelling_edit;
 mod spelling_esc;
+mod spelling_language;
 mod spelling_slices;
 mod tab_fields;
 mod text_limits;

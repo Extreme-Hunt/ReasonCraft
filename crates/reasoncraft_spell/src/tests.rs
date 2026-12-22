@@ -114,3 +114,101 @@ fn no_suggestions_for_words_past_hunspells_length() {
     assert!(s.suggest(&at_cap, 5).is_empty());
     assert!(!s.suggest("ziekenhuisparkeerplaatz", 5).is_empty());
 }
+
+/// Combining marks (a decomposed "é") and soft hyphens belong to the word:
+/// it is looked up composed and without the hyphens, and its range covers
+/// every byte of it.
+#[test]
+fn marks_and_soft_hyphens_belong_to_the_word() {
+    let s = Speller::load("nl").unwrap();
+    for good in [
+        "cafe\u{301}",
+        "ideee\u{308}n",
+        "fietsen\u{ad}stalling",
+        "e-\u{ad}mail",
+        "zo\u{ad}’n",
+    ] {
+        let text = format!("een {good} hier");
+        assert!(flagged(&s, &text).is_empty(), "{good:?} is a word");
+        assert_eq!(words(&text)[1], 4..4 + good.len(), "{good:?} is one word");
+    }
+    // Replacing the range leaves nothing of the old word behind.
+    let text = "één fie\u{301}\u{ad}tz.";
+    let bad = s.misspelled(text);
+    assert_eq!((bad.len(), bad[0].clone()), (1, 6..15));
+    let mut fixed = text.to_owned();
+    fixed.replace_range(bad[0].clone(), "fiets");
+    assert_eq!(fixed, "één fiets.");
+    let chars = |to: usize| text[..to].chars().count();
+    assert_eq!((chars(6), chars(15)), (4, 11), "the range in characters");
+    // One letter or an acronym is still skipped, however it is written.
+    for skipped in ["e\u{301}", "x\u{ad}", "\u{ad}", "NA\u{ad}TO", "E\u{301}E"] {
+        assert!(words(skipped).is_empty(), "{skipped:?}");
+    }
+}
+
+#[test]
+fn suggestions_and_personal_words_ignore_marks_and_soft_hyphens() {
+    let mut s = Speller::load("nl").unwrap();
+    assert!(s.suggest("fie\u{ad}tz", 5).contains(&"fiets".to_owned()));
+    assert_eq!(s.suggest("ide\u{308}enn", 5), s.suggest("ideënn", 5));
+    assert!(!s.check_word("blorbé"));
+    assert!(s.add_word("blor\u{ad}be\u{301}"));
+    assert!(s.check_word("blorbé") && s.check_word("blorbe\u{301}"));
+    assert_eq!(personal_word(" be\u{301}\u{ad}x ").as_deref(), Some("béx"));
+    assert_eq!(personal_word("don’t").as_deref(), Some("don’t"));
+    assert_eq!(personal_word("\u{ad}"), None);
+}
+
+#[test]
+fn words_in_other_scripts_are_skipped() {
+    let got =
+        |text: &'static str| -> Vec<&str> { words(text).into_iter().map(|r| &text[r]).collect() };
+    assert_eq!(
+        got("The word λόγος and слово or 言葉 and שלום"),
+        ["The", "word", "and", "or", "and"]
+    );
+    assert_eq!(got("β-carotene हिन्दी"), [""; 0], "also partly");
+    let latin = "Łódź straße œuvre Đức ỳes ﬁne";
+    assert_eq!(got(latin), latin.split(' ').collect::<Vec<_>>());
+}
+
+#[test]
+fn bare_domains_are_skipped() {
+    let got =
+        |text: &'static str| -> Vec<&str> { words(text).into_iter().map(|r| &text[r]).collect() };
+    for skipped in [
+        "exmaple.com",
+        "(sub.exmaple.co.uk)",
+        "exmaple.nl/patth?q=thinng",
+        "exmaple.org:8080/x",
+        "my-exmaple.com.",
+        "EXMAPLE.COM",
+        "“münchenn.de”",
+    ] {
+        assert_eq!(got(skipped), [""; 0], "{skipped}");
+    }
+    // The words around one are checked, and so is a missing space.
+    assert_eq!(got("teh/exmaple.com, zie"), ["teh", "zie"]);
+    assert_eq!(got("exmaple.com’s"), [""; 0]);
+    assert_eq!(
+        got("the mial.Then wait...what"),
+        ["the", "mial", "Then", "wait", "what"]
+    );
+    assert_eq!(got("either/orr"), ["either", "orr"]);
+}
+
+#[test]
+fn a_region_reads_as_its_language() {
+    for (tag, word) in [
+        ("nl-NL", "fietsenstalling"),
+        ("NL_be", "fiets"),
+        ("en-GB", "house"),
+    ] {
+        assert!(Speller::load(tag).unwrap().check_word(word), "{tag}");
+    }
+    assert_eq!(dictionary("nl-NL"), Some("nl"));
+    for other in ["", "fr", "nld", "fr-NL"] {
+        assert_eq!(dictionary(other), None, "{other:?}");
+    }
+}

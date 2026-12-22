@@ -109,3 +109,50 @@ fn long_text_is_checked_once() {
     assert_eq!(again, first);
     assert_eq!(s.checks_run(), 300, "no new checks");
 }
+
+#[test]
+fn a_region_uses_its_languages_dictionary() {
+    let mut s = SpellService::new(&[]);
+    wait(&mut s, "nl-NL");
+    assert!(s.requested("nl") && s.requested("NL_be"));
+    let found = s
+        .misspelled("nl-NL", "een fietsenstalling, een fietz")
+        .unwrap();
+    assert_eq!((found.len(), found[0].clone()), (1, 25..30));
+    assert_eq!(s.dicts.len(), 1, "loaded once");
+}
+
+#[test]
+fn a_word_taken_out_of_the_personal_dictionary_is_misspelled_again() {
+    let mut s = SpellService::new(&["blorb".to_owned(), "house".to_owned()]);
+    wait(&mut s, "en");
+    // Added while a suggestion job holds the dictionary: only accepted for
+    // the session, which ends with its removal too.
+    let held = s.get("en");
+    s.add_word("snarfle").unwrap();
+    drop(held);
+    let text = "blorb house snarfle";
+    assert!(s.misspelled("en", text).unwrap().is_empty());
+    s.set_personal(&["snarfle".to_owned()]);
+    wait(&mut s, "en");
+    let found = s.misspelled("en", text).unwrap();
+    let first = (found.len(), found[0].clone());
+    assert_eq!(first, (1, 0..5), "the dictionary's own house stays");
+    s.set_personal(&[]);
+    wait(&mut s, "en");
+    assert_eq!(s.misspelled("en", text).unwrap().len(), 2);
+    // The same words in another order change nothing.
+    s.set_personal(&["a1b".to_owned(), "b1a".to_owned()]);
+    wait(&mut s, "en");
+    s.set_personal(&["b1a".to_owned(), "a1b".to_owned()]);
+    assert!(s.requested("en"));
+}
+
+#[test]
+fn an_ignored_word_is_ignored_however_it_is_written() {
+    let mut s = SpellService::new(&[]);
+    wait(&mut s, "en");
+    s.ignore_all("blor\u{ad}be\u{301}");
+    let text = "blorb\u{e9} blorbe\u{301}";
+    assert!(s.misspelled("en", text).unwrap().is_empty());
+}
