@@ -11,14 +11,15 @@ use super::EditError;
 use crate::caps::MAX_INDENT;
 use crate::ids::{CardId, Item, NodeId, Parent};
 use crate::model::{BoxKind, BoxNode, Card, CardKind, Document};
-use crate::rules::{NewItem, can_attach};
+use crate::rules::{NewItem, can_attach, kind_accepts};
 
 /// A copied item and everything under it, with the ids it had where it
 /// was copied. Pasting gives every box, card and comment a new id, so one
 /// fragment can be pasted any number of times.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fragment {
-    /// The copied item: a card, or a box other than the root claim.
+    /// The copied item: a card, or a box other than the root claim (a
+    /// parked claim included).
     pub top: Item,
     /// For a copied premise, the kind of the card it was in: pasted, it
     /// becomes the only premise of a new card of that kind.
@@ -28,20 +29,81 @@ pub struct Fragment {
 }
 
 impl Fragment {
-    /// What the pasted top item is for the structure rules.
-    pub fn new_item(&self) -> NewItem {
+    /// What `item` is for the structure rules, as it was copied. Nothing
+    /// takes a claim, nor an item missing from the fragment.
+    fn kind_of(&self, item: Item) -> NewItem {
+        let kind = match item {
+            Item::Card(c) => self.cards.get(&c).map(|c| NewItem::Card(c.kind.clone())),
+            Item::Box(b) => self.boxes.get(&b).and_then(|n| match n.kind {
+                BoxKind::Category => Some(NewItem::Category),
+                BoxKind::Source { .. } => Some(NewItem::Source),
+                BoxKind::Note => Some(NewItem::Note),
+                // A copied premise is a card (see `premise_of`).
+                BoxKind::Claim | BoxKind::Premise => None,
+            }),
+        };
+        kind.unwrap_or(NewItem::Claim)
+    }
+
+    /// The copied top box, when it is a (parked) claim.
+    fn claim(&self) -> Option<&BoxNode> {
+        match self.top {
+            Item::Box(b) => self.boxes.get(&b).filter(|n| n.kind == BoxKind::Claim),
+            Item::Card(_) => None,
+        }
+    }
+
+    /// What the top item becomes when it is pasted under `parent` in `doc`;
+    /// [`can_attach`] says whether that may go there. A copied premise is a
+    /// card again. A claim stays one only in the parking area: under a
+    /// claim, premise or card it becomes a reason, under a category another
+    /// category if everything under it may stay there.
+    fn new_item(&self, doc: &Document, parent: Parent) -> NewItem {
         if let Some(kind) = &self.premise_of {
             return NewItem::Card(kind.clone());
         }
-        match self.top {
-            Item::Card(c) => NewItem::Card(self.cards[&c].kind.clone()),
-            Item::Box(b) => match &self.boxes[&b].kind {
-                BoxKind::Category => NewItem::Category,
-                BoxKind::Source { .. } => NewItem::Source,
-                // Claims are never copied, premises are handled above.
-                BoxKind::Note | BoxKind::Claim | BoxKind::Premise => NewItem::Note,
-            },
+        let Some(claim) = self.claim() else {
+            return self.kind_of(self.top);
+        };
+        let reason = NewItem::Card(CardKind::Reason);
+        let onto = match parent {
+            Parent::Parking => return NewItem::Claim,
+            Parent::Card(_) => return reason,
+            Parent::Box(b) => doc.boxes.get(&b).map(|n| &n.kind),
+        };
+        let fits = |i: &Item| kind_accepts(&BoxKind::Category, &self.kind_of(*i));
+        match onto {
+            Some(BoxKind::Claim | BoxKind::Premise) => reason,
+            Some(BoxKind::Category) if claim.children.iter().all(fits) => NewItem::Category,
+            _ => NewItem::Claim,
         }
+    }
+
+    /// The fragment with its claim turned into `new` (a card's premise or a
+    /// category), and the items under it that may not stay there, still in
+    /// the fragment but under nothing: a premise holds no categories.
+    fn with_claim_as(&self, new: NewItem) -> (Fragment, Vec<Item>) {
+        let mut fragment = self.clone();
+        let Item::Box(top) = self.top else {
+            return (fragment, Vec::new());
+        };
+        let node = &mut fragment.boxes[&top];
+        match new {
+            NewItem::Card(kind) => {
+                node.kind = BoxKind::Premise;
+                fragment.premise_of = Some(kind);
+            }
+            NewItem::Category => {
+                node.kind = BoxKind::Category;
+                node.acceptance = None;
+            }
+            NewItem::Claim | NewItem::Source | NewItem::Note => return (fragment, Vec::new()),
+        }
+        let (kept, loose) = std::mem::take(&mut node.children)
+            .into_iter()
+            .partition(|&i| kind_accepts(&node.kind, &self.kind_of(i)));
+        node.children = kept;
+        (fragment, loose)
     }
 
     /// The image assets the fragment's boxes show.
@@ -162,20 +224,37 @@ impl Document {
         Some(fragment)
     }
 
+    /// Whether the structure rules let `fragment` be pasted under `parent`.
+    /// Depth is left to [`Self::paste_fragment`], which measures the
+    /// fragment.
+    pub fn can_paste(&self, fragment: &Fragment, parent: Parent) -> bool {
+        can_attach(self, parent, fragment.new_item(self, parent))
+    }
+
     /// Paste a fresh copy of `fragment` at the end of `parent`'s children
     /// and return its new top item (for a copied premise, the new card
-    /// holding it). Refused with [`EditError::NotAllowed`] where the
-    /// structure rules do not let it go, and with [`EditError::TooDeep`]
-    /// where it would reach past [`super::MAX_DEPTH`] levels.
+    /// holding it). A copied claim becomes the premise of a new reason card
+    /// or a category, whichever fits `parent`; what may not stay under it
+    /// then goes to the parking area. Refused with
+    /// [`EditError::NotAllowed`] where [`Self::can_paste`] says no, and with
+    /// [`EditError::TooDeep`] where it would reach past
+    /// [`super::MAX_DEPTH`] levels.
     pub fn paste_fragment(
         &mut self,
         fragment: &Fragment,
         parent: Parent,
     ) -> Result<Item, EditError> {
         self.check_parent(parent)?;
-        if !can_attach(self, parent, fragment.new_item()) {
+        if !self.can_paste(fragment, parent) {
             return Err(EditError::NotAllowed);
         }
+        let reshaped = fragment
+            .claim()
+            .map(|_| fragment.with_claim_as(fragment.new_item(self, parent)));
+        let (fragment, loose) = match &reshaped {
+            Some((fragment, loose)) => (fragment, loose.as_slice()),
+            None => (fragment, &[][..]),
+        };
         // A copied premise goes in a new card: it sits at that card's level.
         let placed = match (&fragment.premise_of, fragment.top) {
             (Some(_), Item::Box(_)) => Item::Card(CardId::new()),
@@ -225,10 +304,14 @@ impl Document {
             _ => top,
         };
         self.insert_into(parent, top, None)?;
+        self.parking
+            .extend(loose.iter().filter_map(|&i| map_item(i)));
         self.finish_edit();
         Ok(top)
     }
 }
 
+#[cfg(test)]
+mod claim_tests;
 #[cfg(test)]
 mod tests;
