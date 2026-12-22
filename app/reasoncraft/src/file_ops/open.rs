@@ -56,8 +56,9 @@ pub fn open_handed_over(app: &mut ReasonCraftApp, paths: Vec<PathBuf>) {
 /// Whether `tab` shows the file `path`, whose resolved form is `resolved`
 /// (links and short names followed; `None` when it cannot be resolved,
 /// then only the path as given counts). The tab's own resolved path was
-/// kept when it opened or saved the file, so this does not touch the disk
-/// (but for a tab that never did, such as a restored one).
+/// kept when it was opened, saved or restored; this never asks the disk,
+/// so a tab whose path could not be resolved then is known by that path
+/// only.
 pub(crate) fn shows_file(tab: &DocTab, path: &Path, resolved: Option<&Path>) -> bool {
     let Some(own) = tab.path.as_deref() else {
         return false;
@@ -65,13 +66,7 @@ pub(crate) fn shows_file(tab: &DocTab, path: &Path, resolved: Option<&Path>) -> 
     if own == path {
         return true;
     }
-    let Some(resolved) = resolved else {
-        return false;
-    };
-    match &tab.resolved_path {
-        Some(own) => own == resolved,
-        None => own.canonicalize().is_ok_and(|own| own == resolved),
-    }
+    resolved.is_some() && tab.resolved_path.as_deref() == resolved
 }
 
 /// Tab `key` was just saved: any other tab showing the same file would
@@ -148,9 +143,8 @@ pub(crate) fn as_unsaved_copy(tab: &mut DocTab) {
 /// Returns its index.
 pub(crate) fn place_tab(app: &mut ReasonCraftApp, mut tab: DocTab) -> usize {
     let same_file_tab = tab.path.as_deref().and_then(|path| {
-        let resolved = (tab.resolved_path.clone()).or_else(|| path.canonicalize().ok());
-        (app.tabs.iter())
-            .position(|t| !t.has_unsaved_work() && shows_file(t, path, resolved.as_deref()))
+        let resolved = tab.resolved_path.as_deref();
+        (app.tabs.iter()).position(|t| !t.has_unsaved_work() && shows_file(t, path, resolved))
     });
     let untouched = Some(app.active).filter(|&i| app.tabs.get(i).is_some_and(is_untouched));
     match same_file_tab.or(untouched) {

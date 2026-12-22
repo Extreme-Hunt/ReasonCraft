@@ -25,7 +25,9 @@ pub fn set_claim(app: &mut ReasonCraftApp, text: &str) {
     tab.edit(|d| d.set_text(d.root, text)).unwrap();
 }
 
-pub fn wait(app: &ReasonCraftApp) {
+/// Waits until restored maps landed and the recovery folder is written.
+pub fn wait(app: &mut ReasonCraftApp) {
+    recovery::wait_for_restore(app);
     app.recovery.as_ref().unwrap().wait_idle();
 }
 

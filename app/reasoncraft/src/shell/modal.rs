@@ -113,7 +113,17 @@ fn texts(app: &ReasonCraftApp, modal: &Modal) -> (String, String) {
             args.set("name", name);
             (t_args("unsaved.title", &args), t("unsaved.message"))
         }
-        Modal::WorkRunning => (t("closing.work.title"), t("closing.work.message")),
+        Modal::WorkRunning => {
+            // Quit anyway copies the maps still being saved to the
+            // recovery folder; say so when it cannot.
+            let kept = app.recovery.as_ref().is_some_and(|r| !r.failing());
+            let message = if app.saves.busy() && !kept {
+                "closing.work.message_lost"
+            } else {
+                "closing.work.message"
+            };
+            (t("closing.work.title"), t(message))
+        }
         Modal::ConfirmReplace { path, .. } | Modal::ConfirmExportReplace { path, .. } => {
             let mut args = FluentArgs::new();
             let file = path.file_name().unwrap_or(path.as_os_str());

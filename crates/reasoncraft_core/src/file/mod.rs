@@ -18,7 +18,7 @@ mod tests_integrity;
 mod tests_save;
 
 pub use atomic::{atomic_write, create_first_new, create_first_new_with};
-pub use read::{open, open_package};
+pub use read::{open, open_package, open_package_file};
 pub use write::{save, save_package, save_package_private};
 
 use zip::result::ZipError;

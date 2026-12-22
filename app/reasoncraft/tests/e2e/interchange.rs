@@ -253,6 +253,7 @@ fn interchange_round_trip() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
+    recovery::wait_for_restore(&mut app);
     app.recovery.as_ref().unwrap().wait_idle();
     assert!(app.modal.is_none());
     assert_eq!(app.tabs.len(), 2);

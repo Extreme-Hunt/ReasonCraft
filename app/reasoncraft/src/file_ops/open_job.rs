@@ -9,6 +9,7 @@
 //! were read, as it did when they were read on the UI thread.
 
 use std::collections::VecDeque;
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -192,7 +193,8 @@ fn start_in(app: &mut ReasonCraftApp, path: &Path, from: OpenFrom, batch: u64) -
                 && let Some(i) = open_tab()
             {
                 app.active = i;
-                note_opened(app, &path);
+                let resolved = app.tabs[i].resolved_path.clone();
+                note_opened(app, &path, resolved.as_deref());
                 return false;
             }
             if app.opens.pending.iter().any(|p| p.path == path) {
@@ -219,21 +221,30 @@ fn start_in(app: &mut ReasonCraftApp, path: &Path, from: OpenFrom, batch: u64) -
 /// Read the map at `path` (on the worker), with what its tab keeps of the
 /// file; a folder is not a map. On failure, also whether the file is gone.
 fn read(path: &Path) -> ReadResult {
+    read_with(path, || {})
+}
+
+/// [`read`], doing `meanwhile` while the file is open (tests change it).
+pub(super) fn read_with(path: &Path, meanwhile: impl FnOnce()) -> ReadResult {
     let read = || {
         if path.is_dir() {
             return Err(FileError::NotAReasonCraftFile);
         }
-        let pkg = file::open_package(path)?;
-        let resolved = path.canonicalize().ok();
-        Ok((pkg, resolved, crate::recovery::file_mtime(path)))
+        let file = File::open(path)?;
+        // Before the content, and of this very file: when it changes or is
+        // replaced meanwhile, the next save notices.
+        let mtime = file.metadata().and_then(|m| m.modified()).ok();
+        meanwhile();
+        let pkg = file::open_package_file(file)?;
+        Ok((pkg, path.canonicalize().ok(), mtime))
     };
     read().map_err(|err| (err, matches!(path.try_exists(), Ok(false))))
 }
 
-/// The file `path` was opened or its tab activated: it goes first in the
-/// recent files.
-fn note_opened(app: &mut ReasonCraftApp, path: &Path) {
-    app.settings.push_recent(path);
+/// The file `path` (`resolved`, when known) was opened or its tab
+/// activated: it goes first in the recent files.
+fn note_opened(app: &mut ReasonCraftApp, path: &Path, resolved: Option<&Path>) {
+    app.settings.push_recent(path, resolved);
     crate::instance::log_opened(path);
 }
 
@@ -294,12 +305,12 @@ fn land(
             as_unsaved_copy(&mut tab);
         } else {
             tab.path = Some(path.to_path_buf());
-            tab.resolved_path = resolved;
+            tab.resolved_path = resolved.clone();
             tab.disk_mtime = mtime;
         }
         place_tab(app, tab);
     }
-    note_opened(app, path);
+    note_opened(app, path, resolved.as_deref());
 }
 
 /// Waits for every file being read (at most [`OPEN_WAIT`]) and lands what

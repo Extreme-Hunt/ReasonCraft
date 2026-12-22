@@ -249,15 +249,16 @@ impl Settings {
     }
 
     /// Put `path` first in the recent files (once: another spelling of the
-    /// same file goes), keeping at most [`MAX_RECENT`]. The path is stored
-    /// resolved (see [`recent_form`]); the listed ones are only made
-    /// absolute to compare, so no file system walk runs for them. A path
-    /// that is not valid UTF-8 is left out: the settings cannot store it.
-    pub fn push_recent(&mut self, path: &Path) {
+    /// same file goes), keeping at most [`MAX_RECENT`]. It is stored as
+    /// `resolved` when that is known (see [`recent_form`]); the listed ones
+    /// are only made absolute to compare. This runs on the UI thread, so it
+    /// never asks the disk. A path that is not valid UTF-8 is left out: the
+    /// settings cannot store it.
+    pub fn push_recent(&mut self, path: &Path, resolved: Option<&Path>) {
+        let path = recent_form(path, resolved);
         if path.to_str().is_none() {
             return;
         }
-        let path = recent_form(path);
         self.recent_files
             .retain(|p| plain(std::path::absolute(p).as_ref().unwrap_or(p)) != path);
         self.recent_files.insert(0, path);

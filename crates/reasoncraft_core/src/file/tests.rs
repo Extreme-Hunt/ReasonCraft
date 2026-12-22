@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::path::Path;
 
-use super::read::open_package_with_limits;
+use super::read::read_with_limits;
 use super::*;
 use crate::model::Document;
 use crate::package::{Assets, Package, asset_key};
@@ -171,6 +171,17 @@ pub(super) fn zip_with(path: &Path, doc: &Document, extra: &[(&str, &[u8])]) {
 fn entry_names(path: &Path) -> Vec<String> {
     let z = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
     z.file_names().map(|n| n.unwrap().into_owned()).collect()
+}
+
+/// [`open_package`] with explicit caps.
+fn open_package_with_limits(
+    path: &Path,
+    doc_limit: u64,
+    asset_limit: u64,
+    total_limit: u64,
+) -> Result<Package, FileError> {
+    let file = std::fs::File::open(path)?;
+    read_with_limits(file, doc_limit, asset_limit, total_limit)
 }
 
 fn doc_with_image(key: &str) -> Document {
