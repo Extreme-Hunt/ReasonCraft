@@ -82,7 +82,7 @@ Everything is on the **Export** tab of the ribbon. Exports run in the background
 - **Essay** (menu): the essay as Markdown, plain text or a Word document, with the document's title and author and a heading for each part.
 - **Argdown** saves the whole map, with the parking area, as [Argdown](https://argdown.org) text that other Argdown tools can read. Images are left out. A map with more than 5,000 boxes, or a file over 2 MB, cannot be imported again; the status bar says so. The mapping is described in [docs/argdown.md](docs/argdown.md).
 
-Exports show exactly what the map shows (layout, wrapped lines, colours, ratings, source icons and images) without the screen-only parts: the selection, the "+" button, comment badges, link glyphs, find highlights, the minimap and the dot grid. In the outline and essay, the linking words ("because"/"omdat", "but"/"maar") and source names follow the document language (English or Dutch). Word files use the built-in Title and Heading styles, so they open in Word and LibreOffice and pick up their styles.
+Exports show what the map shows (layout, wrapped lines, colours, ratings, source icons and images) without the screen-only parts: the selection, the "+" button, comment badges, link glyphs, find highlights, the minimap and the dot grid. One thing can differ: an accent written as a character of its own, such as the stress marks in Russian text, may be missing on the map while PNG, SVG and PDF exports show it. In the outline and essay, the linking words ("because"/"omdat", "but"/"maar") and source names follow the document language (English or Dutch). Word files use the built-in Title and Heading styles, so they open in Word and LibreOffice and pick up their styles.
 
 ## Install
 
@@ -107,7 +107,11 @@ How the installers are built and checked is described in [docs/release.md](docs/
 
 ## Build and run
 
-You need [rustup](https://rustup.rs). The Rust version is pinned in `rust-toolchain.toml`, so rustup installs and uses the right toolchain by itself the first time you build. On Linux you need no extra `-dev` packages, only a C compiler and linker (`build-essential` on Debian and Ubuntu).
+You need [rustup](https://rustup.rs). The Rust version is pinned in `rust-toolchain.toml`, so rustup installs and uses the right toolchain by itself the first time you build. You also need the build tools of your system:
+
+- **Windows**, with rustup's MSVC toolchain (its default): the [Build Tools for Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with "Desktop development with C++". With rustup's GNU toolchain (`x86_64-pc-windows-gnu`) instead: a MinGW-w64 with `gcc` and `windres` on the `PATH` (in MSYS2 the package `mingw-w64-x86_64-gcc`, which brings both). The released versions are MSVC builds: only there can the linker make Windows load the app's DLLs from its system folder alone.
+- **macOS**: Xcode's command line tools (`xcode-select --install`).
+- **Linux**: no extra `-dev` packages, only a C compiler and linker (`build-essential` on Debian and Ubuntu).
 
 ```sh
 cargo run -p reasoncraft --release

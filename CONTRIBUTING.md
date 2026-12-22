@@ -14,6 +14,16 @@ Deliberate decisions, with what they cost, are in [docs/rulings.md](docs/rulings
 | `xtask` | Developer chores, never shipped (see below). |
 | `packaging/` | The installers: WiX MSI and zip (Windows), tar.gz, deb, rpm, AppImage and Flatpak (Linux), the app bundle and DMG (macOS). See [docs/release.md](docs/release.md). |
 
+## Build tools
+
+[rustup](https://rustup.rs) installs the Rust version pinned in `rust-toolchain.toml`. Besides that you need:
+
+- Windows, MSVC toolchain (rustup's default there): the Visual Studio Build Tools with "Desktop development with C++", which include the Windows SDK.
+- Windows, GNU toolchain (`x86_64-pc-windows-gnu`): a MinGW-w64 with `gcc` and `windres` on the `PATH` (in MSYS2 the package `mingw-w64-x86_64-gcc`, which brings both); `windres` compiles the exe's icon and version information. CI runs the tests with this toolchain too.
+- macOS: Xcode's command line tools. Linux: a C compiler and linker, no `-dev` packages.
+
+Releases are always MSVC builds: `/DEPENDENTLOADFLAG` (`app/reasoncraft/build.rs`), which makes Windows load the exe's imported DLLs from System32 only, is an option of the MSVC linker. The packaging refuses a GNU exe. See "MSVC on a GNU host" in [docs/release.md](docs/release.md#msvc-on-a-gnu-host) for packaging on a machine with the GNU toolchain.
+
 ## How a command flows
 
 Every command the user can give is a variant of `Action` (`app/reasoncraft/src/actions/action.rs`):
@@ -50,7 +60,7 @@ To try the app without touching your own settings, start it with `REASONCRAFT_PR
 
 ## Before you open a pull request
 
-CI runs these on Windows, macOS and Linux for every pull request; run them locally first:
+CI runs these on Windows, macOS and Linux for every pull request, and the tests on Windows once more with the GNU toolchain; run them locally first:
 
 ```sh
 cargo fmt --check
@@ -61,7 +71,7 @@ cargo check --workspace --release --all-targets -j 4
 cargo deny check
 ```
 
-`cargo deny` (`cargo install cargo-deny`) checks licences, advisories and sources against `deny.toml`; CI also checks that `crates.txt` is current. The release check catches debug-only code (`cfg(debug_assertions)`) used from normal code.
+`cargo deny` (`cargo install cargo-deny`) checks licences, advisories, yanked versions and sources against `deny.toml`, in CI also every week; CI also checks that `crates.txt` is current. The release check catches debug-only code (`cfg(debug_assertions)`) used from normal code.
 
 Keep files under about 400 lines: split a module before adding to one that is already that long. Colours come from the theme's tokens (`theme.rs`), never literals. Code comments say what the code must do and why, not which plan or review asked for it.
 

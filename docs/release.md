@@ -34,7 +34,7 @@ deb and rpm write it as `0.2.0~rc.1`, which sorts before `0.2.0` (nfpm's `versio
 ## Prerequisites on a development machine
 
 - Rust through rustup; the toolchain is pinned in `rust-toolchain.toml`.
-- Windows: PowerShell 7, the .NET SDK 8 (`winget install Microsoft.DotNet.SDK.8`) and WiX 5.0.2 with its UI and Util extensions:
+- Windows: the Visual Studio Build Tools with "Desktop development with C++" (the MSVC linker and the Windows SDK; see [MSVC on a GNU host](#msvc-on-a-gnu-host) when rustup uses the GNU toolchain), PowerShell 7, the .NET SDK 8 (`winget install Microsoft.DotNet.SDK.8`) and WiX 5.0.2 with its UI and Util extensions:
 
   ```powershell
   dotnet tool install --global wix --version 5.0.2
@@ -43,10 +43,27 @@ deb and rpm write it as `0.2.0~rc.1`, which sorts before `0.2.0` (nfpm's `versio
 
   WiX stays at exactly 5.0.2: it is under the MS-RL, while WiX 6 and later come with the Open Source Maintenance Fee EULA.
   The workflows install it with `packaging/windows/install-wix.ps1 -ToolPath <folder>`, which checks the three `.nupkg` files against pinned SHA-256s and installs from that folder alone.
-  The Windows SDK (signtool) is needed only for signing; the "MSVC v143 ARM64 build tools" only for `-Arch arm64`.
+  Signing uses the Windows SDK's signtool; the "MSVC v143 ARM64 build tools" are needed only for `-Arch arm64`.
 - Linux: Docker. The image `packaging/linux/Dockerfile` (on `ubuntu:22.04` pinned by digest) holds the build dependencies, the validators, nfpm 2.47.0 (checked against its SHA-256) and rustup, installed by `packaging/linux/install-rustup.sh` from a `rustup-init` checked against its pinned SHA-256 (the release workflow's Linux jobs use the same script).
   `package.sh` downloads appimagetool 1.9.1 and the AppImage type2-runtime 20251108 itself and checks both against pinned SHA-256s.
 - macOS: Xcode's command line tools (codesign, notarytool, stapler, hdiutil, lipo).
+
+### MSVC on a GNU host
+
+Releases are MSVC builds, because only those get `/DEPENDENTLOADFLAG:0x800`, an option of the MSVC linker (`app/reasoncraft/build.rs`): Windows then loads the DLLs the exe imports from System32 only.
+`package.ps1` therefore always builds for an MSVC target, and `pe-checks.ps1` refuses a GNU exe.
+
+`rustup show` names the host. If it ends in `-gnu`, install the Visual Studio Build Tools and let rustup use the MSVC toolchain of the pinned version for this PowerShell window; `RUSTUP_TOOLCHAIN` goes before `rust-toolchain.toml`:
+
+```powershell
+$channel = (Select-String -Path rust-toolchain.toml -Pattern '^channel = "(.+)"').Matches[0].Groups[1].Value
+$env:RUSTUP_TOOLCHAIN = "$channel-x86_64-pc-windows-msvc"
+rustup toolchain install $env:RUSTUP_TOOLCHAIN
+pwsh packaging/windows/package.ps1 -Arch x64
+Remove-Item Env:RUSTUP_TOOLCHAIN
+```
+
+`rustup set default-host x86_64-pc-windows-msvc` makes it the choice for every project.
 
 ## Windows
 
@@ -55,14 +72,14 @@ pwsh packaging/windows/package.ps1 -Arch x64     # also x86 and arm64
 ```
 
 The script builds the exe with a static C runtime (`+crt-static`), checks it, signs it (see [Signing](#signing)), builds the licence page (`cargo xtask licence-rtf`) and the MSI (`wix build`), checks the MSI's install policy and its licence and finish pages (`check-licence-page.ps1`: the licence page with both licences, the finish page's Finish starting the app; MSI tables only), signs the MSI and writes the portable zip (`reasoncraft.exe`, `README.md`, the licences and `THIRD-PARTY.md`).
-Before packaging, `pe-checks.ps1` refuses an exe whose PE machine is not the `-Arch` asked for, whose subsystem is not GUI, or that imports the C runtime (`vcruntime*`, `msvcp*`, `api-ms-win-crt-*`), so the zip needs no Visual C++ redistributable, or whose `DependentLoadFlags` lack `0x800` (System32 only, set by `app/reasoncraft/build.rs`): with `SetDefaultDllDirectories` at the start of `main`, no DLL planted in the folder of an opened file or of the exe is ever loaded.
+Before packaging, `pe-checks.ps1` refuses an exe whose PE machine is not the `-Arch` asked for, whose subsystem is not GUI, or that imports the C runtime (`vcruntime*`, `msvcp*`, `api-ms-win-crt-*`, and `msvcrt.dll`, which a GNU build imports), so the zip needs no Visual C++ redistributable, or whose `DependentLoadFlags` lack `0x800` (System32 only, set by `app/reasoncraft/build.rs`): with `SetDefaultDllDirectories` at the start of `main`, no DLL planted in the folder of an opened file or of the exe is ever loaded.
 `-BuildOnly` builds the exe, writes the licence page (`licence.rtf`) next to it and stops; `-SkipBuild` packages that build and runs no cargo, nor anything the build made; `-BinDir <folder>` (with `-SkipBuild`) takes `reasoncraft.exe` and `licence.rtf` from another folder.
 The release workflow builds in one job without the signing secrets, uploads the exe and `licence.rtf`, and signs and packages them in another job (`-SkipBuild -BinDir`, from a fresh checkout), so no build script, proc macro or built program ever runs where the secrets are.
 `packaging/windows/run-from-zip.ps1 -Zip <zip> -Version <v>` unpacks a portable zip and checks that its `reasoncraft.exe --version` prints `ReasonCraft <v>` (the workflow runs it on every zip in a job of its own, without secrets, arm64 on a `windows-11-arm` runner).
 `packaging/windows/install-msi-smoke.ps1 -Msi <msi> -Version <v>` installs an MSI silently for the current user, checks `%LOCALAPPDATA%\Programs\ReasonCraft\reasoncraft.exe`, runs its `--version` and uninstalls it again (also after a failure); the same job runs it on every MSI.
 It changes the machine it runs on, so outside GitHub Actions it needs `-AllowInstall` (a test VM), and it refuses to run over an existing per-user copy.
 The runners are administrators without UAC prompts, so it does not show that a per-user install asks for no administrator.
-`packaging/windows/test-packaging-script.ps1` checks the script itself: `-BuildOnly` stops before anything is signed and only it runs cargo, `-BinDir` goes only with `-SkipBuild`, the policy check comes before the MSI's single signing, the PE checks pass the release exe and refuse the debug exe, `sign.ps1` without secrets warns and exits 0 and with partly configured secrets warns or (on `release`) fails, versions beyond the MSI limits are refused, and a `0.2.0-rc.1` MSI, packaged with `-SkipBuild -BinDir`, has ProductVersion `0.2.0`.
+`packaging/windows/test-packaging-script.ps1` checks the script itself: `-BuildOnly` stops before anything is signed and only it runs cargo, `-BinDir` goes only with `-SkipBuild`, the policy check comes before the MSI's single signing, the PE checks pass the release exe and refuse the debug exe and one that imports `msvcrt.dll`, `sign.ps1` without secrets warns and exits 0 and with partly configured secrets warns or (on `release`) fails, versions beyond the MSI limits are refused, and a `0.2.0-rc.1` MSI, packaged with `-SkipBuild -BinDir`, has ProductVersion `0.2.0`.
 It needs the x64 release exe (run `package.ps1 -Arch x64 -BuildOnly` first) and a debug build (`cargo build -p reasoncraft`).
 
 The MSI (`packaging/windows/reasoncraft.wxs`, English UI):
@@ -158,6 +175,13 @@ The script builds for the host's architecture (x86_64 or aarch64), stages one FH
 - the readme, the licences and `THIRD-PARTY.md` in `/usr/share/doc/reasoncraft/`.
 
 The `.tar.gz` stores every file as owned by root (uid and gid 0) and writable only by its owner, whoever built it, so unpacking it as root gives no other account a hold on the files.
+
+The packages are reproducible: the same binary, packaged again from the same commit with the same tools, gives the same tar.gz, deb, rpm, AppImage and `.zsync`.
+Every date in them, the metainfo's release date included, is `SOURCE_DATE_EPOCH`, by default the date of the checked-out commit; modes, owners and the order of the files are fixed, and the rpm names `reasoncraft` as its build host.
+Without a git checkout, `package.sh` stops unless `SOURCE_DATE_EPOCH` is set.
+`packaging/linux/check-reproducible.sh` packages a stand-in binary twice and compares the tar.gz, deb and rpm (packaging lint, or in the Docker image).
+Not covered: the Flatpak bundle, and whether two builds give the same binary.
+
 The build needs no `-dev` packages, only the C toolchain: winit, wgpu and glow open the system libraries at run time, and rfd talks to the desktop portal over D-Bus in Rust.
 
 `desktop-file-validate` and `appstreamcli validate` check the staged files when they are installed.
@@ -183,7 +207,7 @@ docker build -f packaging/linux/Dockerfile -t reasoncraft-linux .
 Then run the tests and build the packages in a copy of the checked-in files, with the `target` folder in a volume (not in the host's checkout):
 
 ```sh
-docker run --rm -m 16g -v "$PWD:/repo:ro" -v rc-target:/src/target -v "$PWD/target/linux-dist:/src/dist" reasoncraft-linux bash -c '
+docker run --rm -m 16g -e SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" -v "$PWD:/repo:ro" -v rc-target:/src/target -v "$PWD/target/linux-dist:/src/dist" reasoncraft-linux bash -c '
   git config --global --add safe.directory /repo &&
   git -C /repo ls-files -z | tar -C /repo --null -T - -cf - | tar -xf - -C /src &&
   cargo test --workspace -j 4 &&
@@ -193,6 +217,7 @@ docker run --rm -m 16g -v "$PWD:/repo:ro" -v rc-target:/src/target -v "$PWD/targ
 ```
 
 The packages land in `target/linux-dist/release/` on the host.
+The copy in the container has no git history, hence the commit's date in `SOURCE_DATE_EPOCH`.
 `-m 16g` caps the container's memory and can be changed to suit the machine; with less memory, also lower `-j 4`.
 The tests are headless and need no display.
 The clipboard is checked only through the tests' fake clipboard; the real X11 or Wayland clipboard is a manual check (see the release checklist).
@@ -247,17 +272,20 @@ For a dry run, start the release workflow by hand (workflow_dispatch) on any bra
 On `release` the version input must stay empty: the workflow refuses it, because the draft's tag would then not match the commit's `Cargo.toml`.
 
 Users can check where a published file was built: `gh attestation verify <file> --repo Extreme-Hunt/ReasonCraft` (GitHub CLI 2.49 or later) confirms that this repository's release workflow built it, from which commit, and that it is unchanged.
+The files of 0.1.0 and 0.2.0 have no provenance: they were rebuilt from their tags on 2026-12-21 by dry runs, which attest nothing, and replaced the first files.
 
 ## Continuous integration
 
 - `.github/workflows/ci.yml` runs the quality gate (`cargo fmt --check`, clippy with `-D warnings`, `cargo doc --workspace --no-deps --document-private-items` with `RUSTDOCFLAGS=-D warnings`, `cargo test --workspace` and `cargo check --release --all-targets`) on `windows-latest`, `macos-latest` and `ubuntu-latest`, with the toolchain from `rust-toolchain.toml`.
+  The job `test (windows-gnu)` runs `cargo test --workspace` with that version's `x86_64-pc-windows-gnu` toolchain and the MinGW-w64 of the runner image.
   On Linux it installs no system packages: the build needs only the runner's C toolchain, and the tests, the egui_kittest UI tests included, are headless and need no GPU (checked in a plain `ubuntu:24.04` container with only `build-essential`, `ca-certificates` and `git`).
   A Linux job runs `cargo deny check` and checks that `crates.txt` is current (see [Licence notices](#licence-notices)).
   On Linux it also exports a Dutch sample outline and essay as Word files (`export_sample_docx`), installs `libreoffice-writer-nogui` and converts both to text with `soffice --headless`: the outline's text must not be empty and the essay's must hold "Slimme sensoren in huis" and "Lekkages worden vroeg gemeld" (soffice exits 0 even when it cannot read a file).
   The test `scale_200` (`tests/ui_language/`) looks over the interface at 200 % in a 1280 × 800 window in both languages: no text cut off, shortened or over another.
   Run by hand, it also runs the timing tests: the `#[ignore]`d tests, in a release build (`cargo test --workspace --release -j 4 -- --ignored`).
   The tests marked `#[ignore = "manual: …"]` write sample files for looking at by eye when their environment variable is set, and do nothing otherwise.
-- `.github/workflows/packaging-lint.yml` runs when the workflows, `packaging/` or the icons change: actionlint (1.7.12, checked by SHA-256), shellcheck on `packaging/**/*.sh`, xmllint on the WiX, plist and Linux XML files, `desktop-file-validate`, `appstreamcli validate` on the metainfo, `check-version-order.sh` (nfpm 2.47.0, checked by SHA-256), a PowerShell parse of `packaging/windows/*.ps1`, a check that no WiX GUID is used twice, and, on Windows, `test-install-policy.ps1`.
+- `.github/workflows/deny.yml` runs `cargo deny check` every Monday on the default branch, so a new advisory or a yanked version shows without a push. GitHub mails a failure to whoever last changed its schedule, and turns the schedule off after 60 days without activity in the repository (Actions → Weekly dependency check → Enable workflow).
+- `.github/workflows/packaging-lint.yml` runs when the workflows, `packaging/` or the icons change: actionlint (1.7.12, checked by SHA-256), shellcheck on `packaging/**/*.sh`, xmllint on the WiX, plist and Linux XML files, `desktop-file-validate`, `appstreamcli validate` on the metainfo, `check-version-order.sh` and `check-reproducible.sh` (nfpm 2.47.0, checked by SHA-256), a PowerShell parse of `packaging/windows/*.ps1`, a check that no WiX GUID is used twice, and, on Windows, `test-install-policy.ps1`.
 - `.github/workflows/release.yml` is described [above](#the-release-flow). Its jobs: `version` (the input or Cargo.toml's version, checked, and on `release` not published yet), `windows-build` (x64, x86 and arm64, without secrets; x64 also runs `test-packaging-script.ps1`), `windows` (signs and packages each build, in the `release` environment on `release`), `windows-run` (each zip's exe, and each MSI installed, run and uninstalled; arm64 on `windows-11-arm`), `macos-build`, `macos` (signs, notarizes and packages) and `macos-run` (the DMG's app), `linux` (x86_64 on `ubuntu-24.04`, aarch64 on `ubuntu-24.04-arm`, both inside an `ubuntu:22.04` container pinned by the same digest as `packaging/linux/Dockerfile`, so the binaries need only glibc 2.35), `flatpak` (both architectures, on Ubuntu 24.04), `wayland` (the x86_64 binary in a headless sway on Ubuntu 24.04, without X: its window shows as a Wayland window, it still runs after 15 seconds, and a screenshot is kept as the `wayland-screenshot` artifact) and `draft` (checksums; on `release` the build provenance and the draft).
   Every job has a time limit, and every checkout leaves no credentials behind (`persist-credentials: false`).
 
@@ -293,7 +321,7 @@ cargo xtask notices
 
 The licences accepted are MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, BSL-1.0 and Unicode-3.0; MPL-2.0 only for `spellbook` (ruling Y2), and OFL-1.1 and the Ubuntu Font Licence only for egui's bundled fonts (`epaint_default_fonts`, ruling S6-T13-4).
 `xtask/about.toml` and `deny.toml` hold the same list and the same targets (Windows x64, x86 and arm64, Linux x86_64 and aarch64, macOS x86_64 and aarch64); change them together.
-[cargo-deny](https://github.com/EmbarkStudios/cargo-deny) checks it in CI, with the RustSec advisories and the crates' sources (`cargo deny check`; an advisory that does not apply is ignored in `deny.toml` with its reason).
+[cargo-deny](https://github.com/EmbarkStudios/cargo-deny) checks it in CI, with the RustSec advisories, yanked versions and the crates' sources (`cargo deny check`; an advisory that does not apply is ignored in `deny.toml` with its reason).
 
 ## App icon
 

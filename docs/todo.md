@@ -1,6 +1,6 @@
 # ReasonCraft — Status
 
-**Active:** none. v0.2.0 is published (2026-11-29). The [open items pass](dev/plans/2026-11-29-open-items.md) (2026-11-29) closed every item below except signing, macOS, the glossary review and the human release checks; its decisions are in [rulings.md](rulings.md) ("Made in the open-items pass"). The pre-release review (2026-11, seven seats, all approved) is merged; its decisions are in [rulings.md](rulings.md) ("Made in the pre-release review").
+**Active:** the [review fixes](dev/plans/2026-12-22-review-fixes.md) (2026-12-22), all 12 tasks done on their branch, not merged yet; decisions in [rulings.md](rulings.md) ("Made in the review fixes"). The latest release is v0.2.1 (2026-12-21). The [open items pass](dev/plans/2026-11-29-open-items.md) (2026-11-29) closed every item below except signing, macOS, the glossary review and the human release checks; its decisions are in [rulings.md](rulings.md) ("Made in the open-items pass"). The pre-release review (2026-11, seven seats, all approved) is merged; its decisions are in [rulings.md](rulings.md) ("Made in the pre-release review").
 **Done:** steps 1–6, packaging and the full code review are merged into `main`. Their plans, the long status log and the lessons are in [docs/dev/](dev/README.md): [todo-history.md](dev/todo-history.md), [lessons.md](dev/lessons.md) (review it at session start).
 
 ## Open
@@ -21,6 +21,17 @@
 - [x] Layout reruns every frame (linear in map size); caching per revision would cut idle-redraw cost on huge maps (done 2026-11-29, ruling OI-3)
 - [x] Smaller: ~~Recent shows `\?\UNC` paths for network shares~~ (done 2026-11-29); ~~profile warning invisible in GUI builds~~ (done 2026-11-29); ~~per-frame Fluent lookups in the scene~~ (done 2026-11-29); ~~thousands separators~~ (done 2026-11-29)
 - [ ] If a test-run abort ever appears on CI hardware, ruling R2-6 no longer holds
+
+- [x] Published v0.2.1 on 2026-12-21 (built from `0c1a739` on `release`, run 50908852832; provenance on its files, unsigned). Its job `macos (universal, run)` never got a runner, so the DMG's app was not started in CI
+- [x] The files of v0.1.0 and v0.2.0 were rebuilt on 2026-12-21, after the repository moved, by dry runs on their tags (`bdc28eb`, run 50886804907; `31be419`, run 50886798159), and replaced the ones described above. The checksums on the release pages are of the new files, and those have no provenance attestation: only a run on `release` attests
+- [ ] The release workflow's `draft` job ran for v0.2.1 although a macOS job had been cancelled for want of a runner, so its condition does not hold back a draft in that case; let it ask for `success` of every job
+- [ ] After the review fixes are merged: look at the first runs of `test (windows-gnu)`, the weekly dependency check and the packaging lint's reproducibility step, which only CI can show, and do a Release dry run (the Linux job now asks git for the commit's date)
+- [ ] Owner: decide on a British English dictionary (its licence is not on `deny.toml`'s list), and on making `test (windows-gnu)` a required check
+- [ ] By hand, from the review fixes: a minimised window comes back when it is closed from the taskbar with unsaved work (Windows, macOS, X11); an exported SVG with images in a browser and in Inkscape
+
+## Review — review fixes (2026-12-22)
+- **Done:** data integrity of files and paste, closing and hidden windows, settings, dictionary and recovery, a crash log, canvas and editing, speed of large maps, exports, spelling, accessibility and texts, look and layout, fonts for other scripts, and the toolchain, CI and packaging. What users notice is in [CHANGELOG.md](../CHANGELOG.md) under "Unreleased".
+- **Left out:** the British dictionary (above); smaller findings of the task reviews are for a last round before merging.
 
 ## Review — open-items pass (2026-11-29)
 - **Closed:** the Smaller items (UNC paths in Recent, visible profile warning, Fluent lookups, thousands separators), Open and screen-reader tree (OI-4, B7-8), `chrono` to `jiff` (OI-1), branch delete, layout caching (OI-3), NOTICE files (OI-6), file splits, the handover queue (OI-5), the release checks for the MSI, 200 % scale, LibreOffice and Wayland start.

@@ -29,5 +29,10 @@ A `--version` test, while still RED, launched the real app window with the owner
 - **In PowerShell, build a splatted argument list with `@(...)` around the whole expression.** `$x = if (...) { @('-g') }` unwraps to the string `'-g'`, and `@x` then passes it per character. Run each code path of a packaging script once (here the global extension install was only ever run on CI).
 - **The first push into a new repository may start no workflow.** Start CI by hand after creating the repo (`gh workflow run`).
 
+## Tests of time and frames
+- **A test must not count on work ending within a limit the app sets.** A window close waits one second for a save; three tests assumed that a save, or the look at a changed file, is always faster, and one of them failed on a loaded machine. Wait for the condition with a generous limit. To find more of them, make the work slow (a 1.6 s sleep in the save) and run the tests once.
+- **Events meant for one frame go into one frame.** kittest runs every queued event in a frame of its own, so a test of "Esc in the same frame as the release" never tested that. Push them into `input_mut().events` and call `step` once.
+- **A minimised or hidden window draws no frames.** eframe then calls only `App::logic`; what must go on (autosave, close requests, handed-over files) belongs there, timed by the app's own clock, because egui's stands still.
+
 ## Agent tooling
 - **Never write backslashes through a Bash heredoc into a script that writes files.** The shell tool turned the two-character sequences backslash-v and backslash-t inside a quoted heredoc into a vertical tab and a tab, which corrupted a path in the docs and a PowerShell line. Use the Edit/Write tools for text with backslashes, and grep the changed files for control characters (`grep -P '[\x00-\x08\x0b\x0c\x0e-\x1f]'`) before committing.
