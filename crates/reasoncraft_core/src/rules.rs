@@ -5,9 +5,11 @@
 use crate::ids::{Item, Parent};
 use crate::model::{BoxKind, CardKind, Document};
 
-/// An item that is about to be created.
+/// An item that is about to be placed.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NewItem {
+    /// A claim beside the root: it can only be parked.
+    Claim,
     Card(CardKind),
     Category,
     Source,
@@ -19,7 +21,7 @@ pub enum NewItem {
 /// Root claim: cards or categories, never both (the first child decides);
 /// sources and notes are always allowed. Premise: cards, sources, notes.
 /// Whole card: cards only. Category: categories and notes. Source: notes.
-/// Note: nothing. Parking: anything.
+/// Note: nothing. Parking: anything. A claim goes nowhere else.
 pub fn can_attach(doc: &Document, parent: Parent, new: NewItem) -> bool {
     match parent {
         Parent::Parking => true,
@@ -48,7 +50,7 @@ pub fn can_attach(doc: &Document, parent: Parent, new: NewItem) -> bool {
 /// `Document::validate`.
 pub fn kind_accepts(parent: &BoxKind, child: &NewItem) -> bool {
     match parent {
-        BoxKind::Claim => true,
+        BoxKind::Claim => *child != NewItem::Claim,
         BoxKind::Premise => matches!(child, NewItem::Card(_) | NewItem::Source | NewItem::Note),
         BoxKind::Category => matches!(child, NewItem::Category | NewItem::Note),
         BoxKind::Source { .. } => matches!(child, NewItem::Note),
@@ -180,6 +182,7 @@ mod tests {
         assert!(kind_accepts(&BoxKind::Claim, &NewItem::Category));
         assert!(!kind_accepts(&BoxKind::Premise, &NewItem::Category));
         assert!(kind_accepts(&source, &NewItem::Note));
+        assert!(kinds.iter().all(|k| !kind_accepts(k, &NewItem::Claim)));
     }
 
     /// Under a box, sources and notes form one group and the rest another;

@@ -177,3 +177,40 @@ fn an_empty_item_copies_marker_text_and_pastes_back() {
     let pasted = t.doc.boxes[&a1].children.last().unwrap();
     assert!(matches!(pasted, Item::Box(b) if t.doc.boxes[b].text.is_empty()));
 }
+
+/// Argdown import parks every further top-level statement as a claim. Such
+/// a claim, copied and pasted on the root claim, gives a file that opens.
+#[test]
+fn an_imported_loose_claim_pastes_and_reopens() {
+    for (take, boxes) in [(Action::Copy, 3), (Action::Cut, 2)] {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("two.argdown");
+        std::fs::write(&source, "[A]: First statement.\n\n[B]: Second statement.\n").unwrap();
+        let fake = crate::file_ops::FakeDialogs::default();
+        let mut a = ReasonCraftApp::new_for_test_with(Box::new(fake.clone()));
+        crate::actions::argdown::import_path(&mut a, &source);
+        a.modal = None;
+        let root = tab(&a).doc.root;
+        let b = tab(&a).doc.parking[0];
+        select(&mut a, b);
+        apply(&mut a, take);
+        select(&mut a, Item::Box(root));
+        assert!(can_run(&a, &Action::Paste(None)));
+        apply(&mut a, Action::Paste(None));
+        let Some(Item::Card(c)) = tab(&a).selection else {
+            panic!("a card")
+        };
+        assert_eq!(tab(&a).doc.cards[&c].kind, CardKind::Reason);
+
+        let path = dir.path().join("map.rcraft");
+        fake.set_save(path.clone());
+        apply(&mut a, Action::SaveAs);
+        crate::file_ops::wait_for_saves(&mut a);
+        assert!(a.modal.is_none(), "{:?}", a.modal);
+        let doc = reasoncraft_core::file::open(&path).expect("it opens again");
+        assert_eq!(doc, tab(&a).doc);
+        assert_eq!(doc.boxes.len(), boxes);
+        let premise = doc.cards[&c].premises[0];
+        assert_eq!(doc.boxes[&premise].text, "Second statement.");
+    }
+}

@@ -8,7 +8,7 @@
 //! clipboard holds other text by then (copied in another program), Paste
 //! adds that text as a new box instead, like text dropped on the map.
 
-use reasoncraft_core::{Assets, Fragment, Item, Parent, RemoveMode, can_attach};
+use reasoncraft_core::{Assets, Fragment, Item, Parent, RemoveMode};
 
 use super::insert::{self, Insertable, target_allowed};
 use super::structure::delete;
@@ -67,7 +67,7 @@ pub(super) fn can_paste(app: &ReasonCraftApp) -> bool {
     };
     app.clipboard
         .as_ref()
-        .is_some_and(|c| can_attach(&tab.doc, to, c.fragment.new_item()))
+        .is_some_and(|c| tab.doc.can_paste(&c.fragment, to))
         || target_allowed(&tab.doc, &text, Some(to), None)
 }
 
@@ -139,7 +139,7 @@ fn paste_copied(app: &mut ReasonCraftApp) {
         return;
     };
     let to = paste_target(tab);
-    if !can_attach(&tab.doc, to, copied.fragment.new_item()) {
+    if !tab.doc.can_paste(&copied.fragment, to) {
         return;
     }
     let Some(item) = tab.edit(|d| d.paste_fragment(&copied.fragment, to)) else {
