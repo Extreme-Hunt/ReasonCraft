@@ -113,9 +113,9 @@ pub struct DocTab {
     /// The names of the map's items for screen readers, in reading order,
     /// with the revision and UI language they were made for.
     pub access_cache: Memo<(u64, &'static str), Vec<(Item, String)>>,
-    /// The issues last found, with the revision and checks they were found
-    /// for (see [`Self::issues`]).
-    pub issue_cache: Memo<(u64, CheckSet), Vec<Issue>>,
+    /// The issues last found and how many more are ignored, with the
+    /// revision and checks they were found for (see [`Self::issues`]).
+    pub issue_cache: Memo<(u64, CheckSet), (Vec<Issue>, usize)>,
     /// The revision [`Self::settled_issues`] last saw, and when it first
     /// saw it (in seconds of UI time).
     seen_revision: (u64, f64),

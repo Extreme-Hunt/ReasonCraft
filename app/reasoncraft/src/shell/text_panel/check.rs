@@ -48,7 +48,7 @@ enum Part<'a> {
     Heading(CheckKind, usize, bool),
     /// The `n`th issue of its check.
     Issue(usize, &'a Issue),
-    /// "Show ignored hints", with the number ignored.
+    /// "Show ignored hints", with how many of them still apply.
     Footer(usize),
 }
 
@@ -109,8 +109,7 @@ pub fn show(
     }
     let mut heights = std::mem::take(&mut tab.check_heights);
     let tab_ref = &*tab;
-    let issues = tab_ref.issue_cache.last().map_or(&[][..], Vec::as_slice);
-    let ignored = tab_ref.doc.ignored_hints.len();
+    let (issues, ignored) = tab_ref.last_issues();
     if issues.is_empty() {
         nothing_shown(ui, settings, ignored, tk);
         footer(ui, ignored, out);
@@ -179,7 +178,7 @@ fn nothing_shown(ui: &mut Ui, settings: &Settings, ignored: usize, tk: &Tokens) 
     }
 }
 
-/// "Show ignored hints (n)", when the document ignores any.
+/// "Show ignored hints (n)", when any still applies.
 fn footer(ui: &mut Ui, ignored: usize, out: &mut Vec<Action>) {
     if ignored == 0 {
         return;
