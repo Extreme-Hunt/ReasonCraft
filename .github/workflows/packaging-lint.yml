@@ -88,6 +88,10 @@ jobs:
           sudo tar -xzf "$RUNNER_TEMP/$file" -C /usr/local/bin nfpm
           packaging/linux/check-version-order.sh
 
+      # The same binary (a stand-in) packaged twice gives the same files.
+      - name: The tar.gz, deb and rpm are reproducible
+        run: packaging/linux/check-reproducible.sh
+
       - name: PowerShell scripts parse
         shell: pwsh
         run: |

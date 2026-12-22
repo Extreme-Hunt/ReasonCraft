@@ -467,9 +467,13 @@ jobs:
         run: cargo xtask version set "$VERSION"
 
       # tar.gz, deb, rpm, and the AppImage with its .zsync (GITHUB_REPOSITORY
-      # gives the update information).
+      # gives the update information). package.sh asks git for the commit's
+      # date; the checkout belongs to another user than the container's root,
+      # which git refuses unless the folder is named as safe.
       - name: Build the Linux packages
-        run: packaging/linux/package.sh
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          packaging/linux/package.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
