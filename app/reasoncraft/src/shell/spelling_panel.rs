@@ -12,7 +12,7 @@ use eframe::egui::{
 use reasoncraft_core::FindHit;
 
 use crate::a11y::labelled;
-use crate::actions::Action;
+use crate::actions::{Action, Spelling};
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args};
 use crate::spell::{SpellPass, SpellService, UNDERLINE_WIDTH, context};
@@ -71,7 +71,7 @@ pub fn show(
                 }
                 let close = ui.button(t("spell.close"));
                 if labelled(close, t("spell.close_name")).clicked() {
-                    out.push(Action::CloseSpelling);
+                    out.push(Action::Spelling(Spelling::Close));
                 }
             });
         });
@@ -128,25 +128,25 @@ pub fn esc_closes(ctx: &egui::Context, tab: &DocTab) -> bool {
 /// The buttons for the misspelling `hit` of `word`, but Close.
 fn buttons(ui: &mut Ui, hit: FindHit, word: String, with: String, out: &mut Vec<Action>) {
     if ui.add(Button::new(t("spell.change"))).clicked() {
-        out.push(Action::SpellChange {
+        out.push(Action::Spelling(Spelling::Change {
             hit,
             with: with.clone(),
-        });
+        }));
     }
     if ui.add(Button::new(t("spell.change_all"))).clicked() {
-        out.push(Action::SpellChangeAll {
+        out.push(Action::Spelling(Spelling::ChangeAll {
             word: word.clone(),
             with,
-        });
+        }));
     }
     if ui.add(Button::new(t("spell.ignore"))).clicked() {
-        out.push(Action::SpellIgnore);
+        out.push(Action::Spelling(Spelling::Ignore));
     }
     if ui.add(Button::new(t("spell.ignore_all"))).clicked() {
-        out.push(Action::SpellIgnoreAll(word.clone()));
+        out.push(Action::Spelling(Spelling::IgnoreAll(word.clone())));
     }
     if ui.add(Button::new(t("spell.add"))).clicked() {
-        out.push(Action::SpellAddWord(word));
+        out.push(Action::Spelling(Spelling::AddWord(word)));
     }
 }
 

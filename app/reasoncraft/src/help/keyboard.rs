@@ -4,7 +4,7 @@
 
 use reasoncraft_core::{CardKind, ClearScope};
 
-use crate::actions::{Action, Dir, Rate};
+use crate::actions::{Action, Dir, Rate, Spelling};
 use crate::canvas::input::{Os, shortcut_text, shortcuts};
 use crate::i18n::t;
 
@@ -73,7 +73,7 @@ fn description(action: &Action) -> Option<&'static str> {
         A::OpenFind { replace: true } => "help.key.replace",
         A::FindNext => "help.key.find_next",
         A::FindPrev => "help.key.find_prev",
-        A::OpenSpelling => "help.key.spelling",
+        A::Spelling(Spelling::Open) => "help.key.spelling",
         A::NextPane => "help.key.next_pane",
         A::PrevPane => "help.key.prev_pane",
         A::ContextHelp => "help.key.help",

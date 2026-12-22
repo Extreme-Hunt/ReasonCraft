@@ -64,7 +64,7 @@ fn status_notes_and_the_move_hint_are_read_out() {
 fn the_misspelled_word_is_said_in_words() {
     let (mut h, reason) = sample_harness();
     act(&mut h, Action::Select(Some(Item::Box(reason))));
-    act(&mut h, Action::OpenSpelling);
+    act(&mut h, Action::Spelling(Spelling::Open));
     wait_dictionary(&mut h, "en");
     let mut args = FluentArgs::new();
     args.set("word", "recieve");

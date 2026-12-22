@@ -2,7 +2,7 @@
 //! running edit session and an inline edit. One exhaustive match, so a new
 //! action cannot be added without deciding.
 
-use super::Action;
+use super::{Action, Spelling};
 use crate::doc_tab::EditSession;
 
 /// The kinds of edit session (see [`EditSession`]).
@@ -93,6 +93,7 @@ impl Action {
     /// How this action treats the notes, "Move to…" and edit sessions.
     pub(crate) fn traits(&self) -> Traits {
         use SessionKind as S;
+        use Spelling as Sp;
         match self {
             Action::Select(_)
             | Action::RevealSelection
@@ -141,16 +142,14 @@ impl Action {
             | Action::SetFindQuery(_)
             | Action::SetReplaceText(_)
             | Action::SetFindOptions(_)
-            | Action::CloseSpelling
-            | Action::SpellIgnore
-            | Action::SpellIgnoreAll(_)
+            | Action::Spelling(Sp::Close | Sp::Ignore | Sp::IgnoreAll(_))
             | Action::ShowAbout
             | Action::OpenLogFolder => KEEPS_NOTES,
             Action::OpenCommandSearch
             | Action::OpenFind { .. }
             | Action::FindNext
             | Action::FindPrev
-            | Action::OpenSpelling => editing(KEEPS_NOTES),
+            | Action::Spelling(Sp::Open) => editing(KEEPS_NOTES),
             Action::StartConnect | Action::StopEditing | Action::SetUiLanguage(_) => KEEPS_CONNECT,
             Action::EditText { .. } | Action::TypeText(_) => live(S::Box),
             Action::EditSnippetText { .. }
@@ -223,9 +222,7 @@ impl Action {
             | Action::ResolveClosingWork(_)
             | Action::ReplaceCurrent
             | Action::ReplaceAll
-            | Action::SpellChange { .. }
-            | Action::SpellChangeAll { .. }
-            | Action::SpellAddWord(_)
+            | Action::Spelling(Sp::Change { .. } | Sp::ChangeAll { .. } | Sp::AddWord(_))
             | Action::ResolveRecovery(_)
             | Action::OpenExample(_)
             | Action::OpenTemplate(_)

@@ -3,7 +3,7 @@
 
 use crate::common::{app_with_doc, harness};
 use crate::spelling::{current_word, map, wait_dictionary};
-use reasoncraft::actions::{Action, apply};
+use reasoncraft::actions::{Action, Spelling, apply};
 use reasoncraft_core::Item;
 
 #[test]
@@ -11,7 +11,7 @@ fn pass_waits_while_its_box_is_edited() {
     let (d, ids) = map("Teh claim", &["A wrod here"]);
     let mut h = harness(app_with_doc(d));
     apply(h.state_mut(), Action::Select(Some(Item::Box(ids[0]))));
-    apply(h.state_mut(), Action::OpenSpelling);
+    apply(h.state_mut(), Action::Spelling(Spelling::Open));
     h.run();
     wait_dictionary(&mut h, "en");
     assert_eq!(current_word(&h).as_deref(), Some("Teh"));

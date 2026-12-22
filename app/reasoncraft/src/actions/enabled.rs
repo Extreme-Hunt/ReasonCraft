@@ -3,8 +3,8 @@
 use reasoncraft_core::{CardKind, Item, MapKind, NewItem, Parent, can_attach};
 
 use super::{
-    Action, box_group, clipboard, comments, connect, evaluate, find, images, insert, selected_card,
-    sources, structure,
+    Action, Spelling, box_group, clipboard, comments, connect, evaluate, find, images, insert,
+    selected_card, sources, structure,
 };
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
@@ -17,7 +17,7 @@ pub fn can_run(app: &ReasonCraftApp, action: &Action) -> bool {
     app.tabs
         .get(app.active)
         .is_some_and(|tab| is_enabled(tab, action))
-        && (*action != Action::OpenSpelling || app.settings.spellcheck)
+        && (*action != Action::Spelling(Spelling::Open) || app.settings.spellcheck)
         && (!matches!(action, Action::Paste(_)) || clipboard::can_paste(app))
 }
 

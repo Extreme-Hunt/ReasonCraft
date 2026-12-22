@@ -5,7 +5,7 @@ use crate::common::{app_with_doc, poll_until};
 use std::time::Duration;
 
 use reasoncraft::ReasonCraftApp;
-use reasoncraft::actions::{Action, apply};
+use reasoncraft::actions::{Action, Spelling, apply};
 use reasoncraft::spell::poll;
 use reasoncraft_core::{CardKind, Document, Item, NodeId, Parent};
 
@@ -41,7 +41,7 @@ fn f7_pass_slices_work() {
     let before = app.tabs[0].selection;
     assert_ne!(before, Some(Item::Box(ids[499])));
     // The first slice runs at once, the other nine one a frame.
-    apply(&mut app, Action::OpenSpelling);
+    apply(&mut app, Action::Spelling(Spelling::Open));
     let mut frames = 1;
     while walking(&app) {
         assert!(app.tabs[0].spelling.as_ref().unwrap().current.is_none());
@@ -63,7 +63,7 @@ fn f7_pass_slices_work() {
 #[ignore = "timing: run in release"]
 fn f7_pass_stays_within_a_frame() {
     let (mut app, ids) = dutch_map();
-    apply(&mut app, Action::OpenSpelling);
+    apply(&mut app, Action::Spelling(Spelling::Open));
     let mut frames = 1;
     while walking(&app) {
         poll(&mut app);

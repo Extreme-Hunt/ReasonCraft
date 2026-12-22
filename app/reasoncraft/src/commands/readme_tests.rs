@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use reasoncraft_core::{CardKind, ClearScope, SourceType};
 
-use crate::actions::{Action, Dir, Rate};
+use crate::actions::{Action, Dir, Rate, Spelling};
 use crate::canvas::input::{Os, format_shortcut, shortcuts};
 
 /// README's "Keyboard shortcuts" section.
@@ -106,7 +106,7 @@ fn row_actions(head: &str) -> Option<Vec<Action>> {
         "Find in box text" => vec![A::OpenFind { replace: false }],
         "Find and replace" => vec![A::OpenFind { replace: true }],
         "Go to the next / previous hit" => vec![A::FindNext, A::FindPrev],
-        "Spelling" => vec![A::OpenSpelling],
+        "Spelling" => vec![A::Spelling(Spelling::Open)],
         "Move the keyboard focus to the next / previous pane" => vec![A::NextPane, A::PrevPane],
         "Help" => vec![A::ContextHelp],
         "Switch to the next / previous open map" => vec![A::NextTab, A::PrevTab],
