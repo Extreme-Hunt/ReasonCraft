@@ -122,15 +122,22 @@ fn decoded_lower(s: &str) -> String {
 /// even percent-encoded), which could send local files along with a mail,
 /// or one whose decoded name hides control characters, invisible marks
 /// (typed, or escaped by [`normalize_link`] or by hand) or further `%`
-/// escapes. The whole rest of the link counts, fragment included: mail
+/// escapes, or one with an escaped control character in its value: a line
+/// break there could start a header of its own. Only `body` may hold line
+/// breaks and tabs. The whole rest of the link counts, fragment included: mail
 /// programs differ in where they think the parameters end.
 fn mailto_unsafe_params(s: &str) -> bool {
     let Some((_, query)) = s.split_once('?') else {
         return false;
     };
     query.split(['&', ';']).any(|param| {
-        let name = decoded_lower(param.split('=').next().unwrap_or_default());
-        name.chars().any(|c| is_hidden_char(c) || c == '%')
+        let (name, value) = param.split_once('=').unwrap_or((param, ""));
+        let name = decoded_lower(name);
+        let name_ok = |c: char| !is_hidden_char(c) && c != '%';
+        let body = name.trim() == "body";
+        let value_ok = |c: char| !c.is_control() || (body && matches!(c, '\r' | '\n' | '\t'));
+        !name.chars().all(name_ok)
+            || !decoded_lower(value).chars().all(value_ok)
             || matches!(name.trim(), "attach" | "attachment")
     })
 }
@@ -138,13 +145,19 @@ fn mailto_unsafe_params(s: &str) -> bool {
 /// Whether a `mailto:` link, `rest` after the scheme with `address` up to
 /// its `?` or `#`, could make a mail program misuse it: an escaped `?`,
 /// `&` or `#` in the address (a program that decodes before it splits
-/// reads parameters there), or an unsafe parameter (see
-/// [`mailto_unsafe_params`]) before or after decoding.
+/// reads parameters there), an escaped control character before the
+/// parameters (a line break could start a mail header), or an unsafe
+/// parameter (see [`mailto_unsafe_params`]); the last two before or after
+/// decoding.
 fn mailto_unsafe(address: &str, rest: &str) -> bool {
     let address = address.to_ascii_lowercase();
+    let unsafe_part = |rest: &str| {
+        let head = rest.split('?').next().unwrap_or_default();
+        decoded_lower(head).chars().any(char::is_control) || mailto_unsafe_params(rest)
+    };
     ["%3f", "%26", "%23"].iter().any(|e| address.contains(e))
-        || mailto_unsafe_params(rest)
-        || mailto_unsafe_params(&decoded_lower(rest))
+        || unsafe_part(rest)
+        || unsafe_part(&decoded_lower(rest))
 }
 
 /// Check a typed link. `http://`, `https://` and `mailto:` links are kept;
@@ -153,8 +166,9 @@ fn mailto_unsafe(address: &str, rest: &str) -> bool {
 /// percent-encoded. Anything else (other schemes, UNC paths and
 /// backslashes, spaces, control characters, invisible marks in the host,
 /// a user name (`user@`) before an http(s) host, `mailto:` links with an
-/// escaped `?`, `&` or `#` in the address, that attach a file or hide
-/// escapes in a parameter name) is refused.
+/// escaped `?`, `&` or `#` in the address or an escaped control character
+/// outside the body, that attach a file or hide escapes in a parameter
+/// name) is refused.
 pub fn normalize_link(s: &str) -> Result<Option<String>, InvalidLink> {
     let s = s.trim();
     if s.is_empty() {

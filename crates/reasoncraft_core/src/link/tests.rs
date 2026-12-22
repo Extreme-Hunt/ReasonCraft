@@ -211,3 +211,34 @@ fn mailto_escaped_delimiters_in_address_refused() {
         assert_eq!(safe_link(fine).as_deref(), Some(fine), "{fine:?}");
     }
 }
+
+/// An escaped line break in an address or a header could add headers of
+/// its own to the mail; only the body has lines.
+#[test]
+fn mailto_escaped_control_characters_refused() {
+    for bad in [
+        "mailto:a%0Abcc:x@y",
+        "mailto:a%0D%0Abcc:x@y",
+        "mailto:a%00@b.example",
+        "mailto:a%7f@b.example",
+        "mailto:a%C2%85@b.example",
+        "mailto:a%250Abcc:x@y",
+        "mailto:a@b.example#%0Abcc:x@y",
+        "mailto:a@b.example?subject=x%0D%0ABcc:x@y",
+        "mailto:a@b.example?subject=x%250ABcc:x@y",
+        "mailto:a@b.example?cc=x@y%0a",
+        "mailto:a@b.example?body=x%00",
+        "mailto:a@b.example?body=x&subject=y%0A",
+        "mailto:a@b.example?%0Abody=x",
+    ] {
+        assert_eq!(normalize_link(bad), Err(InvalidLink), "{bad:?}");
+        assert_eq!(safe_link(bad), None, "{bad:?}");
+    }
+    for fine in [
+        "mailto:a@b.example?body=Dear%20Ann,%0D%0A%0D%0AHello%09there",
+        "mailto:a@b.example?subject=Hi&Body=one%0Atwo",
+        "mailto:a%20b@b.example?subject=caf%C3%A9",
+    ] {
+        assert_eq!(safe_link(fine).as_deref(), Some(fine), "{fine:?}");
+    }
+}
