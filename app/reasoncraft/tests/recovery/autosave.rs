@@ -159,8 +159,10 @@ fn unavailable_recovery_folder_is_noted() {
     let tmp = tempfile::tempdir().unwrap();
     let not_a_dir = tmp.path().join("file");
     std::fs::write(&not_a_dir, b"x").unwrap();
-    let app = app_with_recovery(&not_a_dir);
+    let mut app = app_with_recovery(&not_a_dir);
     assert!(app.recovery.is_none());
+    recovery::tick(&mut app, 0.0);
+    recovery::tick(&mut app, 46.0);
     let notes: Vec<_> = app.lasting_notes.iter().map(|n| &n.text).collect();
     assert_eq!(notes, [&t("recovery.unavailable")]);
 }
@@ -217,6 +219,42 @@ fn failed_write_is_noted_and_retried() {
     wait(&mut app);
     assert!(copy.is_file());
     assert_eq!(root_text(&copy), "Robots help");
+    // The map is safe again, so the note goes by itself.
+    recovery::tick(&mut app, 101.0);
+    assert!(app.lasting_notes.is_empty(), "{:?}", app.lasting_notes);
+}
+
+/// The note stays while a map is not in the recovery folder yet, also
+/// when the copy of another one could be written after it.
+#[test]
+fn the_failure_note_stays_until_every_copy_is_written() {
+    let rec = tempfile::tempdir().unwrap();
+    let mut app = app_with_recovery(rec.path());
+    app.tabs.push(reasoncraft::doc_tab::DocTab::new());
+    set_claim(&mut app, "Robots help");
+    app.recovery.as_mut().unwrap().set_fail_writes(true);
+    autosave(&mut app, 0.0);
+    app.recovery.as_mut().unwrap().set_fail_writes(false);
+    app.active = 1;
+    set_claim(&mut app, "Robots hurt");
+    // The other map's copy is written before the failure is picked up.
+    let pkg = reasoncraft_core::Package::new(app.tabs[1].doc.clone());
+    let meta = reasoncraft::recovery::RecoveryMeta {
+        original: None,
+        original_mtime: None,
+        title: "Robots hurt".into(),
+        saved_at: jiff::Timestamp::now(),
+    };
+    let key = app.tabs[1].recovery_key;
+    app.recovery.as_ref().unwrap().write(key, pkg, meta);
+    wait(&mut app);
+    recovery::tick(&mut app, 47.0);
+    recovery::tick(&mut app, 48.0);
+    assert_eq!(app.lasting_notes.len(), 1, "the first map has no copy");
+    recovery::tick(&mut app, 100.0);
+    wait(&mut app);
+    recovery::tick(&mut app, 101.0);
+    assert!(app.lasting_notes.is_empty());
 }
 
 #[test]

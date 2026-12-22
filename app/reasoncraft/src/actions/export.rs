@@ -95,14 +95,16 @@ pub(super) fn resolve_replace(app: &mut ReasonCraftApp, replace: bool) {
     }
 }
 
-/// The answer to "still saving or exporting" while the window closes: true quits
-/// now, false keeps the window open.
+/// The answer to the dialog of a window close that waits for work: true
+/// quits now, false keeps the window open. The dialog said what quitting
+/// stops, files not open yet included (see [`let_go`]).
 pub(super) fn resolve_closing(app: &mut ReasonCraftApp, quit: bool) {
     if app.modal != Some(Modal::WorkRunning) {
         return;
     }
     app.modal = None;
-    if quit && let_go(app) {
+    if quit {
+        app.confirm_close();
         app.export.stop();
     }
 }
@@ -255,18 +257,15 @@ fn picture(app: &mut ReasonCraftApp, only: Option<Item>, tokens: Tokens) -> Pict
 /// Let the window go, unless files were handed to it that are not open
 /// yet: they were accepted for a window that stays, so the close stops
 /// (they open now, the dialogs being cleared) and the status bar says why.
-/// Whether the window was let go.
-pub(crate) fn let_go(app: &mut ReasonCraftApp) -> bool {
-    if crate::instance::files_to_open(app) {
+pub(crate) fn let_go(app: &mut ReasonCraftApp) {
+    if crate::instance::files_to_open(app) > 0 {
         app.modal = None;
         let paths = crate::instance::take_waiting(app);
         crate::file_ops::open_handed_over(app, paths);
         crate::shell::statusbar::add_note(app, t("instance.close_stopped"));
         app.close_needs_user();
-        false
     } else {
         app.confirm_close();
-        true
     }
 }
 

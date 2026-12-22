@@ -7,7 +7,6 @@
 use std::path::Path;
 
 use jiff::Timestamp;
-use reasoncraft_core::Package;
 
 use super::{RecoveredDoc, RecoveryMeta, RecoveryStore};
 use crate::app::ReasonCraftApp;
@@ -20,11 +19,15 @@ use crate::i18n::{FluentArgs, t_args};
 /// tab is clean or closed.
 const RETRY: Option<u64> = Some(u64::MAX);
 
+/// What the note about failed writes is about. Not what the one says that
+/// there is no recovery folder at all: that one stays.
+const WRITE_NOTE: &str = "autosave_write";
+
 /// Run once per frame with the time `now` (seconds, see
 /// [`crate::app::Clock`]). Shows a recovery
 /// prompt that waited for another message to close, lands restored maps,
-/// and notes failed
-/// writes (their tabs are written again next time). Removes the copies
+/// and notes failed writes (their tabs are written again next time) until
+/// every copy is written. Removes the copies
 /// of tabs that became clean; when the interval has passed since the last
 /// autosave, snapshots every tab whose unsaved work changed since its last
 /// copy and hands it to the worker. Never waits for the disk.
@@ -34,12 +37,16 @@ pub fn tick(app: &mut ReasonCraftApp, now: f64) {
     let Some(store) = &app.recovery else {
         return;
     };
+    // Looked at before the failures, so none comes in between.
+    let writes_work = !store.busy() && !store.failing();
     let failures = store.failed_writes();
     if let Some(last) = failures.last() {
         let mut args = FluentArgs::new();
         args.set("detail", last.reason.clone());
         let note = t_args("recovery.write_failed", &args);
-        crate::shell::statusbar::add_lasting_note(&mut app.lasting_notes, "autosave", note);
+        crate::shell::statusbar::add_lasting_note(&mut app.lasting_notes, WRITE_NOTE, note);
+    } else if writes_work && !app.tabs.iter().any(|t| t.autosaved_revision == RETRY) {
+        crate::shell::statusbar::remove_lasting_note(&mut app.lasting_notes, WRITE_NOTE);
     }
     for failure in &failures {
         let tab = app
@@ -100,15 +107,7 @@ pub(crate) fn autosave_tab(
         title: tab.name(),
         saved_at: Timestamp::now(),
     };
-    let pkg = Package {
-        doc: tab.doc.clone(),
-        assets: tab.assets.clone(),
-        other_entries: tab.other_entries.clone(),
-        cut_on_open: false,
-        parked_on_open: false,
-        repaired: false,
-        generator: None,
-    };
+    let pkg = crate::file_ops::snapshot(tab);
     match replaces {
         Some(doc) => store.write_then_discard(tab.recovery_key, pkg, meta, doc),
         None => store.write(tab.recovery_key, pkg, meta),

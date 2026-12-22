@@ -10,8 +10,8 @@ use reasoncraft::ReasonCraftApp;
 use reasoncraft::actions::{Action, UnsavedChoice};
 use reasoncraft::doc_tab::DocTab;
 use reasoncraft::export::{ExportFormat, ExportOptions, ExportRequest, PageSetup};
-use reasoncraft::file_ops::{FakeDialogs, Modal};
-use reasoncraft::i18n::t;
+use reasoncraft::file_ops::{FakeDialogs, Modal, OpenFrom, start_open};
+use reasoncraft::i18n::{FluentArgs, t, t_args};
 use reasoncraft::jobs::Hold;
 use reasoncraft::recovery::RecoveryStore;
 use reasoncraft_core::{CardKind, Document, Item, NodeId, Parent, file};
@@ -369,4 +369,50 @@ fn an_export_failing_behind_the_unsaved_prompt_still_shows() {
         "{:?}",
         h.state().modal
     );
+}
+
+/// A close says so when a file handed over by a later launch is not open
+/// yet, alone or beside other work: Quit anyway leaves it unopened.
+#[test]
+fn the_dialog_names_a_file_that_is_still_being_opened() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut args = FluentArgs::new();
+    args.set("count", 1);
+    for saving in [false, true] {
+        let map = dir.path().join("handed.rcraft");
+        file::save(&Document::new("Handed over"), &map).unwrap();
+        let fake = FakeDialogs::default();
+        fake.set_save(dir.path().join("map.rcraft"));
+        let mut app = ReasonCraftApp::new_for_test_with(Box::new(fake));
+        app.recovery = RecoveryStore::open(dir.path().join("recovery")).ok();
+        let (read, save) = (Hold::default(), Hold::default());
+        app.opens.hold = Some(read.clone());
+        app.saves.hold = Some(save.clone());
+        let mut h = harness(app);
+        start_open(h.state_mut(), &map, OpenFrom::HandedOver);
+        if saving {
+            h.state_mut().push(Action::SaveAs);
+        }
+        h.state_mut().push(Action::CloseWindow);
+        h.run_steps(3);
+        assert_eq!(h.state().modal, Some(Modal::WorkRunning));
+        let (title, message) = if saving {
+            ("closing.work.title", "closing.work.message_files")
+        } else {
+            ("closing.files.title", "closing.files.message")
+        };
+        h.get_by_role_and_label(eframe::egui::accesskit::Role::Dialog, &t(title));
+        h.get_by_label(&t_args(message, &args));
+        save.release();
+        read.release();
+        // The file opens, in a window that stays and says why.
+        let landed = |app: &ReasonCraftApp| {
+            (app.tabs.iter()).any(|t| t.path.as_deref() == Some(map.as_path()))
+        };
+        step_until(&mut h, landed, "the file");
+        assert!(!h.state().close_confirmed());
+        assert_eq!(h.state().modal, None);
+        h.run_steps(2);
+        h.get_by_label(&t("instance.close_stopped"));
+    }
 }

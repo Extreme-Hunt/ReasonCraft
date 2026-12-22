@@ -16,6 +16,14 @@ use crate::shell::controls::{DialogButton, dialog_buttons};
 /// A modal button: visible text key, accessible name key, action.
 type Button = (&'static str, &'static str, Action);
 
+/// The most and the least height of a dialog's message; more scrolls.
+const MAX_MESSAGE: f32 = 320.0;
+const MIN_MESSAGE: f32 = 40.0;
+
+/// The height of a dialog without its heading and message: margins, the
+/// line that says what it waits for, and the buttons.
+const AROUND_MESSAGE: f32 = 130.0;
+
 /// Draw the open modal, if any, and queue the user's answer.
 pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
     let Some(modal) = app.modal.clone() else {
@@ -43,9 +51,11 @@ pub fn show(ctx: &egui::Context, app: &mut ReasonCraftApp) {
                 .size(16.0)
                 .color(tk.box_text),
         );
-        // A long report scrolls instead of growing past the window.
+        // A long message scrolls instead of growing past the window: the
+        // buttons stay in view.
+        let room = ctx.content_rect().height() - ui.min_rect().height() - AROUND_MESSAGE;
         egui::ScrollArea::vertical()
-            .max_height(320.0)
+            .max_height(room.clamp(MIN_MESSAGE, MAX_MESSAGE))
             .show(ui, |ui| {
                 ui.label(egui::RichText::new(body).color(tk.box_text));
             });
@@ -121,14 +131,22 @@ fn texts(app: &ReasonCraftApp, modal: &Modal) -> (String, String) {
         }
         Modal::WorkRunning => {
             // Quit anyway copies the maps still being saved to the
-            // recovery folder; say so when it cannot.
+            // recovery folder; say so when it cannot. Files handed over
+            // that are not open yet it leaves unopened.
             let kept = app.recovery.as_ref().is_some_and(|r| !r.failing());
-            let message = if app.saves.busy() && !kept {
-                "closing.work.message_lost"
-            } else {
-                "closing.work.message"
+            let lost = app.saves.busy() && !kept;
+            let files = crate::instance::files_to_open(app);
+            let working = app.saves.busy() || app.export.busy();
+            let (title, message) = match (files > 0, lost) {
+                (true, _) if !working => ("closing.files.title", "closing.files.message"),
+                (true, true) => ("closing.work.title", "closing.work.message_files_lost"),
+                (true, false) => ("closing.work.title", "closing.work.message_files"),
+                (false, true) => ("closing.work.title", "closing.work.message_lost"),
+                (false, false) => ("closing.work.title", "closing.work.message"),
             };
-            (t("closing.work.title"), t(message))
+            let mut args = FluentArgs::new();
+            args.set("count", files);
+            (t(title), t_args(message, &args))
         }
         Modal::ConfirmReplace { path, .. } | Modal::ConfirmExportReplace { path, .. } => {
             let mut args = FluentArgs::new();

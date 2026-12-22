@@ -40,6 +40,12 @@ pub(crate) fn add_lasting_note(
     }
 }
 
+/// Take away the lasting note about `about`, if it shows: it is no longer
+/// true.
+pub(crate) fn remove_lasting_note(notes: &mut Vec<LastingNote>, about: &str) {
+    notes.retain(|n| n.about != about);
+}
+
 /// Show `note` in the status bar after the note already showing, if any
 /// (so none is wiped by the next); a note showing already stays once.
 pub(crate) fn add_note(app: &mut ReasonCraftApp, note: String) {

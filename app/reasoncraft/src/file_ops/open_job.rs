@@ -99,12 +99,17 @@ impl OpenJobs {
         self.pending.iter().any(|p| cli(p.from)) || self.failures.iter().any(|f| cli(f.from))
     }
 
-    /// Whether a file a later launch handed over is being read or waits to
-    /// land: a close must not drop it.
-    // Named for where the opens came from, not a conversion.
-    #[allow(clippy::wrong_self_convention)]
-    pub(crate) fn from_handover(&self) -> bool {
-        (self.pending.iter()).any(|p| p.from == OpenFrom::HandedOver)
+    /// How many files later launches handed over are being read or wait to
+    /// land: a close must not drop them unsaid.
+    pub(crate) fn handed_over(&self) -> usize {
+        let handed = |p: &&Pending| p.from == OpenFrom::HandedOver;
+        self.pending.iter().filter(handed).count()
+    }
+
+    /// Whether a file a later launch handed over is still being read.
+    pub(crate) fn reading_handed_over(&self) -> bool {
+        (self.pending.iter())
+            .any(|p| p.from == OpenFrom::HandedOver && matches!(p.state, State::Reading(_)))
     }
 
     fn next_batch(&mut self) -> u64 {
@@ -251,9 +256,11 @@ fn note_opened(app: &mut ReasonCraftApp, path: &Path, resolved: Option<&Path>) {
 /// Lands the files that were read, in the order their opens started, and
 /// shows why an open failed; while a dialog is open that waits. A tab
 /// showing the file (by any spelling, or a restored copy of it) is only
-/// activated, so its work is never replaced. Run once per frame.
+/// activated, so its work is never replaced. A window close waiting for a
+/// read goes on first. Run once per frame.
 pub fn poll_opens(app: &mut ReasonCraftApp) {
     app.opens.collect();
+    super::go_on_when_done(app);
     while !app.dialog_open() {
         if let Some(f) = app.opens.ready_failure() {
             show_error(app, FileOp::Open, &f.path, &f.err);

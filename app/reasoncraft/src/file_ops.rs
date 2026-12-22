@@ -27,6 +27,7 @@ pub use open::{open_handed_over, open_into_app, open_paths, open_recent, open_wi
 pub use open_job::{OPEN_WAIT, OpenFrom, OpenJobs, poll_opens, start_open, wait_for_opens};
 use save::save_and_report;
 pub use save::{resolve_replace, save_active, save_tab};
+pub(crate) use save_job::snapshot;
 pub use save_job::{SAVE_CLOSE_WAIT, SaveJobs, poll_saves, wait_for_saves};
 
 /// The file extension of ReasonCraft maps.
@@ -61,7 +62,8 @@ pub enum Modal {
         original_changed: bool,
     },
     /// The window is closing, every tab is saved, being saved or discarded,
-    /// and saves or exports are still running: it closes once they finish
+    /// and saves or exports are still running, or a file handed over by a
+    /// later launch is still being read: the close goes on once they finish
     /// (or on Quit anyway).
     WorkRunning,
     /// An export to `path` would replace an existing file that the file
@@ -194,7 +196,7 @@ pub fn request_close_window(app: &mut ReasonCraftApp) {
 
 /// Whether the window is closing: the close was asked for and waits for a
 /// drawn frame or a dialog, a prompt of it is open, it is waiting for
-/// saves or exports, or it was let go.
+/// work in the background, or it was let go.
 pub fn window_closing(app: &ReasonCraftApp) -> bool {
     let prompt = matches!(
         app.modal,
@@ -212,9 +214,10 @@ pub fn window_closing(app: &ReasonCraftApp) -> bool {
 }
 
 /// Ask about the first tab with unsaved work; with none left, close, after
-/// waiting in a dialog for the running saves and exports: closing would
-/// stop them half-way. An error not shown yet stops the close: it shows
-/// once no dialog is open. Every tab is looked at each time, as one that
+/// waiting in a dialog for the running saves and exports (closing would
+/// stop them half-way) and for files handed over that are being read
+/// (nobody would know that they did not open). An error not shown yet
+/// stops the close: it shows once no dialog is open. Every tab is looked at each time, as one that
 /// was clean may have been edited meanwhile. Skipped are a tab whose work
 /// this close discarded, while it is unchanged, and one that is being
 /// written as it is: the close waits for that and looks again.
@@ -233,7 +236,7 @@ fn ask_next(app: &mut ReasonCraftApp) {
             waiting: false,
         });
         app.close_needs_user();
-    } else if app.export.busy() || !app.saves.settled() {
+    } else if work_running(app) {
         app.modal = Some(Modal::WorkRunning);
     } else if app.export.waiting_errors.is_empty() {
         crate::actions::let_go(app);
@@ -242,10 +245,15 @@ fn ask_next(app: &mut ReasonCraftApp) {
     }
 }
 
-/// A window close waiting for saves and exports goes on once all ended.
-/// Run after picking up either.
+/// Whether a window close has to wait for work in the background.
+fn work_running(app: &ReasonCraftApp) -> bool {
+    app.export.busy() || !app.saves.settled() || app.opens.reading_handed_over()
+}
+
+/// A window close waiting for saves, exports and files being read goes on
+/// once all ended. Run after picking up any of them.
 pub(crate) fn go_on_when_done(app: &mut ReasonCraftApp) {
-    if app.modal == Some(Modal::WorkRunning) && !app.export.busy() && app.saves.settled() {
+    if app.modal == Some(Modal::WorkRunning) && !work_running(app) {
         app.modal = None;
         ask_next(app);
     }

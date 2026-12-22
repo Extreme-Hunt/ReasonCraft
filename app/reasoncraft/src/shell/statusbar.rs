@@ -19,7 +19,7 @@ use crate::theme::{CONTROL_H, ThemeChoice, Tokens};
 
 mod notes;
 pub use notes::{LastingNote, NOTE_SECS};
-pub(crate) use notes::{add_lasting_note, add_note, expire_notes};
+pub(crate) use notes::{add_lasting_note, add_note, expire_notes, remove_lasting_note};
 
 /// The height of the bar itself, without the notes above it.
 const BAR_H: f32 = 28.0;
@@ -72,7 +72,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
                     app.pending.push(Action::ShowPanel(Panel::Right));
                 }
                 // Read out as it changes: the Move to… hint, "Saving…",
-                // "Copied", an export done, an autosave that failed.
+                // "Copied", an export done.
                 crate::a11y::live_region(ui, "status_live", |ui| {
                     let right = RIGHT_ROOM + ui.spacing().slider_width;
                     ui.set_max_width((ui.available_width() - right).max(0.0));

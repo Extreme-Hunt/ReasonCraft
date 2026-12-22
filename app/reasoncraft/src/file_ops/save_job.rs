@@ -172,10 +172,10 @@ impl SaveJobs {
     }
 }
 
-/// What a save of `tab` writes. Only the assets the document refers to are
-/// written; the tab keeps the rest, so a redo after the save still finds
+/// What a save or an autosave of `tab` writes. Only the assets the
+/// document refers to are written; the tab keeps the rest, so a redo after the save still finds
 /// its image. The bytes are shared, so nothing large is copied.
-pub(super) fn snapshot(tab: &DocTab) -> Package {
+pub(crate) fn snapshot(tab: &DocTab) -> Package {
     Package {
         doc: tab.doc.clone(),
         assets: tab.assets.clone(),
@@ -296,14 +296,16 @@ pub(super) fn after_dialogs(app: &mut ReasonCraftApp, tab: Uuid, then: AfterSave
 }
 
 /// Carry on with what tab `tab`'s save was part of. A tab changed while
-/// it was being written still has unsaved work: its close asks again.
+/// it was being written still has unsaved work: its close asks again. A
+/// window close goes on whatever became of the tab it was asked for with.
 fn after_save(app: &mut ReasonCraftApp, tab: Uuid, then: AfterSave) {
-    let Some(i) = tab_index(app, tab) else {
-        return;
-    };
     match then {
         AfterSave::Nothing => {}
-        AfterSave::CloseTab => ask_or_close(app, i),
+        AfterSave::CloseTab => {
+            if let Some(i) = tab_index(app, tab) {
+                ask_or_close(app, i);
+            }
+        }
         AfterSave::ContinueWindowClose => ask_next(app),
     }
 }

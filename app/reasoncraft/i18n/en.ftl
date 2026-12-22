@@ -189,6 +189,28 @@ unsaved-waiting_images = Preparing image…
 closing-work-title = Finishing saves and exports
 closing-work-message = Maps are still being saved or exported. The window closes as soon as that is done. Quit anyway stops it.
 closing-work-message_lost = Maps are still being saved, and the recovery folder cannot be used. The window closes as soon as everything is done. If you choose Quit anyway, the maps still being saved are lost.
+closing-work-message_files = Maps are still being saved or exported, and { $count ->
+    [one] a file you opened from another program is
+   *[other] { $count } files you opened from another program are
+} not open yet. The window stays open to show { $count ->
+    [one] it
+   *[other] them
+}. If you choose Quit anyway, the rest is stopped and { $count ->
+    [one] the file is
+   *[other] the files are
+} not opened.
+closing-work-message_files_lost = Maps are still being saved, and the recovery folder cannot be used. Also, { $count ->
+    [one] a file you opened from another program is
+   *[other] { $count } files you opened from another program are
+} not open yet. If you choose Quit anyway, the maps still being saved are lost and { $count ->
+    [one] the file is
+   *[other] the files are
+} not opened.
+closing-files-title = Still opening files
+closing-files-message = { $count ->
+    [one] A file you opened from another program is still being read. The window stays open to show it. If you choose Quit anyway, the file is not opened.
+   *[other] { $count } files you opened from another program are still being read. The window stays open to show them. If you choose Quit anyway, the files are not opened.
+}
 closing-work-waiting = Waiting for it to finish…
 closing-work-quit = Quit anyway
 replace-title = { $file } already exists. Replace it?
@@ -237,11 +259,11 @@ argdown-note-inference_rule_dropped = An inference rule was left out.
 argdown-note-tags_dropped = Tags (#…) were left out.
 argdown-note-undercut_on_statement = An undercut of a statement was read as an objection.
 argdown-note-empty_argument = An argument without premises or text was left out.
-argdown-note-moved_to_parking = An item could not go where the file puts it and is in the parking area.
-argdown-note-relation_dropped = A relation to a conclusion that was left out was left out too; its statement is in the parking area.
+argdown-note-moved_to_parking = An item could not go where the file puts it and is under Not connected now.
+argdown-note-relation_dropped = A relation to a conclusion that was left out was left out too; its statement is under Not connected now.
 argdown-note-link_dropped = A link that is not a safe web or mail link was left out.
 argdown-note-text_cut = Text longer than the map keeps was cut (a box keeps { $max } characters).
-argdown-note-too_deep = A branch nested more than { $max } levels deep is in the parking area.
+argdown-note-too_deep = A branch nested more than { $max } levels deep is under Not connected now.
 
 ## Backstage
 backstage-back = Back
@@ -401,7 +423,7 @@ essay-no_sections = Add reasons or objections under the claim: each one becomes 
 essay-paragraph_for = Paragraph for: { $statement }
 essay-hint = Write this part of the essay
 essay-inactive = Not in the essay right now
-essay-inactive-hint = Text written for items that are parked or no longer part of an argument. It is kept, and counts again when the item returns to the essay.
+essay-inactive-hint = Text written for items that are under Not connected or no longer part of an argument. It is kept, and counts again when the item returns to the essay.
 essay-unplaced = Unplaced notes
 essay-unplaced-hint = Text written for parts of the map that were deleted. Copy it to where it belongs, or remove it.
 essay-copy = Copy text
@@ -465,7 +487,7 @@ check-kind-unsupported = Nothing supports it
 check-kind-empty_category = Empty categories
 check-kind-incomplete_evaluation = Not rated yet
 check-kind-inconsistent_evaluation = Ratings that disagree
-check-kind-not_connected = In the parking area
+check-kind-not_connected = Not connected
 check-help-key_term = Every key word of a statement should come back in the premises of the reason or objection under it (the key-word rule): add a co-premise that covers the missing words. Short words in singular and plural (job, jobs) may be reported even when they are covered.
 check-help-compound = Each box should say one thing. A statement joined by “{ $and }” or “{ $or }” may say two: if you could accept one part and reject the other, it is really two.
 check-help-question = Claims and premises are statements: you can accept or reject them, but not a question.
@@ -473,7 +495,7 @@ check-help-unsupported = Every premise needs support: a reason or a source under
 check-help-empty_category = A main category should have something under it.
 check-help-incomplete_evaluation = Once you start rating, rate every statement, card and source.
 check-help-inconsistent_evaluation = A rating should fit the ratings it rests on.
-check-help-not_connected = Items in the parking area are not part of the argument yet.
+check-help-not_connected = Items under Not connected are not part of the argument yet.
 check-explain-key_term = Missing: { $terms }
 check-explain-compound = Does this say two things (joined by “{ $terms }”)? If you could accept one part and reject the other, split it.
 check-explain-question = This is a question. Write it as a statement you can accept or reject.
@@ -488,7 +510,7 @@ check-explain-inconsistent_evaluation = { $case ->
     [solid] This source is rated solid, but the premise it supports is rejected.
    *[nil] This card is rated nil, but its premises are accepted and nothing objects to it.
 }
-check-explain-not_connected = This is in the parking area. Connect it to the map, or delete it.
+check-explain-not_connected = This is not connected yet. Connect it to the map, or delete it.
 check-card = { $kind }: { $premises }
 building-boxes = Boxes
 building-sources = Sources
@@ -730,8 +752,8 @@ clipboard-empty_item = (empty)
 status-dismiss_note = Dismiss: { $note }
 status-text_cut = Text was cut to 50,000 characters.
 status-open_cut = Some of this file was too large, damaged or unsafe: long texts were shortened and the rest left out. It is open as an unsaved copy, so the file itself stays as it was.
-status-open_repaired = This map had an internal fault and was repaired: check its structure, parts of it may be in the parking area. It is open as an unsaved copy, so the last saved file stays as it was.
-status-open_too_deep = Parts of this map were nested more than { $max } levels deep; they are in the parking area.
+status-open_repaired = This map had an internal fault and was repaired: check its structure, parts of it may be under Not connected. It is open as an unsaved copy, so the last saved file stays as it was.
+status-open_too_deep = Parts of this map were nested more than { $max } levels deep; they are under Not connected now.
 status-too_deep = That would nest the map more than { $max } levels deep.
 status-paste_refused = { $target ->
     [note] Not pasted: nothing can go under a note.
@@ -858,7 +880,7 @@ ribbon-why-claim_has_cards = A claim with reasons or objections takes no categor
 ribbon-why-add_note = Select a box that is not a note to add a note.
 ribbon-why-comment = Select a box to add a comment.
 ribbon-why-whole_card = Select a premise to add a reason or an objection to its whole card.
-ribbon-why-add_source = Select a claim or a premise to add a source to it, or nothing to put it in the parking area.
+ribbon-why-add_source = Select a claim or a premise to add a source to it, or nothing to put it under Not connected.
 profile-not_absolute = REASONCRAFT_PROFILE_DIR ({ $value }) is not an absolute path, so the usual settings and recovery folders are used.
 
 instance-close_stopped = The window stayed open: files were handed to it while it was closing.
