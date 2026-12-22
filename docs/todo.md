@@ -22,9 +22,9 @@
 - [x] Smaller: ~~Recent shows `\?\UNC` paths for network shares~~ (done 2026-11-29); ~~profile warning invisible in GUI builds~~ (done 2026-11-29); ~~per-frame Fluent lookups in the scene~~ (done 2026-11-29); ~~thousands separators~~ (done 2026-11-29)
 - [ ] If a test-run abort ever appears on CI hardware, ruling R2-6 no longer holds
 
-- [x] Published v0.2.1 on 2026-12-21 (built from `0c1a739` on `release`, run 50908852832; provenance on its files, unsigned). Its job `macos (universal, run)` never got a runner, so the DMG's app was not started in CI
-- [x] The files of v0.1.0 and v0.2.0 were rebuilt on 2026-12-21, after the repository moved, by dry runs on their tags (`bdc28eb`, run 50886804907; `31be419`, run 50886798159), and replaced the ones described above. The checksums on the release pages are of the new files, and those have no provenance attestation: only a run on `release` attests
-- [ ] The release workflow's `draft` job ran for v0.2.1 although a macOS job had been cancelled for want of a runner, so its condition does not hold back a draft in that case; let it ask for `success` of every job
+- [x] Published v0.2.1 on 2026-12-21 (built from `0c1a739` on `release`, run 50908852832; provenance on its 19 files, none on `SHA256SUMS.txt`, unsigned)
+- [x] On 2026-12-21, after the repository moved, the tags v0.1.0 and v0.2.0 were moved from the commits above to `bdc28eb` and `31be419`, which differ in app ID, copyright line and URLs. Dry runs on them (50886804907 and 50886798159) built the files that replaced the ones described above. The checksums on the release pages are of the new files, and those have no provenance attestation: only a run on `release` attests
+- [x] v0.2.1 was drafted although `macos (universal, run)` never got a runner, so CI never started that DMG's app. Fixed 2026-12-22: the `draft` job runs only when every job succeeded (ruling RF-12-5)
 - [ ] After the review fixes are merged: look at the first runs of `test (windows-gnu)`, the weekly dependency check and the packaging lint's reproducibility step, which only CI can show, and do a Release dry run (the Linux job now asks git for the commit's date)
 - [ ] Owner: decide on a British English dictionary (its licence is not on `deny.toml`'s list), and on making `test (windows-gnu)` a required check
 - [ ] By hand, from the review fixes: a minimised window comes back when it is closed from the taskbar with unsaved work (Windows, macOS, X11); an exported SVG with images in a browser and in Inkscape

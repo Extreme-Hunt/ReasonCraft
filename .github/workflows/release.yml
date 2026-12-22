@@ -607,12 +607,16 @@ jobs:
           overwrite: true
 
   # SHA256SUMS.txt over every artifact, and on the release branch their
-  # build provenance and a draft release with them. A failed, timed-out or
-  # cancelled job stops it.
+  # build provenance and a draft release with them. It runs only when every
+  # job it needs succeeded: one that failed, timed out, was cancelled, was
+  # skipped or never got a runner stops it. No job here is skipped on
+  # purpose (without signing secrets the jobs still run and succeed), so
+  # there are no exceptions. Do not list the bad results instead: a job
+  # that never got a runner was neither 'failure' nor 'cancelled' there.
   draft:
     name: checksums and draft release
     needs: [version, windows-build, windows, windows-run, macos-build, macos, macos-run, linux, flatpak, wayland]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    if: ${{ success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

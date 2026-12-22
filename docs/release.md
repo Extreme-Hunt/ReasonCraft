@@ -72,7 +72,7 @@ pwsh packaging/windows/package.ps1 -Arch x64     # also x86 and arm64
 ```
 
 The script builds the exe with a static C runtime (`+crt-static`), checks it, signs it (see [Signing](#signing)), builds the licence page (`cargo xtask licence-rtf`) and the MSI (`wix build`), checks the MSI's install policy and its licence and finish pages (`check-licence-page.ps1`: the licence page with both licences, the finish page's Finish starting the app; MSI tables only), signs the MSI and writes the portable zip (`reasoncraft.exe`, `README.md`, the licences and `THIRD-PARTY.md`).
-Before packaging, `pe-checks.ps1` refuses an exe whose PE machine is not the `-Arch` asked for, whose subsystem is not GUI, or that imports the C runtime (`vcruntime*`, `msvcp*`, `api-ms-win-crt-*`, and `msvcrt.dll`, which a GNU build imports), so the zip needs no Visual C++ redistributable, or whose `DependentLoadFlags` lack `0x800` (System32 only, set by `app/reasoncraft/build.rs`): with `SetDefaultDllDirectories` at the start of `main`, no DLL planted in the folder of an opened file or of the exe is ever loaded.
+Before packaging, `pe-checks.ps1` refuses an exe whose PE machine is not the `-Arch` asked for, whose subsystem is not GUI, or that imports the C runtime (`vcruntime*`, `msvcp*`, `api-ms-win-crt-*`, and `msvcrt.dll`; a GNU build imports one of the last two, depending on its MinGW-w64's C runtime), so the zip needs no Visual C++ redistributable, or whose `DependentLoadFlags` lack `0x800` (System32 only, set by `app/reasoncraft/build.rs`): with `SetDefaultDllDirectories` at the start of `main`, no DLL planted in the folder of an opened file or of the exe is ever loaded.
 `-BuildOnly` builds the exe, writes the licence page (`licence.rtf`) next to it and stops; `-SkipBuild` packages that build and runs no cargo, nor anything the build made; `-BinDir <folder>` (with `-SkipBuild`) takes `reasoncraft.exe` and `licence.rtf` from another folder.
 The release workflow builds in one job without the signing secrets, uploads the exe and `licence.rtf`, and signs and packages them in another job (`-SkipBuild -BinDir`, from a fresh checkout), so no build script, proc macro or built program ever runs where the secrets are.
 `packaging/windows/run-from-zip.ps1 -Zip <zip> -Version <v>` unpacks a portable zip and checks that its `reasoncraft.exe --version` prints `ReasonCraft <v>` (the workflow runs it on every zip in a job of its own, without secrets, arm64 on a `windows-11-arm` runner).
@@ -272,7 +272,7 @@ For a dry run, start the release workflow by hand (workflow_dispatch) on any bra
 On `release` the version input must stay empty: the workflow refuses it, because the draft's tag would then not match the commit's `Cargo.toml`.
 
 Users can check where a published file was built: `gh attestation verify <file> --repo Extreme-Hunt/ReasonCraft` (GitHub CLI 2.49 or later) confirms that this repository's release workflow built it, from which commit, and that it is unchanged.
-The files of 0.1.0 and 0.2.0 have no provenance: they were rebuilt from their tags on 2026-12-21 by dry runs, which attest nothing, and replaced the first files.
+The files of 0.1.0 and 0.2.0 have no provenance: on 2026-12-21 their tags were moved to commits with the new app ID, copyright line and URLs, and dry runs on those tags, which attest nothing, built the files that replaced the first ones.
 
 ## Continuous integration
 
@@ -290,7 +290,7 @@ The files of 0.1.0 and 0.2.0 have no provenance: they were rebuilt from their ta
   Every job has a time limit, and every checkout leaves no credentials behind (`persist-credentials: false`).
 
 The workflows are self-contained: they use no reusable workflow and nothing outside this repository.
-Every release job has a time limit (`timeout-minutes`; the macOS signing job 90 minutes, for two notarizations), and the draft is made only when every job succeeded.
+Every release job has a time limit (`timeout-minutes`; the macOS signing job 90 minutes, for two notarizations), and the draft is made only when every job succeeded: one that failed, was cancelled or skipped, or never got a runner stops it (ruling RF-12-5). Then use "Re-run failed jobs" on the run.
 Their actions are pinned to commit SHAs, with the release tag in a comment; to upgrade one, look up the new tag's commit (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`).
 
 ### Compatibility with the Craft suite's reusable workflow
