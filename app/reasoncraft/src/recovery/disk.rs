@@ -5,6 +5,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
+use jiff::Timestamp;
 use reasoncraft_core::{Package, Uuid, file};
 
 use super::{RecoveredDoc, RecoveryMeta};
@@ -71,10 +72,11 @@ pub(super) fn write_entry(
 }
 
 /// Remove `tab_key`'s files from `folder`; `tidy`: then remove an orphan's
-/// folder if it is empty and its lock can be taken.
+/// folder if it is empty and its lock can be taken. The copy goes first: on
+/// its own it would be offered, its metadata alone is not.
 pub(super) fn remove_entry(folder: &Path, tab_key: Uuid, tidy: bool) -> io::Result<()> {
-    remove_file(&folder.join(format!("{tab_key}.json")))?;
     remove_file(&folder.join(format!("{tab_key}.rcraft")))?;
+    remove_file(&folder.join(format!("{tab_key}.json")))?;
     if tidy && let Some(lock) = take_lock(folder) {
         remove_if_empty(folder, lock);
     }
@@ -104,8 +106,8 @@ pub(super) fn take_lock(folder: &Path) -> Option<File> {
     Some(lock)
 }
 
-/// The autosaved documents in `folder`: each `<tab_key>.json` whose meta
-/// reads and whose `.rcraft` exists.
+/// The autosaved documents in `folder`: each `<tab_key>.rcraft`, also one
+/// whose metadata is gone or cannot be read (that gets a stand-in).
 pub(super) fn entries(folder: &Path, session: Uuid) -> Vec<RecoveredDoc> {
     let Ok(files) = fs::read_dir(folder) else {
         return Vec::new();
@@ -113,33 +115,48 @@ pub(super) fn entries(folder: &Path, session: Uuid) -> Vec<RecoveredDoc> {
     files
         .flatten()
         .filter_map(|file| {
-            let path = file.path();
-            if path.extension()? != "json" {
+            let package = file.path();
+            if package.extension()? != "rcraft" || !package.is_file() {
                 return None;
             }
-            let tab_key = path.file_stem()?.to_str()?.parse().ok()?;
-            let meta = serde_json::from_slice(&fs::read(&path).ok()?).ok()?;
-            let package = path.with_extension("rcraft");
-            package.is_file().then_some(RecoveredDoc {
+            let tab_key = package.file_stem()?.to_str()?.parse().ok()?;
+            let stored = fs::read(package.with_extension("json")).ok();
+            let meta = stored.and_then(|m| serde_json::from_slice(&m).ok());
+            Some(RecoveredDoc {
                 session,
                 tab_key,
-                meta,
+                meta_lost: meta.is_none(),
+                meta: meta.unwrap_or_else(|| stand_in(&package)),
                 package,
             })
         })
         .collect()
 }
 
+/// Metadata for the copy `package`, whose own is lost: a general title,
+/// no file (so it is restored untitled), and when the copy was written.
+fn stand_in(package: &Path) -> RecoveryMeta {
+    let written = super::file_mtime(package).and_then(|t| Timestamp::try_from(t).ok());
+    RecoveryMeta {
+        original: None,
+        original_mtime: None,
+        title: crate::i18n::t("recovery.no_title"),
+        saved_at: written.unwrap_or_else(Timestamp::now),
+    }
+}
+
 /// Remove an orphaned session folder, whose `lock` is held, when only its
-/// lock file and leftover temp files are in it. The lock file goes last.
+/// lock file, leftover temp files and metadata without a copy are in it. The lock file goes last.
 pub(super) fn remove_if_empty(folder: &Path, lock: File) {
     let Ok(files) = fs::read_dir(folder) else {
         return;
     };
     let leftovers: Vec<PathBuf> = files.flatten().map(|f| f.path()).collect();
-    let only_leftovers = leftovers
-        .iter()
-        .all(|p| is_lock_file(p) || p.extension().is_some_and(|e| e == "tmp"));
+    let leftover = |p: &Path| match p.extension() {
+        Some(e) if e == "json" => !p.with_extension("rcraft").exists(),
+        e => is_lock_file(p) || e.is_some_and(|e| e == "tmp"),
+    };
+    let only_leftovers = leftovers.iter().all(|p| leftover(p));
     if !only_leftovers {
         return;
     }

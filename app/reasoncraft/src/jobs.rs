@@ -134,6 +134,12 @@ impl Queue {
     }
 }
 
+/// Runs one piece of a worker's work. A panic in it is the error, so the
+/// worker goes on with the next piece; what the work owned is gone.
+pub(crate) fn catch<T>(work: impl FnOnce() -> T) -> std::thread::Result<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+}
+
 /// Starts a worker that runs the tasks it is sent until the sender is
 /// dropped. A task that panics loses only its own result (its job reads
 /// [`JobState::Lost`]); the worker goes on with the next.
@@ -141,7 +147,7 @@ fn start_worker() -> Sender<Task> {
     let (tx, rx) = mpsc::channel::<Task>();
     std::thread::spawn(move || {
         for task in rx {
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(task));
+            let _ = catch(task);
         }
     });
     tx

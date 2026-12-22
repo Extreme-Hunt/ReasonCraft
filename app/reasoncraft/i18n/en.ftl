@@ -188,6 +188,7 @@ unsaved-cancel = Cancel
 unsaved-waiting_images = Preparing image…
 closing-work-title = Finishing saves and exports
 closing-work-message = Maps are still being saved or exported. The window closes as soon as that is done. Quit anyway stops it.
+closing-work-message_lost = Maps are still being saved, and the recovery folder cannot be used. The window closes as soon as everything is done. If you choose Quit anyway, the maps still being saved are lost.
 closing-work-waiting = Waiting for it to finish…
 closing-work-quit = Quit anyway
 replace-title = { $file } already exists. Replace it?
@@ -298,6 +299,8 @@ recovery-title = Restore unsaved work?
 recovery-message = ReasonCraft did not close normally last time. These documents had unsaved changes:
 recovery-entry = { $title } ({ $file }), autosaved { $time }
 recovery-never_saved = never saved
+recovery-no_title = Map without details
+recovery-file_unknown = file unknown
 recovery-restore_all = Restore all
 recovery-discard_all = Discard all
 recovery-later = Decide later
@@ -305,6 +308,7 @@ recovery-tab_title = { $name } (recovered)
 recovery-original_changed = The file changed since you opened or last saved it. Replacing it overwrites those changes.
 recovery-unavailable = Autosave is off: the recovery folder cannot be used.
 recovery-session_gone = the recovery session folder is gone
+recovery-worker_fault = an internal fault
 recovery-write_failed = Autosave could not write a copy: { $detail }. It tries again at the next autosave.
 
 ## Document page

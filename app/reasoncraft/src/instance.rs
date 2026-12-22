@@ -22,6 +22,7 @@ use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 
 mod protocol;
+pub(crate) use protocol::{path_bytes, path_from_bytes};
 #[cfg(unix)]
 mod unix;
 #[cfg(unix)]

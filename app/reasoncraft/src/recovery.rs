@@ -4,11 +4,13 @@
 
 mod disk;
 mod folder;
+mod meta;
 mod orphans;
 mod prompt;
 mod session;
 mod store;
 
+pub use meta::RecoveryMeta;
 pub use orphans::Orphans;
 pub use prompt::RecoveryChoice;
 pub(crate) use prompt::{defer_offer, offer, resolve};
@@ -16,7 +18,9 @@ pub(crate) use prompt::{defer_offer, offer, resolve};
 pub(crate) use session::autosave_tab;
 pub use session::tick;
 pub(crate) use session::{due_in, file_mtime, forget, shutdown};
-pub use store::{PackageSnapshot, RecoveredDoc, RecoveryMeta, RecoveryStore, WriteFailure};
+pub use store::{PackageSnapshot, RecoveredDoc, RecoveryStore, WriteFailure};
 
+#[cfg(test)]
+mod damage_tests;
 #[cfg(test)]
 mod tests;
