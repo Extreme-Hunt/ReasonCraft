@@ -3,7 +3,8 @@
 
 use std::time::{Duration, Instant};
 
-use super::{MAX_ARGDOWN_BYTES, from_argdown};
+use super::{MAX_ARGDOWN_BYTES, from_argdown, to_argdown};
+use crate::{CardKind, Document, Parent};
 
 /// `head` followed by `unit` repeated to just under the size limit.
 fn fill(head: &str, unit: &str) -> String {
@@ -11,12 +12,12 @@ fn fill(head: &str, unit: &str) -> String {
     format!("{head}{}", unit.repeat(n))
 }
 
-/// The shortest of five imports of `src`: the least disturbed by whatever
+/// The shortest of five runs of `work`: the least disturbed by whatever
 /// else the machine does.
-fn best(src: &str) -> Duration {
+fn best(work: impl Fn()) -> Duration {
     let run = || {
         let start = Instant::now();
-        let _ = from_argdown(src);
+        work();
         start.elapsed()
     };
     (0..5).map(|_| run()).min().unwrap_or_default()
@@ -106,7 +107,29 @@ fn refused_relations_at_depth_are_linear() {
     // The same length of text, 48 times as deep (just within the import's
     // box limit): about as fast, unless every refused relation walks up the
     // levels above it.
-    let (shallow, deep) = (best(&nested(100)), best(&nested(4_800)));
+    let time = |levels| {
+        let src = nested(levels);
+        best(|| drop(from_argdown(&src)))
+    };
+    let (shallow, deep) = (time(100), time(4_800));
     let ratio = deep.as_secs_f64() / shallow.as_secs_f64();
     assert!(ratio < 2.0, "{shallow:?} at 100 levels, {deep:?} at 4,800");
+}
+
+/// Eight times the boxes with one text take about eight times as long to
+/// write, where trying every number for each title takes 64 times.
+#[test]
+#[ignore = "timing: run in release"]
+fn titles_of_the_same_text_are_linear() {
+    let time = |n: usize| {
+        let mut doc = Document::new("Claim");
+        for _ in 0..n {
+            doc.add_card(Parent::Box(doc.root), CardKind::Reason, "Same")
+                .unwrap();
+        }
+        best(|| drop(to_argdown(&doc)))
+    };
+    let (few, many) = (time(500), time(4_000));
+    let ratio = many.as_secs_f64() / few.as_secs_f64();
+    assert!(ratio < 24.0, "{few:?} for 500, {many:?} for 4,000");
 }
