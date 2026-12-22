@@ -284,6 +284,8 @@ pub fn resolve_unsaved(app: &mut ReasonCraftApp, choice: UnsavedChoice) {
 #[cfg(test)]
 mod close_tests;
 #[cfg(test)]
+mod disk_tests;
+#[cfg(test)]
 mod image_tests;
 #[cfg(test)]
 mod open_tests;

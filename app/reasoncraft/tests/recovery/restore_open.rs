@@ -24,7 +24,7 @@ fn restore_takes_the_place_of_its_open_file() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
-    wait(&app);
+    wait(&mut app);
     assert_eq!(app.tabs.len(), 2, "no second tab for the same file");
     assert_eq!(app.active, 0);
     let tab = app.active_tab();
@@ -62,7 +62,7 @@ fn a_restored_copy_that_was_cut_opens_as_an_unsaved_copy() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
-    wait(&app);
+    wait(&mut app);
     let tab = app.active_tab();
     assert_eq!(tab.path, None, "a save never overwrites the file unasked");
     assert!(tab.is_dirty());
@@ -88,7 +88,7 @@ fn a_restored_copy_is_not_replaced_by_a_late_open() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
-    wait(&app);
+    wait(&mut app);
     hold.release();
     wait_for_opens(&mut app);
     assert!(!app.opens.pending());
@@ -138,4 +138,48 @@ fn an_open_note_follows_the_startup_note() {
     wait_for_opens(&mut app);
     let cut = reasoncraft::i18n::t("status.open_cut");
     assert_eq!(app.status_note, Some(format!("Startup note. {cut}")));
+}
+
+/// Restoring reads the copy and resolves its file's path on a worker, as
+/// either may be on a disk that does not answer; the tab lands later.
+#[test]
+fn restoring_happens_off_the_ui_thread() {
+    let rec = tempfile::tempdir().unwrap();
+    let docs = tempfile::tempdir().unwrap();
+    let path = docs.path().join("robots.rcraft");
+    crash_with_edited_file(rec.path(), &path);
+    let mut app = app_with_recovery(rec.path());
+    let orphan = offered(&app)[0].package.clone();
+    actions::apply(
+        &mut app,
+        Action::ResolveRecovery(RecoveryChoice::RestoreAll),
+    );
+    assert!(app.background_busy());
+    assert_eq!(app.active_tab().path, None, "nothing landed yet");
+    // Another start meanwhile is not offered the copy.
+    assert!(app_with_recovery(rec.path()).modal.is_none());
+    assert!(orphan.is_file());
+    recovery::wait_for_restore(&mut app);
+    let tab = app.active_tab();
+    assert_eq!(tab.path.as_deref(), Some(path.as_path()));
+    assert_eq!(tab.resolved_path, path.canonicalize().ok());
+}
+
+/// Quitting before the restored maps landed loses nothing: the next start
+/// offers them again.
+#[test]
+fn a_close_during_a_restore_leaves_the_copies() {
+    let rec = tempfile::tempdir().unwrap();
+    let docs = tempfile::tempdir().unwrap();
+    crash_with_edited_file(rec.path(), &docs.path().join("robots.rcraft"));
+    let mut app = app_with_recovery(rec.path());
+    actions::apply(
+        &mut app,
+        Action::ResolveRecovery(RecoveryChoice::RestoreAll),
+    );
+    actions::apply(&mut app, Action::CloseWindow);
+    assert!(app.close_confirmed());
+    recovery::wait_for_restore(&mut app);
+    drop(app);
+    assert_eq!(offered(&app_with_recovery(rec.path())).len(), 1);
 }

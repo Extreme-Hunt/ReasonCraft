@@ -40,7 +40,13 @@ pub fn open(path: &Path) -> Result<Document, FileError> {
 /// is not the content key of their bytes are left out, and so is any entry
 /// but the document whose bytes are damaged (the image shows as missing).
 pub fn open_package(path: &Path) -> Result<Package, FileError> {
-    open_package_with_limits(path, MAX_DOCUMENT_BYTES, MAX_ASSET_BYTES, MAX_TOTAL_BYTES)
+    open_package_file(File::open(path)?)
+}
+
+/// [`open_package`] of a file the caller opened (to read its modification
+/// time first, say).
+pub fn open_package_file(file: File) -> Result<Package, FileError> {
+    read_with_limits(file, MAX_DOCUMENT_BYTES, MAX_ASSET_BYTES, MAX_TOTAL_BYTES)
 }
 
 /// Why an entry was not read.
@@ -117,15 +123,14 @@ fn key_matches(key: &str, bytes: &[u8]) -> bool {
         .is_some_and(|(_, ext)| asset_key(ext, bytes) == key)
 }
 
-/// [`open_package`] with explicit caps on the uncompressed document, each
-/// image asset and the total.
-pub(super) fn open_package_with_limits(
-    path: &Path,
+/// [`open_package_file`] with explicit caps on the uncompressed document,
+/// each image asset and the total.
+pub(super) fn read_with_limits(
+    file: File,
     doc_limit: u64,
     asset_limit: u64,
     total_limit: u64,
 ) -> Result<Package, FileError> {
-    let file = File::open(path)?;
     let mut zip = zip::ZipArchive::new(file).map_err(|e| match e {
         ZipError::Io(e) => FileError::Io(e),
         _ => FileError::NotAReasonCraftFile,

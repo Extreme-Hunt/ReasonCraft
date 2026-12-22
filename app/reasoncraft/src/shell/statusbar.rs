@@ -153,7 +153,8 @@ fn job_status(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens) {
     let images: usize = app.tabs.iter().map(|t| t.pending_images.len()).sum();
     let exports = app.export.running();
     let saving = app.saves.busy();
-    let opening = app.opens.busy();
+    let restoring = app.restoring.as_ref().is_some_and(|r| r.busy());
+    let opening = app.opens.busy() || restoring;
     if exports + images > 0 || saving || opening {
         ui.add_space(16.0);
         ui.add(egui::Spinner::new().size(12.0).color(tk.accent));

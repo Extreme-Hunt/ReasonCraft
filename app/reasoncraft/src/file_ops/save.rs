@@ -141,7 +141,9 @@ fn start(app: &mut ReasonCraftApp, i: usize, path: PathBuf, over: Overwrite, the
 
 /// Tab `i` was just saved: its file goes first in the recent files.
 pub(super) fn note_saved(app: &mut ReasonCraftApp, i: usize) {
-    if let Some(path) = app.tabs.get(i).and_then(|t| t.path.clone()) {
-        app.settings.push_recent(&path);
+    if let Some(tab) = app.tabs.get(i)
+        && let Some(path) = &tab.path
+    {
+        (app.settings).push_recent(path, tab.resolved_path.as_deref());
     }
 }

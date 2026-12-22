@@ -22,13 +22,15 @@ const RETRY: Option<u64> = Some(u64::MAX);
 
 /// Run once per frame with the time `now` (seconds, see
 /// [`crate::app::Clock`]). Shows a recovery
-/// prompt that waited for another message to close, and notes failed
+/// prompt that waited for another message to close, lands restored maps,
+/// and notes failed
 /// writes (their tabs are written again next time). Removes the copies
 /// of tabs that became clean; when the interval has passed since the last
 /// autosave, snapshots every tab whose unsaved work changed since its last
 /// copy and hands it to the worker. Never waits for the disk.
 pub fn tick(app: &mut ReasonCraftApp, now: f64) {
     super::prompt::resume_offer(app);
+    super::restore::poll(app);
     let Some(store) = &app.recovery else {
         return;
     };

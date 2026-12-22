@@ -21,11 +21,11 @@ fn autosave_writes_after_interval() {
     set_claim(&mut app, "Robots help");
     recovery::tick(&mut app, 10.0);
     recovery::tick(&mut app, 30.0);
-    wait(&app);
+    wait(&mut app);
     let copy = recovery_file(&app, 0);
     assert!(!copy.exists(), "nothing before the interval");
     recovery::tick(&mut app, 56.0);
-    wait(&app);
+    wait(&mut app);
     assert!(copy.is_file());
     assert!(copy.with_extension("json").is_file());
     assert_eq!(root_text(&copy), "Robots help");
@@ -54,7 +54,7 @@ fn clean_close_removes_recovery() {
     assert!(copy.is_file());
     actions::apply(&mut app, Action::CloseTab(0));
     actions::apply(&mut app, Action::ResolveUnsaved(UnsavedChoice::Discard));
-    wait(&app);
+    wait(&mut app);
     assert!(!copy.exists());
     assert!(!copy.with_extension("json").exists());
 }
@@ -69,7 +69,7 @@ fn undo_to_saved_state_removes_recovery() {
     assert!(copy.is_file());
     actions::apply(&mut app, Action::Undo);
     recovery::tick(&mut app, 50.0);
-    wait(&app);
+    wait(&mut app);
     assert!(!copy.exists());
 }
 
@@ -87,7 +87,7 @@ fn save_removes_recovery() {
     reasoncraft::file_ops::wait_for_saves(&mut app);
     assert!(!app.tabs[0].is_dirty());
     recovery::tick(&mut app, 50.0);
-    wait(&app);
+    wait(&mut app);
     assert!(!copy.exists());
 }
 
@@ -128,7 +128,7 @@ fn autosave_interval_clamped() {
     set_claim(&mut app, "Robots help");
     autosave(&mut app, 0.0);
     recovery::tick(&mut app, 1000.0);
-    wait(&app);
+    wait(&mut app);
     assert!(!recovery_file(&app, 0).exists());
 }
 
@@ -149,7 +149,7 @@ fn autosave_never_blocks_ui() {
     assert!(app.recovery.as_ref().unwrap().busy());
     assert!(!copy.exists());
     hold.release();
-    wait(&app);
+    wait(&mut app);
     assert!(!app.recovery.as_ref().unwrap().busy());
     assert!(copy.is_file());
 }
@@ -213,7 +213,7 @@ fn failed_write_is_noted_and_retried() {
     // Once the folder works again, the next autosave writes the copy.
     app.recovery.as_mut().unwrap().set_fail_writes(false);
     recovery::tick(&mut app, 100.0);
-    wait(&app);
+    wait(&mut app);
     assert!(copy.is_file());
     assert_eq!(root_text(&copy), "Robots help");
 }

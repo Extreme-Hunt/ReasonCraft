@@ -34,7 +34,7 @@ fn restore_opens_dirty_tab_with_original_path() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
-    wait(&app);
+    wait(&mut app);
     assert!(app.modal.is_none());
     assert_eq!(app.tabs.len(), 1, "the untouched start tab is reused");
     let tab = app.active_tab();
@@ -65,6 +65,7 @@ fn restored_doc_saves_without_asking_when_original_unchanged() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
+    wait(&mut app);
     actions::apply(&mut app, Action::Save);
     reasoncraft::file_ops::wait_for_saves(&mut app);
     assert!(app.modal.is_none());
@@ -94,6 +95,7 @@ fn restored_doc_save_asks_when_original_changed() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
+    wait(&mut app);
     let mut h = harness(app);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::S);
     h.run();
@@ -125,7 +127,7 @@ fn discard_all_removes_files() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::DiscardAll),
     );
-    wait(&app);
+    wait(&mut app);
     assert!(app.modal.is_none());
     assert_eq!(app.tabs.len(), 1);
     assert!(!app.tabs[0].is_dirty());
@@ -166,7 +168,8 @@ fn recovery_prompt_lists_documents_and_restores() {
     h.get_by_label(&t("recovery.discard_all"));
     h.get_by_label(&t("recovery.later"));
     h.get_by_label(&t("recovery.restore_all")).click();
-    h.run();
+    h.run_steps(2);
+    settle(&mut h);
     assert!(h.state().modal.is_none());
     assert_eq!(h.state().active_tab().title(), "robots (recovered) •");
 }
@@ -225,6 +228,7 @@ fn file_changed_before_first_autosave_still_asks() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
+    wait(&mut app);
     actions::apply(&mut app, Action::Save);
     reasoncraft::file_ops::wait_for_saves(&mut app);
     assert!(matches!(
@@ -267,7 +271,7 @@ fn restore_keeps_the_orphan_when_its_new_copy_fails() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
-    wait(&app);
+    wait(&mut app);
     assert_eq!(
         app.active_tab().doc.boxes[&app.active_tab().doc.root].text,
         "Edited"
@@ -291,7 +295,7 @@ fn unreadable_copy_is_named_by_its_document_and_kept() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
-    wait(&app);
+    wait(&mut app);
     match &app.modal {
         Some(Modal::Error { title, .. }) => assert!(title.contains("robots"), "{title}"),
         other => panic!("expected an error, got {other:?}"),
@@ -311,13 +315,13 @@ fn retry_keeps_then_discard() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
-    wait(&app);
+    wait(&mut app);
     recovery::tick(&mut app, 0.0);
     assert!(orphan.is_file());
     // The folder works again: the retried copy still replaces the orphan.
     app.recovery.as_mut().unwrap().set_fail_writes(false);
     recovery::tick(&mut app, 47.0);
-    wait(&app);
+    wait(&mut app);
     assert_eq!(root_text(&recovery_file(&app, 0)), "Edited");
     assert!(
         !orphan.exists(),
@@ -349,7 +353,7 @@ fn relative_original_path_restores_untitled() {
         &mut app,
         Action::ResolveRecovery(RecoveryChoice::RestoreAll),
     );
-    wait(&app);
+    wait(&mut app);
     let tab = app.active_tab();
     assert_eq!(tab.doc.boxes[&tab.doc.root].text, "Edited");
     assert_eq!(tab.path, None);
@@ -379,7 +383,8 @@ fn recovery_prompt_enter_restores() {
     let mut h = harness(app_with_recovery(rec.path()));
     assert!(matches!(h.state().modal, Some(Modal::Recover(_))));
     h.key_press(egui::Key::Enter);
-    h.run();
+    h.run_steps(2);
+    settle(&mut h);
     assert!(h.state().modal.is_none(), "Enter answered");
     assert!(
         h.state()
@@ -415,7 +420,7 @@ fn a_repaired_copy_restores_untitled_with_a_note() {
     let mut app = app_with_recovery(rec.path());
     let restore = Action::ResolveRecovery(RecoveryChoice::RestoreAll);
     actions::apply(&mut app, restore);
-    wait(&app);
+    wait(&mut app);
     assert!(app.modal.is_none(), "{:?}", app.modal);
     let tab = app.active_tab();
     assert_eq!(tab.doc.parking, [reasoncraft_core::Item::Box(lost)]);

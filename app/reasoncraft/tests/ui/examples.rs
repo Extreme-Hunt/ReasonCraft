@@ -149,12 +149,12 @@ fn recent_files_capped_and_deduplicated() {
     let maps = std::env::temp_dir().join("maps");
     let path = |i: usize| maps.join(format!("{i}.rcraft"));
     for i in 0..MAX_RECENT + 2 {
-        s.push_recent(&path(i));
+        s.push_recent(&path(i), None);
     }
     assert_eq!(s.recent_files.len(), MAX_RECENT);
     assert_eq!(s.recent_files[0], path(MAX_RECENT + 1), "newest first");
     assert!(!s.recent_files.contains(&path(0)), "the oldest go");
-    s.push_recent(&path(5));
+    s.push_recent(&path(5), None);
     assert_eq!(s.recent_files[0], path(5));
     assert_eq!(s.recent_files.len(), MAX_RECENT, "no duplicates");
     assert_eq!(s.recent_files.iter().filter(|p| **p == path(5)).count(), 1);
@@ -163,20 +163,22 @@ fn recent_files_capped_and_deduplicated() {
     std::fs::create_dir(dir.path().join("sub")).unwrap();
     let file = dir.path().join("same.rcraft");
     std::fs::write(&file, b"x").unwrap();
-    s.push_recent(&file);
-    s.push_recent(&dir.path().join("sub").join("..").join("same.rcraft"));
+    let on_disk = file.canonicalize().unwrap();
+    s.push_recent(&file, Some(&on_disk));
+    let other_spelling = dir.path().join("sub").join("..").join("same.rcraft");
+    s.push_recent(&other_spelling, Some(&on_disk));
     let same = |p: &PathBuf| p.file_name() == file.file_name();
     assert_eq!(s.recent_files.iter().filter(|p| same(p)).count(), 1);
     // Stored resolved, in the spelling people know (no `\\?\` on Windows).
     let stored = s.recent_files[0].to_string_lossy().into_owned();
     assert!(!stored.starts_with(r"\\?\"), "{stored}");
     assert!(!stored.contains(".."), "{stored}");
-    s.push_recent(&file);
+    s.push_recent(&file, Some(&on_disk));
     assert_eq!(s.recent_files.iter().filter(|p| same(p)).count(), 1);
     // A path the settings cannot store (not UTF-8) is left out, and one
     // put in the list anyway is not written: the rest still saves.
     let odd = non_utf8_path();
-    s.push_recent(&odd);
+    s.push_recent(&odd, None);
     assert!(!s.recent_files.contains(&odd));
     let mut written = s.clone();
     written.recent_files.insert(0, odd);
@@ -186,7 +188,7 @@ fn recent_files_capped_and_deduplicated() {
         .expect("the settings were written");
     assert_eq!(back.recent_files, s.recent_files);
     // A relative path (from the command line) is kept as an absolute one.
-    s.push_recent(Path::new("relative.rcraft"));
+    s.push_recent(Path::new("relative.rcraft"), None);
     assert!(s.recent_files[0].is_absolute());
 
     // A list of another shape (a hand-edited file) is dropped alone.

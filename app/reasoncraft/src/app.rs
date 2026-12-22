@@ -103,6 +103,8 @@ pub struct ReasonCraftApp {
     pub(crate) autosave_clock: Option<f64>,
     /// The recovery prompt, waiting for another message to be closed first.
     pub(crate) recovery_offer: Option<crate::recovery::Orphans>,
+    /// The maps being restored after a crash.
+    pub(crate) restoring: Option<crate::recovery::Restoring>,
     /// The export or page setup dialog, when open.
     pub export_dialog: Option<ExportDialog>,
     /// The page the Text panel's Help tab shows.
@@ -172,6 +174,7 @@ impl ReasonCraftApp {
             clock: Clock::default(),
             autosave_clock: None,
             recovery_offer: None,
+            restoring: None,
             export_dialog: None,
             help: crate::help::HelpState::default(),
             panes: shell::panes::Panes::default(),
@@ -291,6 +294,7 @@ impl ReasonCraftApp {
             || self.saves.busy()
             || self.opens.busy()
             || self.spell.busy()
+            || self.restoring.as_ref().is_some_and(|r| r.busy())
             || self.recovery.as_ref().is_some_and(|r| r.busy())
     }
 

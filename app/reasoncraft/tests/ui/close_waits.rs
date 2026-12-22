@@ -13,6 +13,7 @@ use reasoncraft::export::{ExportFormat, ExportOptions, ExportRequest, PageSetup}
 use reasoncraft::file_ops::{FakeDialogs, Modal};
 use reasoncraft::i18n::t;
 use reasoncraft::jobs::Hold;
+use reasoncraft::recovery::RecoveryStore;
 use reasoncraft_core::{CardKind, Document, Item, NodeId, Parent, file};
 
 use crate::common::H;
@@ -66,6 +67,8 @@ fn close_while_exporting(fake: &FakeDialogs, file: PathBuf) -> (H, Hold) {
     );
     h.get_by_label(&t("closing.work.waiting"));
     h.get_by_label(&t("closing.work.quit"));
+    // No map is at stake, so there is nothing to say about recovery.
+    h.get_by_label(&t("closing.work.message"));
     (h, hold)
 }
 
@@ -116,6 +119,47 @@ fn window_close_waits_for_a_running_save() {
     hold.release();
     step_until(&mut h, ReasonCraftApp::close_confirmed, "the close");
     assert!(file.is_file());
+}
+
+/// Quit anyway keeps a recovery copy of a map still being saved. Where no
+/// recovery folder can be used, the dialog says that the map is lost.
+#[test]
+fn the_dialog_says_when_quitting_loses_the_maps_being_saved() {
+    #[derive(Debug, PartialEq)]
+    enum Folder {
+        Usable,
+        Missing,
+        Failing,
+    }
+    for folder in [Folder::Usable, Folder::Missing, Folder::Failing] {
+        let dir = tempfile::tempdir().unwrap();
+        let fake = FakeDialogs::default();
+        fake.set_save(dir.path().join("map.rcraft"));
+        let mut app = ReasonCraftApp::new_for_test_with(Box::new(fake));
+        if folder != Folder::Missing {
+            let mut store = RecoveryStore::open(dir.path().join("recovery")).unwrap();
+            store.set_fail_writes(folder == Folder::Failing);
+            app.recovery = Some(store);
+        }
+        let hold = Hold::default();
+        app.saves.hold = Some(hold.clone());
+        // An autosave, before the save is asked for.
+        app.tabs[0].edit(|d| d.set_text(d.root, "Robots")).unwrap();
+        reasoncraft::recovery::tick(&mut app, 0.0);
+        reasoncraft::recovery::tick(&mut app, 46.0);
+        if let Some(store) = &app.recovery {
+            store.wait_idle();
+        }
+        let mut h = harness(app);
+        h.state_mut().push(Action::SaveAs);
+        h.step();
+        h.state_mut().push(Action::CloseWindow);
+        h.run_steps(3);
+        assert_eq!(h.state().modal, Some(Modal::WorkRunning));
+        let lost = h.query_by_label(&t("closing.work.message_lost")).is_some();
+        assert_eq!(lost, folder != Folder::Usable, "{folder:?}");
+        hold.release();
+    }
 }
 
 #[test]

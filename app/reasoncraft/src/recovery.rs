@@ -7,6 +7,7 @@ mod folder;
 mod meta;
 mod orphans;
 mod prompt;
+mod restore;
 mod session;
 mod store;
 
@@ -14,6 +15,8 @@ pub use meta::RecoveryMeta;
 pub use orphans::Orphans;
 pub use prompt::RecoveryChoice;
 pub(crate) use prompt::{defer_offer, offer, resolve};
+pub(crate) use restore::Restoring;
+pub use restore::wait_for_restore;
 #[cfg(test)]
 pub(crate) use session::autosave_tab;
 pub use session::tick;

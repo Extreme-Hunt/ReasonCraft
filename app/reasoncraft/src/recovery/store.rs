@@ -337,7 +337,7 @@ impl RecoveryStore {
 }
 
 /// The error of work whose worker panicked or is gone.
-fn fault() -> io::Error {
+pub(super) fn fault() -> io::Error {
     io::Error::other(crate::i18n::t("recovery.worker_fault"))
 }
 
