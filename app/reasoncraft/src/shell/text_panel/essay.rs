@@ -6,17 +6,18 @@
 //! The order is cached per document revision (see [`DocTab::essay`]).
 
 use eframe::egui::{
-    self, CollapsingHeader, Frame, Margin, Response, RichText, Role, Sense, Stroke, Ui, WidgetInfo,
-    pos2, text::LayoutJob, vec2,
+    self, CollapsingHeader, Response, RichText, Role, Sense, Ui, WidgetInfo, pos2, text::LayoutJob,
+    vec2,
 };
 use reasoncraft_core::essay::{ElementRole, EssayElement, EssaySection, EssaySlot};
-use reasoncraft_core::{BoxKind, Document, Item, Role as CardRole};
+use reasoncraft_core::{BoxKind, CardStrength, Document, Item, Role as CardRole};
 
+use super::essay_kept::{inactive, list_heading, unplaced};
 use super::essay_rows::{Part, parts};
 use super::essay_slot::{self, Paragraph, Statement};
 use super::virtual_rows::{self, Rows};
-use crate::a11y::{in_group, labelled};
 use crate::actions::Action;
+use crate::canvas::access::words;
 use crate::doc_tab::{DocTab, EssayRow, EssayView};
 use crate::i18n::{FluentArgs, t, t_args, ui_language};
 use crate::scene::rating::{Mark, card_colour, mark_for, rating_dots, rating_label};
@@ -29,13 +30,13 @@ const DOT_R: f32 = 3.0;
 const DOT_STEP: f32 = 8.0;
 
 /// What one frame of the tab needs to draw statements.
-struct Ctx<'a> {
+pub(super) struct Ctx<'a> {
     tab: &'a DocTab,
-    doc: &'a Document,
+    pub(super) doc: &'a Document,
     view: &'a EssayView,
-    selection: Option<Item>,
+    pub(super) selection: Option<Item>,
     settings: &'a Settings,
-    tk: &'a Tokens,
+    pub(super) tk: &'a Tokens,
 }
 
 /// The height assumed for a row not laid out yet: a statement with its
@@ -121,7 +122,13 @@ fn help(ui: &mut Ui, tk: &Tokens) {
 
 /// A heading: bold `text`, wrapped, with `dots` strength dots before it in
 /// `colour`. Read by screen readers as a heading named `text`.
-fn heading(ui: &mut Ui, text: &str, dots: usize, colour: egui::Color32, tk: &Tokens) -> Response {
+pub(super) fn heading(
+    ui: &mut Ui,
+    text: &str,
+    dots: usize,
+    colour: egui::Color32,
+    tk: &Tokens,
+) -> Response {
     let width = ui.available_width();
     let lead = if dots > 0 {
         dots as f32 * DOT_STEP + 4.0
@@ -162,8 +169,9 @@ fn end_slot(
     let root = cx.doc.root;
     if let Some(claim) = cx.doc.boxes.get(&root) {
         let s = Statement {
-            name: Some(in_group(&part, &one_line(&claim.text))),
+            part: Some(&part),
             item: Item::Box(root),
+            caption: caption(cx, Item::Box(root), t("a11y.map.claim"), None),
             text: &claim.text,
             depth: 0,
             bar: Some(cx.tk.claim_border),
@@ -182,6 +190,31 @@ fn end_slot(
         hint: &hint,
     };
     essay_slot::paragraph(ui, cx.tab, field, spell, out);
+}
+
+/// What a statement is and how it is rated, in words: `what`, the rating
+/// of its card (`strength`), and that of the box, which goes with its
+/// marker.
+fn caption(
+    cx: &Ctx,
+    item: Item,
+    what: String,
+    strength: Option<(CardRole, CardStrength)>,
+) -> String {
+    let lang = ui_language();
+    let mut parts = vec![what];
+    parts.extend(strength.map(|(role, s)| words::card_rating(lang, s, role)));
+    if let Item::Box(b) = item
+        && cx.settings.show_markers
+    {
+        parts.extend(
+            cx.doc
+                .boxes
+                .get(&b)
+                .and_then(|n| words::box_rating(lang, n)),
+        );
+    }
+    parts.join(", ")
 }
 
 /// The marker for `item`, if markers are shown and it is rated.
@@ -242,9 +275,13 @@ fn element(
         BoxKind::Source { source_type } => Some(source_type),
         _ => None,
     });
-    let bar = match e.role {
-        ElementRole::Evidence => None,
-        ElementRole::Claim => Some(cx.tk.claim_border),
+    let (bar, what, strength) = match e.role {
+        ElementRole::Evidence => (
+            None,
+            source.map_or_else(String::new, words::source_name),
+            None,
+        ),
+        ElementRole::Claim => (Some(cx.tk.claim_border), t("a11y.map.claim"), None),
         ElementRole::Reason | ElementRole::Counter | ElementRole::Rebuttal => {
             let role = match e.role {
                 ElementRole::Reason => CardRole::Supports,
@@ -255,18 +292,23 @@ fn element(
                 Item::Box(b) => cx.view.premise_strength.get(&b).copied().flatten(),
                 Item::Card(_) => None,
             };
-            Some(card_colour(cx.tk, role, strength))
+            (
+                Some(card_colour(cx.tk, role, strength)),
+                words::role_name(ui_language(), role),
+                strength.map(|s| (role, s)),
+            )
         }
     };
     let s = Statement {
         item,
+        caption: caption(cx, item, what, strength),
         text: &e.text,
         depth: e.depth,
         bar,
         source,
         mark: mark(cx, item),
         selected: cx.selection == Some(item),
-        name: None,
+        part: None,
     };
     ui.add_space(4.0);
     essay_slot::statement(ui, &s, cx.tk, out);
@@ -283,100 +325,6 @@ fn element(
     essay_slot::paragraph(ui, cx.tab, field, spell, out);
 }
 
-fn one_line(text: &str) -> String {
+pub(super) fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-/// A note in a frame, like a snippet card.
-fn note_frame(ui: &mut Ui, tk: &Tokens, body: impl FnOnce(&mut Ui)) {
-    Frame::new()
-        .fill(tk.box_fill)
-        .stroke(Stroke::new(1.0, tk.attachment_line.gamma_multiply(0.5)))
-        .corner_radius(6.0)
-        .inner_margin(Margin::same(6))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            body(ui);
-        });
-    ui.add_space(6.0);
-}
-
-/// A list heading with an explanation under it.
-fn list_heading(ui: &mut Ui, tk: &Tokens, key: &str) {
-    ui.add_space(14.0);
-    heading(ui, &t(key), 0, tk.box_text, tk);
-    ui.label(RichText::new(t(&format!("{key}.hint"))).color(tk.text_muted));
-    ui.add_space(4.0);
-}
-
-/// The paragraph of a parked item, or of one no longer in an argument:
-/// read-only, with Copy. It counts again when the item returns.
-fn inactive(ui: &mut Ui, cx: &Ctx, item: Item, label: &str, text: &str, out: &mut Vec<Action>) {
-    note_frame(ui, cx.tk, |ui| {
-        let s = Statement {
-            item,
-            text: label,
-            depth: 0,
-            bar: None,
-            source: None,
-            mark: None,
-            selected: cx.selection == Some(item),
-            name: None,
-        };
-        essay_slot::statement(ui, &s, cx.tk, out);
-        ui.label(text);
-        // Named as the statement above it reads, "(empty)" for none.
-        let shown = Some(one_line(label))
-            .filter(|l| !l.is_empty())
-            .unwrap_or_else(|| t("outline.empty"));
-        let copy = ui.button(t("essay.copy"));
-        if labelled(copy, named("essay.copy_name", &shown)).clicked() {
-            ui.ctx().copy_text(text.to_owned());
-        }
-    });
-}
-
-/// `key` with `name` as its `$name`.
-fn named(key: &str, name: &str) -> String {
-    let mut args = FluentArgs::new();
-    args.set("name", name);
-    t_args(key, &args)
-}
-
-/// The `i`th note whose item was deleted, with Copy and Remove. A note
-/// without a label is called by its number, and so is one whose label
-/// another note has too.
-fn unplaced(ui: &mut Ui, cx: &Ctx, i: usize, label: &str, text: &str, out: &mut Vec<Action>) {
-    let mut args = FluentArgs::new();
-    args.set("n", i + 1);
-    let shared = cx
-        .doc
-        .essay
-        .unplaced
-        .iter()
-        .filter(|u| u.label == label)
-        .count()
-        > 1;
-    let label = if label.trim().is_empty() {
-        t_args("essay.unplaced_note", &args)
-    } else if shared {
-        args.set("label", label);
-        t_args("essay.unplaced_numbered", &args)
-    } else {
-        label.to_owned()
-    };
-    note_frame(ui, cx.tk, |ui| {
-        ui.label(RichText::new(&label).strong().color(cx.tk.text_muted));
-        ui.label(text);
-        ui.horizontal(|ui| {
-            let copy = ui.button(t("essay.copy"));
-            if labelled(copy, named("essay.copy_name", &label)).clicked() {
-                ui.ctx().copy_text(text.to_owned());
-            }
-            let remove = ui.button(t("essay.remove"));
-            if labelled(remove, named("essay.remove_name", &label)).clicked() {
-                out.push(Action::RemoveUnplaced(i));
-            }
-        });
-    });
 }
