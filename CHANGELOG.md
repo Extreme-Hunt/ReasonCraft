@@ -22,6 +22,7 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - The example maps give no hints of their own.
 
 ### Fixed
+- Arrows and signs such as → and ∀ show on the map instead of as empty boxes.
 - When drawing the window fails while ReasonCraft runs, a message says so instead of the window just disappearing.
 - Pasting a copied item where it cannot go says why in the status bar instead of doing nothing.
 - Pasting a loose claim (Argdown import makes one for every further top-level statement) no longer gives a file that cannot be opened: it becomes a reason under a claim, premise or card, and a category under a category.
