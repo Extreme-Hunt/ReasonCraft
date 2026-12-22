@@ -8,8 +8,9 @@
 use std::collections::{HashMap, HashSet};
 
 use eframe::egui::{Align, Color32, Pos2, Rect, Vec2, pos2, vec2};
-use reasoncraft_core::{CardStrength, Document, Item, Layout, NodeId, Role};
+use reasoncraft_core::{CardStrength, ConnectorStyle, Document, Item, Layout, NodeId, Role};
 
+use super::connectors::elbow_turns;
 use super::metrics::{FRAME_RADIUS, parking_frame, screen_font};
 use super::rating::{
     MARKER_MIN_ZOOM, Mark, card_colour, frame_alpha, frame_border, mark_for, mark_shapes,
@@ -34,6 +35,23 @@ pub fn build_scene(
     opts: &SceneOptions,
     fonts: &dyn TextRows,
 ) -> Scene {
+    let turns = match opts.connector_style {
+        ConnectorStyle::Elbow => elbow_turns(layout, opts.zoom),
+        _ => Vec::new(),
+    };
+    build_scene_with(doc, layout, opts, fonts, &turns)
+}
+
+/// [`build_scene`] with the turns of its connectors worked out before:
+/// [`elbow_turns`] of `layout` at the zoom of `opts` when they are drawn as
+/// elbows; the other styles don't look at them.
+pub fn build_scene_with(
+    doc: &Document,
+    layout: &Layout,
+    opts: &SceneOptions,
+    fonts: &dyn TextRows,
+    turns: &[f32],
+) -> Scene {
     let mut b = Builder {
         shapes: Vec::new(),
         opts,
@@ -47,7 +65,6 @@ pub fn build_scene(
     {
         b.parking(frame);
     }
-    let turns = b.elbow_turns(&layout.connectors);
     for (i, c) in layout.connectors.iter().enumerate() {
         if keep.item(c.child) && Some(c.child) != opts.only {
             b.connector(c, turns.get(i).copied());

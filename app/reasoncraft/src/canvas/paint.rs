@@ -13,7 +13,7 @@ use super::images::ImageCache;
 use super::scene_paint::paint_scene;
 use crate::link::safe_link;
 use crate::scene::metrics::{FRAME_RADIUS, parking_frame};
-use crate::scene::{BOX_RADIUS, SceneOptions, TextRows, box_radius, build_scene};
+use crate::scene::{BOX_RADIUS, SceneOptions, TextRows, box_radius, build_scene_with};
 use crate::theme::Tokens;
 
 const SELECT_OFFSET: f32 = 2.0;
@@ -45,7 +45,8 @@ pub struct PaintOptions {
 /// Paint the map: the dot grid, the scene of the document, then the
 /// screen-only overlays (outlines of the boxes in `find_hits`, selection
 /// ring, comment badges, link glyphs) on top, so the selection ring never
-/// hides them. `fonts` is the measure the layout used; `leads` moves
+/// hides them. `fonts` is the measure the layout used, `turns`
+/// where elbow connectors turn (see [`build_scene_with`]); `leads` moves
 /// glyphs and badges past box numbers.
 #[allow(clippy::too_many_arguments)]
 pub fn paint(
@@ -59,6 +60,7 @@ pub fn paint(
     opts: PaintOptions,
     images: &ImageCache,
     fonts: &dyn TextRows,
+    turns: &[f32],
     leads: &HashMap<NodeId, f32>,
     find_hits: &HashSet<NodeId>,
 ) {
@@ -87,7 +89,7 @@ pub fn paint(
         connector_style: opts.connector_style,
         lang: crate::i18n::language_of(&doc.meta.language),
     };
-    let scene = build_scene(doc, layout, &scene_opts, fonts);
+    let scene = build_scene_with(doc, layout, &scene_opts, fonts, turns);
     paint_scene(painter, &scene, cam, images, tokens);
 
     for id in find_hits {

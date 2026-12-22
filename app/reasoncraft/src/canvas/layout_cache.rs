@@ -1,7 +1,8 @@
 //! The canvas's layout of a tab's document, kept until something it
 //! depends on changes: the document, the layout settings or the fonts.
 //! Zoom, theme and language are not inputs (the layout is in world units
-//! and draws no words), so panning and zooming never lay out again.
+//! and draws no words), so panning and zooming never lay out again. The
+//! turns of elbow connectors are kept with it, for one zoom.
 
 use std::sync::Arc;
 
@@ -9,6 +10,7 @@ use reasoncraft_core::{Document, Layout, LayoutDirection, LayoutParams};
 
 use super::measure::EguiMeasure;
 use crate::memo::Memo;
+use crate::scene;
 
 /// What the layout was made for: the document's revision and layout
 /// direction (a cheap guard for a change that bypasses the revision), the
@@ -20,6 +22,9 @@ type Key = (u64, LayoutDirection, LayoutParams, u64);
 pub struct LayoutCache {
     memo: Memo<Key, Arc<Layout>>,
     runs: u64,
+    /// The turns of the elbow connectors, with the layout (by its number in
+    /// `runs`) and the zoom they were worked out for.
+    turns: Memo<(u64, f32), Arc<[f32]>>,
 }
 
 impl LayoutCache {
@@ -46,7 +51,18 @@ impl LayoutCache {
         self.memo.last()
     }
 
-    /// How many layouts were made.
+    /// Where the connectors of the layout last made turn when drawn as
+    /// elbows at `zoom` (see [`scene::elbow_turns`]); none without a layout.
+    pub fn elbow_turns(&mut self, zoom: f32) -> Arc<[f32]> {
+        let Some(layout) = self.memo.last() else {
+            return Arc::default();
+        };
+        let make = || scene::elbow_turns(layout, zoom).into();
+        Arc::clone(self.turns.get((self.runs, zoom), make))
+    }
+
+    /// How many layouts were made. A layout of the tab is known by this
+    /// number: it changes whenever the layout may have.
     pub fn runs(&self) -> u64 {
         self.runs
     }
@@ -101,5 +117,46 @@ mod tests {
         ctx.set_pixels_per_point(2.0);
         get(&mut cache, &ctx, &mut measures, &doc, 2, &p);
         assert_eq!(cache.runs(), 5, "font stamp");
+    }
+
+    /// The elbow turns are worked out once per layout and zoom, and are
+    /// always those of the layout as it is.
+    #[test]
+    fn elbow_turns_follow_the_layout_and_the_zoom() {
+        let mut doc = sample_iot_like(60);
+        let ctx = egui::Context::default();
+        let mut measures = MeasureCache::default();
+        let mut cache = LayoutCache::default();
+        let mut p = LayoutParams::default();
+        assert!(cache.elbow_turns(1.0).is_empty(), "no layout yet");
+
+        get(&mut cache, &ctx, &mut measures, &doc, 1, &p);
+        let first = cache.elbow_turns(1.0);
+        get(&mut cache, &ctx, &mut measures, &doc, 1, &p);
+        assert!(Arc::ptr_eq(&first, &cache.elbow_turns(1.0)), "kept");
+
+        let mut old = first;
+        let mut changed = |cache: &mut LayoutCache, zoom, what| {
+            let new = cache.elbow_turns(zoom);
+            let fresh = scene::elbow_turns(cache.last().unwrap(), zoom);
+            assert_eq!(*new, *fresh, "{what}");
+            assert_ne!(new, old, "{what}");
+            old = new;
+        };
+        changed(&mut cache, 0.5, "zoom");
+
+        let root = doc.root;
+        let wide = "A much longer claim, which takes a good many more rows. ";
+        doc.set_text(root, &wide.repeat(5)).unwrap();
+        get(&mut cache, &ctx, &mut measures, &doc, 2, &p);
+        changed(&mut cache, 0.5, "revision");
+
+        p.indicators.numbers = true;
+        get(&mut cache, &ctx, &mut measures, &doc, 2, &p);
+        changed(&mut cache, 0.5, "params");
+
+        doc.layout_direction = LayoutDirection::LeftRight;
+        get(&mut cache, &ctx, &mut measures, &doc, 2, &p);
+        changed(&mut cache, 0.5, "direction");
     }
 }
