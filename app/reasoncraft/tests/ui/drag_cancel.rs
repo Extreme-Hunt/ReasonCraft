@@ -85,21 +85,49 @@ fn esc_cancels_a_card_drag() {
     assert_eq!(h.state().tabs[0].history.undo.len(), 1);
 }
 
-/// Esc held down as the button goes up, both in one frame.
-#[test]
-fn esc_wins_over_a_release_in_the_same_frame() {
-    let (mut h, from, to) = three_cards();
-    drag_to(&mut h, from, to);
-    h.event(Event::Key {
+/// Drop at `to` with Esc pressed (and let go again, if `tapped`) just
+/// before, all in one frame: a slow frame gathers that much input. Put in
+/// the input at once, as `h.event` gives every event a frame of its own.
+fn release_with_esc_in_one_frame(h: &mut H, to: Pos2, tapped: bool) {
+    let esc = |pressed| Event::Key {
         key: Key::Escape,
         physical_key: None,
-        pressed: true,
+        pressed,
         repeat: false,
         modifiers: Modifiers::NONE,
+    };
+    let events = &mut h.input_mut().events;
+    events.push(esc(true));
+    if tapped {
+        events.push(esc(false));
+    }
+    events.push(Event::PointerButton {
+        pos: to,
+        button: egui::PointerButton::Primary,
+        pressed: false,
+        modifiers: Modifiers::NONE,
     });
-    h.drop_at(to);
+    h.step();
     h.run();
-    assert_eq!(h.state().tabs[0].history.undo.len(), 0);
+}
+
+#[test]
+fn esc_wins_over_a_release_in_the_same_frame() {
+    for tapped in [false, true] {
+        let (mut h, from, to) = three_cards();
+        drag_to(&mut h, from, to);
+        release_with_esc_in_one_frame(&mut h, to, tapped);
+        let steps = h.state().tabs[0].history.undo.len();
+        assert_eq!(steps, 0, "a card, tapped: {tapped}");
+
+        let mut h = with_snippets(&["a", "b", "c"]);
+        let at = handles(&h);
+        let (from, to) = (at[2], at[0] - egui::vec2(0.0, 20.0));
+        drag_to(&mut h, from, to);
+        release_with_esc_in_one_frame(&mut h, to, tapped);
+        let steps = h.state().tabs[0].history.undo.len();
+        assert_eq!(steps, 0, "a snippet, tapped: {tapped}");
+    }
 }
 
 /// Another button's release ends egui's drag; that is no drop either.

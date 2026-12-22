@@ -5,6 +5,7 @@ use eframe::egui::{
     self, Align, Align2, FontId, Frame, Id, Margin, TextEdit,
     text::{CCursor, CCursorRange},
     text_edit::TextEditState,
+    util::undoer::Undoer,
 };
 use reasoncraft_core::layout::BOX_TEXT_PAD;
 use reasoncraft_core::{BoxKind, Layout, MAX_BOX_CHARS, NodeId};
@@ -64,9 +65,14 @@ pub(super) fn show(
         let mut state = TextEditState::load(ui.ctx(), id).unwrap_or_default();
         let end = CCursor::new(tab.edit_text.chars().count());
         state.cursor.set_char_range(Some(CCursorRange::one(end)));
-        // Undo goes back within this edit only: the box may have changed
-        // since an earlier one.
-        state.clear_undoer();
+        // Undo goes back to the start of this edit and no further: the box
+        // may have changed since an earlier one. The start is not always
+        // the text shown first, as typing on a selected box starts an edit.
+        let before = tab.text_before_edit().unwrap_or_default().to_owned();
+        let end = CCursor::new(before.chars().count());
+        let mut undoer = Undoer::default();
+        undoer.add_undo(&(CCursorRange::one(end), before));
+        state.set_undoer(undoer);
         state.store(ui.ctx(), id);
         ui.memory_mut(|m| m.request_focus(id));
         tab.edit_focus = false;

@@ -55,11 +55,15 @@ impl DropTarget {
 
 /// Whether the drag of `response` ended in a drop: the primary button went
 /// up. egui's `drag_stopped` alone also holds when Esc ends the drag or
-/// another button is released, and then nothing is dropped. Asked by the
-/// key's state, as the map's shortcuts take the Esc event out of the input.
+/// another button is released, and then nothing is dropped. Esc wins also
+/// when it comes in the same frame as the release, held or already let go:
+/// the map's shortcuts take its press out of the input, but not the key's
+/// state or its release.
 pub(crate) fn dropped(response: &Response) -> bool {
     response.drag_stopped_by(PointerButton::Primary)
-        && !response.ctx.input(|i| i.key_down(Key::Escape))
+        && !response.ctx.input(|i| {
+            i.key_down(Key::Escape) || i.key_pressed(Key::Escape) || i.key_released(Key::Escape)
+        })
 }
 
 /// The item a press on `hit` drags. The root never moves; a card's only
