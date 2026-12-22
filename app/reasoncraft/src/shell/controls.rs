@@ -2,8 +2,8 @@
 //! accent on what is on, and one row of buttons under every dialog.
 
 use eframe::egui::{
-    self, Align, Button, Color32, IntoAtoms, Layout, Response, Role, Stroke, StrokeKind, Style,
-    TextBuffer, TextEdit, Ui, WidgetInfo,
+    self, Align, Button, Color32, DragValue, IntoAtoms, Layout, Response, Role, Stroke, StrokeKind,
+    Style, TextBuffer, TextEdit, Ui, WidgetInfo,
 };
 use std::sync::Arc;
 
@@ -56,9 +56,26 @@ pub fn single_line(text: &mut dyn TextBuffer) -> TextEdit<'_> {
     TextEdit::singleline(text).align(egui::Align2::LEFT_CENTER)
 }
 
-/// The fill of a hovered [`DialogButton::primary`].
+/// `field` drawn as a text field: it holds a value and is no command.
+pub fn number_field(ui: &mut Ui, field: DragValue<'_>) -> Response {
+    let look = |s: &mut Style| {
+        let fill = s.visuals.text_edit_bg_color();
+        let w = &mut s.visuals.widgets;
+        for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
+            state.weak_bg_fill = fill;
+        }
+    };
+    restyled(ui, look, |ui| ui.add(field))
+}
+
+/// The fill of a [`DialogButton::primary`] under the pointer.
 pub(crate) fn primary_hover(tk: &Tokens) -> Color32 {
     tk.accent.lerp_to_gamma(tk.box_text, 0.15)
+}
+
+/// Its fill while it is pressed.
+pub(crate) fn primary_pressed(tk: &Tokens) -> Color32 {
+    tk.accent.lerp_to_gamma(tk.box_text, 0.35)
 }
 
 /// A button under a dialog.
@@ -128,17 +145,19 @@ pub fn dialog_buttons(ui: &mut Ui, tk: &Tokens, buttons: Vec<DialogButton>) -> V
 }
 
 fn dialog_button(ui: &mut Ui, tk: &Tokens, button: DialogButton) -> Response {
+    // egui has one look for pressed and focused, and the default button has
+    // the focus as a dialog opens: its fill is chosen here instead.
+    let fill = match ui.ctx().read_response(ui.next_auto_id()) {
+        Some(r) if r.is_pointer_button_down_on() => primary_pressed(tk),
+        Some(r) if r.hovered() => primary_hover(tk),
+        _ => tk.accent,
+    };
     let look = |s: &mut Style| {
         if !button.primary {
             return;
         }
         let w = &mut s.visuals.widgets;
-        for (state, fill) in [
-            (&mut w.inactive, tk.accent),
-            (&mut w.hovered, primary_hover(tk)),
-            // Also the look while it has the focus, as when a dialog opens.
-            (&mut w.active, tk.accent),
-        ] {
+        for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
             state.weak_bg_fill = fill;
             state.bg_stroke = Stroke::new(1.0, fill);
             state.fg_stroke.color = tk.on_accent;

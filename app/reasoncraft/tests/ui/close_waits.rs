@@ -41,7 +41,7 @@ fn names(dir: &Path) -> Vec<String> {
 
 /// A harness with a PNG export to `file` running (held until the returned
 /// hold is released) and the window asked to close.
-fn close_while_exporting(fake: &FakeDialogs, file: PathBuf) -> (H, Hold) {
+pub(crate) fn close_while_exporting(fake: &FakeDialogs, file: PathBuf) -> (H, Hold) {
     let mut app = ReasonCraftApp::new_for_test_with(Box::new(fake.clone()));
     let hold = Hold::default();
     app.export.hold = Some(hold.clone());

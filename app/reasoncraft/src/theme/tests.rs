@@ -145,6 +145,7 @@ fn edges_lines_and_highlighted_rows_contrast() {
 /// 4.5:1, and the accent edge that marks "on" 3:1 on both sides.
 #[test]
 fn selected_and_primary_controls_contrast() {
+    use crate::shell::controls::{primary_hover, primary_pressed};
     for t in [Tokens::dark(), Tokens::light()] {
         for surface in [t.panel, t.ribbon, t.bg] {
             let on = crate::shell::selected_fill(&t, surface);
@@ -156,7 +157,7 @@ fn selected_and_primary_controls_contrast() {
                 assert!(c >= 3.0, "selected edge {at}: {c:.2}");
             }
         }
-        for fill in [t.accent, crate::shell::controls::primary_hover(&t)] {
+        for fill in [t.accent, primary_hover(&t), primary_pressed(&t)] {
             let c = contrast(t.on_accent, fill);
             assert!(c >= 4.5, "primary button: {c:.2} (dark = {})", t.dark);
             let c = contrast(fill, t.panel);
