@@ -364,3 +364,4 @@ fn files_handed_over_during_a_cancelled_close_open_after_it() {
 }
 
 mod close;
+mod stall;
