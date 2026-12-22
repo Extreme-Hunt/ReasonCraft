@@ -185,8 +185,8 @@ impl ReasonCraftApp {
     /// Whether work runs in the background whose result a later frame
     /// picks up: exports, images being prepared or decoded, saves, files
     /// being read to open, spelling dictionaries and suggestions, fonts
-    /// looked for, and autosave writes. The frame loop keeps looking; tests step frames
-    /// until it is done.
+    /// looked for, and autosave writes. The frame loop keeps looking; tests
+    /// step frames until it is done.
     pub fn background_busy(&self) -> bool {
         self.jobs_busy() || self.images.busy()
     }

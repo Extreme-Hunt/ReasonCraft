@@ -10,7 +10,7 @@ use reasoncraft_core::{
 };
 use resvg::usvg;
 
-use super::fonts::TEXT_FACE;
+use super::text_face::TEXT_FACE;
 use super::*;
 use crate::canvas::measure::{EguiMeasure, MeasureCache};
 use crate::scene::{Scene, SceneOptions, Shape, TextRows, build_scene};

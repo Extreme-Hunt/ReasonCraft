@@ -8,9 +8,10 @@ use eframe::egui::{Align, Color32, Pos2};
 use resvg::usvg::{self, Node, tiny_skia_path::PathSegment};
 
 use super::ExportFonts;
-use super::fonts::{Run, TEXT_FACE};
+use super::fonts::Run;
 use super::svg::Writer;
 use super::svg_attr::{escape, num, paint};
+use super::text_face::TEXT_FACE;
 
 /// The width of the stroke that makes text bold, in px.
 const BOLD_STROKE: f32 = 0.35;

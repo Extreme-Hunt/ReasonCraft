@@ -15,11 +15,11 @@ mod svg;
 mod svg_attr;
 mod svg_images;
 mod svg_text;
+mod text_face;
 
 pub use assets::export_png_bytes;
 pub use docx::{essay_docx, outline_docx};
 pub use fonts::ExportFonts;
-pub(crate) use fonts::FaceMetrics;
 pub use job::{ExportJobs, ExportWork, Make, Notice, Outcome, Picture, SharedClipboard};
 pub use pdf::{
     Fit, MAX_PAGES, Orientation, PRINT_FILE_MAX_AGE, PageSetup, Paper, clean_old_print_files,
@@ -37,6 +37,7 @@ pub use request::{
 };
 pub use svg::{DEFAULT_MARGIN, SvgOptions, scene_to_svg, svg_size};
 pub use svg_images::MAX_IMAGE_BYTES;
+pub(crate) use text_face::FaceMetrics;
 
 /// Why an export failed. The app layer shows [`key`](Self::key) through
 /// `t`; the details are for logs.

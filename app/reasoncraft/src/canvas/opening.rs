@@ -210,6 +210,32 @@ mod tests {
         assert_eq!(tab.camera.zoom, OPEN_ZOOM_MIN);
     }
 
+    /// egui can put new fonts to use a frame late: until the map is laid out
+    /// anew, the old layout is kept to compare with.
+    #[test]
+    fn the_view_waits_for_the_layout_with_the_new_fonts() {
+        let mut tab = DocTab::from_document(sample_iot_like(30));
+        let old = std::sync::Arc::new(layout(&tab.doc, &FixedMeasure, &LayoutParams::default()));
+        let canvas = Rect::from_min_size(pos2(0.0, 100.0), vec2(800.0, 500.0));
+        tab.opening = Opening::Done;
+        tab.viewport = Some(canvas);
+        tab.laid_out_before = Some(std::sync::Arc::clone(&old));
+        let camera = tab.camera;
+        follow_fonts(&mut tab, &old, canvas);
+        assert!(tab.laid_out_before.is_some(), "still waiting");
+        assert!(tab.camera == camera);
+        let mut new = (*old).clone();
+        for rect in new.boxes.values_mut() {
+            *rect = rect.translate(vec2(0.0, 40.0));
+        }
+        follow_fonts(&mut tab, &new, canvas);
+        assert!(tab.laid_out_before.is_none());
+        assert_eq!(
+            tab.camera.offset - camera.offset,
+            vec2(0.0, -40.0) * camera.zoom
+        );
+    }
+
     #[test]
     fn only_the_user_ends_the_first_view() {
         let view = |at_claim| View {

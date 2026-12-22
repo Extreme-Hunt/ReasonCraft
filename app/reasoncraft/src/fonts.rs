@@ -29,6 +29,10 @@ use crate::app::ReasonCraftApp;
 use crate::export::{ExportFonts, FaceMetrics};
 use crate::jobs::{Hold, Job, JobState};
 
+/// The longest a search may take, in seconds. A slow disk full of fonts takes
+/// a few.
+const GIVE_UP_AFTER: f64 = 30.0;
+
 /// One face of a font file of this computer, in use.
 #[derive(Clone, Debug)]
 pub struct SystemFont {
@@ -38,22 +42,32 @@ pub struct SystemFont {
 }
 
 impl SystemFont {
-    /// `data` as a fallback whose letters stand on the same line as those of
-    /// the text font.
-    pub fn new(family: String, mut data: FontData) -> Self {
-        let metrics = FaceMetrics::of(&data);
-        data.tweak.y_offset_factor = metrics.map_or(0.0, |m| m.lowering());
+    /// `data` for use beside the text font.
+    pub fn new(family: String, data: FontData) -> Self {
         Self {
             family,
-            data: data.into(),
+            data: on_the_line(data).into(),
         }
     }
 }
 
+/// The name of [`HACK`] as a fallback of the text font.
+const HACK_FALLBACK: &str = "Hack, on the line of the text font";
+/// The name egui gives its monospaced font.
+const HACK: &str = "Hack";
+
 /// egui's fonts, then `system` in that order: the fallback order of the
-/// window, the measuring and the exports.
+/// window, the measuring and the exports. Of egui's own, the monospaced font
+/// follows the text font too: it has arrows, signs and accents of which the
+/// text font has none.
 pub fn definitions(system: &[SystemFont]) -> FontDefinitions {
     let mut defs = FontDefinitions::default();
+    if let Some(hack) = defs.font_data.get(HACK) {
+        let data = Arc::new(on_the_line(FontData::clone(hack)));
+        defs.font_data.insert(HACK_FALLBACK.to_owned(), data);
+        let text = defs.families.entry(FontFamily::Proportional).or_default();
+        text.push(HACK_FALLBACK.to_owned());
+    }
     for font in system {
         let name = format!("system: {}", font.family);
         defs.font_data.insert(name.clone(), Arc::clone(&font.data));
@@ -62,6 +76,13 @@ pub fn definitions(system: &[SystemFont]) -> FontDefinitions {
         }
     }
     defs
+}
+
+/// `data` as a fallback whose letters stand on the same line as those of the
+/// text font.
+fn on_the_line(mut data: FontData) -> FontData {
+    data.tweak.y_offset_factor = FaceMetrics::of(&data).map_or(0.0, |m| m.lowering());
+    data
 }
 
 /// The characters egui found in no font. As a font provider it finds none
@@ -80,12 +101,17 @@ impl Missing {
     }
 }
 
+impl Missing {
+    /// Notes the characters of `cluster`, a letter with its marks.
+    pub(crate) fn note(&self, cluster: &str) {
+        let mut noted = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        noted.extend(cluster.chars().filter(|&c| !private(c)));
+    }
+}
+
 impl FontProvider for Missing {
     fn font_for(&self, request: &FallbackRequest<'_>) -> Option<FontInsert> {
-        if let Some(c) = request.cluster.chars().next().filter(|&c| !private(c)) {
-            let mut noted = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            noted.insert(c);
-        }
+        self.note(request.cluster);
         None
     }
 }
@@ -102,6 +128,8 @@ pub struct FontService {
     searched: BTreeSet<char>,
     finder: Arc<Mutex<Finder>>,
     job: Option<Job<Vec<SystemFont>>>,
+    /// When the search began, on the app's clock.
+    since: f64,
     /// Hold a search back until released before it starts (tests only).
     pub hold: Option<Hold>,
     system: Vec<SystemFont>,
@@ -109,7 +137,7 @@ pub struct FontService {
     searches: usize,
     /// Whether the window's context reports to [`Self::missing`] yet.
     watching: bool,
-    /// A search stopped with a fault: no more this session.
+    /// A search stopped with a fault or never ended: no more this session.
     failed: bool,
 }
 
@@ -120,6 +148,7 @@ impl FontService {
             searched: BTreeSet::new(),
             finder: Arc::new(Mutex::new(finder)),
             job: None,
+            since: 0.0,
             hold: None,
             system: Vec::new(),
             export: ExportFonts::bundled(),
@@ -156,15 +185,17 @@ impl FontService {
         self.export.clone()
     }
 
-    /// Start a search for the characters noted since the last one.
-    fn search(&mut self) {
+    /// Start a search for the characters noted since the last one. Only a
+    /// character that shows something is worth one; the others go with it.
+    fn search(&mut self, now: f64) {
         let mut wanted = self.missing.take();
         wanted.retain(|c| !self.searched.contains(c));
-        if wanted.is_empty() || self.failed {
+        if self.failed || choice::first(&wanted).is_none() {
             return;
         }
         self.searched.extend(&wanted);
         self.searches += 1;
+        self.since = now;
         let finder = Arc::clone(&self.finder);
         self.job = Some(Job::spawn(self.hold.clone(), move || {
             let mut finder = finder.lock().unwrap_or_else(PoisonError::into_inner);
@@ -176,12 +207,24 @@ impl FontService {
 /// Once a frame: put fonts that were found to use, and search for the
 /// characters the last frame missed.
 pub fn poll(app: &mut ReasonCraftApp, ctx: &egui::Context) {
+    let now = app.clock.now();
     let fonts = &mut app.fonts;
     if !std::mem::replace(&mut fonts.watching, true) {
         ctx.add_font_provider(fonts.missing());
+        let defs = definitions(&[]);
+        app.export_measure.0.set_fonts(defs.clone());
+        ctx.set_fonts(defs);
     }
     match fonts.job.as_ref().map(Job::poll) {
-        Some(JobState::Running) => return,
+        Some(JobState::Running) => {
+            if now - fonts.since < GIVE_UP_AFTER {
+                return;
+            }
+            // Its thread may hang in a parser for ever. It is left alone,
+            // and nothing waits for it: not a frame, not a close.
+            fonts.job = None;
+            fonts.failed = true;
+        }
         Some(JobState::Done(found)) => {
             fonts.job = None;
             if !found.is_empty() {
@@ -194,7 +237,7 @@ pub fn poll(app: &mut ReasonCraftApp, ctx: &egui::Context) {
         }
         None => {}
     }
-    app.fonts.search();
+    app.fonts.search(now);
 }
 
 /// Put `found` to use everywhere text is measured or drawn.
