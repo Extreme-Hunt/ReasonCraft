@@ -8,6 +8,7 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 ### Added
 - A crash log: after a crash or an internal fault, `crash.log` beside the recovery folder holds technical details for a bug report, without text from your maps, file names or your user folder. The next start after a crash says where it is, or that it could not be written, and File → About has **Open log folder**. Nothing is sent.
 - Page setup has the orientation **Automatic**, the new default: landscape for a map that is wider than tall, otherwise portrait. An orientation saved by an earlier version is kept.
+- File → Settings lists the words of the personal dictionary, each with **Remove**.
 
 ### Fixed
 - When drawing the window fails while ReasonCraft runs, a message says so instead of the window just disappearing.
@@ -48,6 +49,10 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - The message for a PDF with too many pages is fully translated and says what to do.
 - Text with old-style line endings (a lone carriage return) no longer starts headings or lists by accident in Markdown exports.
 - Grouping maps nested more than 64 levels deep can be imported again after an export to Argdown. For a map that is too large to import again (over 5,000 boxes or 2 MB), the export says so.
+- Changing the language of a document starts an open spelling check again in the new language.
+- A file whose language names a region, such as `nl-NL`, is spellchecked in that language instead of not at all.
+- An accent written as a character of its own, or a soft hyphen, no longer splits a word for the spelling check, and replacing the word replaces all of it. Finding whole words treats them the same way.
+- Words in other scripts than Latin and web addresses without `www.`, such as `example.com`, are no longer marked as misspelled.
 
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
