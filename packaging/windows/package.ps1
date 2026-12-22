@@ -29,8 +29,8 @@
   Environment: REASONCRAFT_VERSION (default: [workspace.package] version in Cargo.toml), DIST,
   CARGO_TARGET_DIR, CARGO_BUILD_JOBS (default 4).
 
-  Needs: Rust (the MSVC toolchain; the script adds the target), the Windows SDK only for signing,
-  and WiX 5.0.2 with its UI and Util extensions:
+  Needs: to build, Rust (the MSVC toolchain; the script adds the target) and the Visual Studio Build
+  Tools with the Windows SDK; to sign, that SDK's signtool; and WiX 5.0.2 with its UI and Util extensions:
     dotnet tool install --global wix --version 5.0.2
     wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2
 

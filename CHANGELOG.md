@@ -91,15 +91,16 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 
 ### Changed
 - The repository moved to `Extreme-Hunt/ReasonCraft`, and the app ID follows it: `io.github.Extreme_Hunt.ReasonCraft` (Flatpak, desktop entry, window class, settings folder), `io.github.Extreme-Hunt.ReasonCraft` on macOS.
-  Settings, recent files and the personal dictionary are kept under the app ID, so 0.2.1 starts with fresh ones; recovery files are not affected.
-  The MSI, deb, rpm and macOS app replace 0.2.0; the Flatpak installs as a new app beside 0.2.0, which can then be uninstalled.
+  Settings, recent files and the personal dictionary are kept under the app ID, so after the first 0.2.0 files (of 2026-11-29) 0.2.1 starts with fresh ones; recovery files are not affected.
+  The MSI, deb, rpm and macOS app replace 0.2.0; the Flatpak installs as a new app beside a first 0.2.0 one, which can then be uninstalled.
+  The 0.2.0 files that replaced those on 2026-12-21 have the new app ID already: 0.2.1 keeps their settings and updates their Flatpak.
 
 ### Security
 - `serde_json` 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659).
 
 ## [0.2.0] — 2026-11-29
 
-The files of this release were rebuilt from its tag on 2026-12-21, after the repository moved, and replaced the first ones. Their checksums differ from those of the first files, and they have no build provenance, so `gh attestation verify` fails for them; `SHA256SUMS.txt` beside them is current.
+On 2026-12-21, after the repository moved, this release's tag was moved to a commit with the new app ID, copyright line and URLs, and files built from that commit replaced the first ones. Their checksums differ from those of the first files, and they have no build provenance, so `gh attestation verify` fails for them; `SHA256SUMS.txt` beside them is current.
 
 ### Changed
 - Files open in the background: Open, Recent, the command line and files handed over by a double-click read without freezing the window, with "Opening…" in the status bar; a file already open, or restored after a crash, is only brought to the front.
@@ -122,7 +123,7 @@ The files of this release were rebuilt from its tag on 2026-12-21, after the rep
 
 The first release.
 
-The files of this release were rebuilt from its tag on 2026-12-21, after the repository moved, and replaced the first ones. Their checksums differ from those of the first files, and they have no build provenance, so `gh attestation verify` fails for them; `SHA256SUMS.txt` beside them is current.
+On 2026-12-21, after the repository moved, this release's tag was moved to a commit with the new app ID, copyright line and URLs, and files built from that commit replaced the first ones. Their checksums differ from those of the first files, and they have no build provenance, so `gh attestation verify` fails for them; `SHA256SUMS.txt` beside them is current.
 
 ### Building maps
 - Claims, reasons, objections, rebuttals and co-premises, added from the keyboard (Tab, Shift+Tab, Ctrl+Enter) or the ribbon; reasons and objections against a whole card.

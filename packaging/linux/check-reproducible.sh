@@ -4,11 +4,16 @@
 # packages are never installed.
 #
 # Usage: packaging/linux/check-reproducible.sh
-# Needs: nfpm, strip (packaging/linux/Dockerfile has both) and a git checkout or SOURCE_DATE_EPOCH.
+# Needs: nfpm, cc, strip (packaging/linux/Dockerfile has them) and a git checkout or SOURCE_DATE_EPOCH.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
+
+# Does nothing and exits 0, also for --version, which package.sh runs at the end. Not a copy of
+# `true`: where one binary holds all coreutils, a copy under another name does not run.
+printf 'int main(void) { return 0; }\n' >"$WORK/stand-in.c"
+cc -o "$WORK/stand-in" "$WORK/stand-in.c"
 
 # Packages the stand-in into $WORK/$1 with umask $2.
 package() {
@@ -16,8 +21,7 @@ package() {
   (
     umask "$mask"
     mkdir -p "$WORK/$name/release"
-    # `true --version` passes package.sh's closing run.
-    cp /usr/bin/true "$WORK/$name/release/reasoncraft"
+    cp "$WORK/stand-in" "$WORK/$name/release/reasoncraft"
     CARGO_TARGET_DIR="$WORK/$name" DIST="$WORK/$name/dist" \
       "$ROOT/packaging/linux/package.sh" --skip-build --formats "tar deb rpm" >/dev/null
   )

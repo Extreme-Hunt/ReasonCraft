@@ -4,8 +4,8 @@
 .DESCRIPTION
   Assert-ReleaseExe stops a build from being packaged when the exe is for another machine than
   its label, would open a console window, needs a C runtime DLL (the release links the C runtime
-  statically, +crt-static, so the MSI and the portable zip need no redistributable; msvcrt.dll is in
-  every Windows, but importing it marks a build with the GNU toolchain, which ignores build.rs's flag),
+  statically, +crt-static, so the MSI and the portable zip need no redistributable; a GNU build,
+  which build.rs gives no flag, imports msvcrt.dll or api-ms-win-crt-*, by its MinGW-w64's runtime),
   or would look for its imported DLLs outside System32 (DLL planting; build.rs sets the flag).
 #>
 
