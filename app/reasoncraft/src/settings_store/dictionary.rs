@@ -61,14 +61,15 @@ impl Dictionary {
             }
             // Another copy may have written it just now: look again, and
             // keep others out until this write is done.
-            let _lock = self.lock();
+            let _lock = self.lock()?;
             merged = self.merge(words)?;
-            let kept = merged.damaged.then(|| super::free_bad_name(&self.path));
-            if let Some(kept) = &kept {
-                std::fs::copy(&self.path, kept)?;
+            let mut kept = None;
+            if merged.damaged {
+                let damaged = File::open(&self.path)?;
+                kept = Some(super::aside::copy_aside(&self.path, damaged)?);
             }
             if merged.write
-                && let Err(err) = self.write(&merged.words)
+                && let Err(err) = write(&self.path, &merged.words)
             {
                 // The damaged file is still there: no copy at every try.
                 if let Some(kept) = kept {
@@ -83,9 +84,30 @@ impl Dictionary {
         Ok(())
     }
 
-    fn write(&self, words: &[String]) -> io::Result<()> {
-        let text: String = words.iter().flat_map(|w| [w, "\n"]).collect();
-        atomic_write(&self.path, false, |f| f.write_all(text.as_bytes()))
+    /// Where the words go while the file cannot be written: only another
+    /// name in the same folder, but a file in use, read-only, damaged
+    /// beyond a copy or without its lock does not stop it.
+    fn backup_path(&self) -> PathBuf {
+        self.path.with_extension("backup.txt")
+    }
+
+    /// The words in the backup, if there is one.
+    pub(super) fn backup(&self) -> Vec<String> {
+        let bytes = std::fs::read(self.backup_path()).unwrap_or_default();
+        read_words(&bytes).0
+    }
+
+    /// Make the backup hold `words`.
+    pub(super) fn write_backup(&self, words: &[String]) -> io::Result<()> {
+        if self.backup() == words {
+            return Ok(());
+        }
+        write(&self.backup_path(), words)
+    }
+
+    /// The file holds the backup's words now.
+    pub(super) fn drop_backup(&self) {
+        let _ = std::fs::remove_file(self.backup_path());
     }
 
     fn merge(&self, words: &[String]) -> io::Result<Merged> {
@@ -120,23 +142,29 @@ impl Dictionary {
 
     /// Keep other copies from writing the file until the result is
     /// dropped. The lock is on a file of its own, as a write replaces the
-    /// dictionary's. Best effort: without it (a file system without locks,
-    /// a copy that hangs) the write goes on.
-    fn lock(&self) -> Option<File> {
+    /// dictionary's. Without it nothing may be written: another copy could
+    /// write over it, and what is missing then would read as removed.
+    fn lock(&self) -> io::Result<File> {
         let mut options = File::options();
         options.write(true).create(true).truncate(false);
-        let lock = options.open(self.path.with_extension("lock")).ok()?;
+        let lock = options.open(self.path.with_extension("lock"))?;
         let start = Instant::now();
         loop {
             match lock.try_lock() {
-                Ok(()) => return Some(lock),
+                Ok(()) => return Ok(lock),
                 Err(TryLockError::WouldBlock) if start.elapsed() < LOCK_WAIT => {
                     std::thread::sleep(Duration::from_millis(5));
                 }
-                Err(_) => return None,
+                Err(err) => return Err(err.into()),
             }
         }
     }
+}
+
+/// Replace the file `path` with `words`, one a line.
+fn write(path: &Path, words: &[String]) -> io::Result<()> {
+    let text: String = words.iter().flat_map(|w| [w, "\n"]).collect();
+    atomic_write(path, false, |f| f.write_all(text.as_bytes()))
 }
 
 /// The words in the file's `bytes`, and whether some could not be read.
