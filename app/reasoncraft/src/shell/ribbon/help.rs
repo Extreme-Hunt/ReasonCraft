@@ -3,7 +3,7 @@
 
 use eframe::egui::Ui;
 
-use super::{command, group};
+use super::{State, command, group};
 use crate::app::ReasonCraftApp;
 use crate::i18n::t;
 use crate::shell::icons::Icon;
@@ -14,13 +14,13 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
     group(ui, &tk, Icon::Help, &t("group.help"), |ui| {
         let buttons = ["help.topics", "help.keyboard", "help.about"];
         for id in buttons {
-            command(ui, &tk, id, true, false, &mut out);
+            command(ui, &tk, id, true, State::Plain, &mut out);
         }
     });
     group(ui, &tk, Icon::Reason, &t("group.examples"), |ui| {
         let buttons = ["help.example_reasoning", "help.example_grouping"];
         for id in buttons {
-            command(ui, &tk, id, true, false, &mut out);
+            command(ui, &tk, id, true, State::Plain, &mut out);
         }
     });
     app.pending.extend(out);

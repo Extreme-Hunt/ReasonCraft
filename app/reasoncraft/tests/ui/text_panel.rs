@@ -17,8 +17,8 @@ fn harness() -> Harness<'static, ReasonCraftApp> {
 fn tab_selected(h: &Harness<'static, ReasonCraftApp>, key: &str) -> bool {
     h.get_by_role_and_label(egui::accesskit::Role::Tab, &t(key))
         .accesskit_node()
-        .toggled()
-        == Some(egui::accesskit::Toggled::True)
+        .is_selected()
+        == Some(true)
 }
 
 #[test]

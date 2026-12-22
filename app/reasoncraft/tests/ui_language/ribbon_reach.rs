@@ -62,8 +62,7 @@ fn keyboard_reaches_every_ribbon_button_in_view() {
         let (top, bottom) = band(&h);
         let in_band = |r: Rect| r.center().y > top && r.center().y < bottom;
         // The ribbon's enabled buttons, left to right.
-        let mut buttons: Vec<(String, Rect)> = h
-            .query_all_by_role(Role::Button)
+        let mut buttons: Vec<(String, Rect)> = crate::common::buttons(&h)
             .filter(|n| !n.accesskit_node().is_disabled())
             .map(|n| (n.accesskit_node().label().unwrap_or_default(), n.rect()))
             .filter(|(name, r)| in_band(*r) && !arrows.contains(name))
@@ -178,8 +177,7 @@ fn keyboard_reaches_every_command_in_collapsed_groups() {
         h.get_by_role_and_label(Role::Tab, &t(key)).click();
         h.run();
         let (top, bottom) = band(&h);
-        let groups: Vec<String> = h
-            .query_all_by_role(Role::Button)
+        let groups: Vec<String> = crate::common::buttons(&h)
             .filter(|n| {
                 let r = n.rect();
                 r.center().y > top && r.center().y < bottom
@@ -190,13 +188,11 @@ fn keyboard_reaches_every_command_in_collapsed_groups() {
         for group in groups {
             collapsed_seen += 1;
             open(&mut h, &group);
-            let inside: Vec<String> = h
-                .query_all_by_role(Role::Button)
+            let inside: Vec<String> = crate::common::buttons(&h)
                 .filter(|n| under(n, &group) && !n.accesskit_node().is_disabled())
                 .filter_map(|n| n.accesskit_node().label())
                 .collect();
-            let shown = h
-                .query_all_by_role(Role::Button)
+            let shown = crate::common::buttons(&h)
                 .filter(|n| under(n, &group))
                 .count();
             // A group may be all disabled (no card selected to rate).
@@ -232,8 +228,7 @@ fn keyboard_reaches_every_command_in_collapsed_groups() {
                 h.run();
                 h.key_press(Key::Enter);
                 h.run();
-                let items: Vec<String> = h
-                    .query_all_by_role(Role::Button)
+                let items: Vec<String> = crate::common::buttons(&h)
                     .filter(|n| under(n, menu) && !n.accesskit_node().is_disabled())
                     .filter_map(|n| n.accesskit_node().label())
                     .collect();
@@ -244,7 +239,7 @@ fn keyboard_reaches_every_command_in_collapsed_groups() {
                         Some(name) if !walked.contains(&name) => {
                             // Scrolled into the window (a long menu scrolls).
                             let rect = h
-                                .query_all_by_role_and_label(Role::Button, &name)
+                                .query_all_by_label(&name)
                                 .find(|n| under(n, menu))
                                 .expect("the item")
                                 .rect();

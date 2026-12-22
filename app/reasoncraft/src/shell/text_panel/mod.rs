@@ -1,7 +1,7 @@
 //! The Text panel on the right: a tab strip (Outline, Essay, Check,
 //! Snippets, Help) and the active tab's body.
 
-use eframe::egui::{self, Color32, Role, Stroke, Ui, WidgetInfo};
+use eframe::egui::{self, Color32, Role, Stroke, Ui};
 
 mod check;
 mod drag_chip;
@@ -84,7 +84,7 @@ fn tab_strip(ui: &mut Ui, active: TextTab, tk: &Tokens, out: &mut Vec<Action>) {
             if tab == TextTab::Help {
                 // Named apart from the ribbon's Help tab.
                 let name = crate::a11y::in_group(&t("action.panel_right"), &label);
-                resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, tab == active, &name));
+                crate::a11y::item(&resp, Role::Tab, true, tab == active, &name);
             }
             if resp.clicked() && tab != active {
                 out.push(Action::SetTextTab(tab));

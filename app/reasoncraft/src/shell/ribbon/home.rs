@@ -5,8 +5,10 @@ use eframe::egui::{Button, Ui};
 use reasoncraft_core::{BoxKind, CardKind, Item, SourceType};
 
 use super::{
-    command, group, large, large_menu, menu_item, menu_popup, small_column, small_command, tips,
+    State, command, group, large, large_menu, menu_item, menu_popup, small_column, small_command,
+    tips,
 };
+use crate::a11y::choice_button;
 use crate::actions::{Action, can_run, is_enabled, selected_card};
 use crate::app::ReasonCraftApp;
 use crate::canvas::plus_menu::source_button;
@@ -24,7 +26,7 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
 
     group(ui, &tk, Icon::Paste, &t("group.clipboard"), |ui| {
         let paste = can_run(app, &commands::get("home.paste").action);
-        command(ui, &tk, "home.paste", paste, false, &mut out);
+        command(ui, &tk, "home.paste", paste, State::Plain, &mut out);
         small_column(ui, |ui| {
             for id in ["home.cut", "home.copy"] {
                 small_command(ui, &tk, id, enabled(id), &mut out);
@@ -39,7 +41,7 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
             "home.add_co_premise",
         ];
         for id in adds {
-            command(ui, &tk, id, enabled(id), false, &mut out);
+            command(ui, &tk, id, enabled(id), State::Plain, &mut out);
         }
         source_menu(ui, &tk, tab, &mut out);
         // The other items in a column of small buttons, so that the Home
@@ -61,7 +63,14 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
         let label = t(connect.label);
         let on = tab.connect_mode.is_some();
         let can = is_enabled(tab, &connect.action) || on;
-        let resp = large(ui, &tk, connect.ribbon_icon(), &label, can, on);
+        let resp = large(
+            ui,
+            &tk,
+            connect.ribbon_icon(),
+            &label,
+            can,
+            State::Toggle(on),
+        );
         if tips::command(resp, connect, can).clicked() {
             out.push(if on {
                 Action::CancelConnect
@@ -134,7 +143,7 @@ fn box_group(ui: &mut Ui, app: &ReasonCraftApp, out: &mut Vec<Action>) {
         menu_popup(ui, &resp, |ui| {
             if let Some(current) = &source {
                 for st in SourceType::ALL {
-                    let button = source_button(&st).selected(&st == current);
+                    let button = choice_button(&st == current, source_button(&st));
                     if menu_item(ui, true, button) {
                         out.push(Action::SetSourceType(st));
                     }
@@ -142,7 +151,11 @@ fn box_group(ui: &mut Ui, app: &ReasonCraftApp, out: &mut Vec<Action>) {
             } else {
                 for (kind, key) in card_kinds {
                     let selected = current_kind.as_ref() == Some(&kind);
-                    if menu_item(ui, true, Button::selectable(selected, t(key))) {
+                    if menu_item(
+                        ui,
+                        true,
+                        choice_button(selected, Button::selectable(selected, t(key))),
+                    ) {
                         out.push(Action::SetCardKind(kind));
                     }
                 }

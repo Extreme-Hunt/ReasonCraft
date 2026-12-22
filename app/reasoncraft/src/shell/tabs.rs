@@ -1,12 +1,11 @@
 //! The row of open documents, with a "+" to start a new one.
 
 use eframe::egui::text::{LayoutJob, TextWrapping};
-use eframe::egui::{
-    self, Button, CornerRadius, FontId, Frame, Margin, Popup, Role, Sense, Vec2, WidgetInfo,
-};
+use eframe::egui::{self, Button, CornerRadius, FontId, Frame, Margin, Popup, Role, Sense, Vec2};
 
 use super::icons::Icon;
 use super::{hover_fill, icon_button};
+use crate::a11y::{choice_button, item};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::i18n::{FluentArgs, t, t_args};
@@ -155,8 +154,12 @@ fn all_tabs_menu(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     let resp = icon_button(ui, Icon::More, &t("tabs.more"), BUTTON, true, &tk, tk.bg);
     Popup::menu(&resp).show(|ui| {
         for i in 0..app.tabs.len() {
+            let on = i == app.active;
             let title = app.tabs[i].title();
-            if ui.add(Button::selectable(i == app.active, title)).clicked() {
+            if ui
+                .add(choice_button(on, Button::selectable(on, title)))
+                .clicked()
+            {
                 app.push(Action::ActivateTab(i));
             }
         }
@@ -173,7 +176,7 @@ fn tab_chip(ui: &mut egui::Ui, app: &mut ReasonCraftApp, i: usize, width: f32) {
     job.wrap = TextWrapping::truncate_at_width(width - CHIP_PAD + 12.0);
     let galley = ui.painter().layout_job(job);
     let (rect, mut resp) = ui.allocate_exact_size(Vec2::new(width, HEIGHT - 4.0), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(Role::Tab, true, active, &title));
+    item(&resp, Role::Tab, true, active, &title);
     if galley.elided || galley.text() != title {
         resp = resp.on_hover_text(&title);
     }

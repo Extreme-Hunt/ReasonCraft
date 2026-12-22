@@ -72,7 +72,7 @@ pub(super) fn statement(ui: &mut Ui, s: &Statement, tk: &Tokens, out: &mut Vec<A
     let height = galley.size().y + 2.0 * PAD_Y;
     let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     let name = s.name.as_ref().unwrap_or(&text);
-    resp.widget_info(|| WidgetInfo::selected(Role::ListItem, true, s.selected, name));
+    crate::a11y::item(&resp, Role::ListItem, true, s.selected, name);
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         if s.selected {

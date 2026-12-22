@@ -11,6 +11,7 @@ use eframe::egui::{
 use reasoncraft_core::{MAX_BOX_CHARS, MAX_SNIPPET_CHARS, Snippet, SnippetSource, SourceType};
 
 use super::drag_chip;
+use crate::a11y::choice_button;
 use crate::actions::Action;
 use crate::canvas::plus_menu::source_button;
 use crate::capped_text::CappedText;
@@ -214,7 +215,11 @@ fn source_line(ui: &mut Ui, tab: &DocTab, snippet: &Snippet, tk: &Tokens, out: &
         Popup::menu(&picker).show(|ui| {
             for st in SourceType::ALL {
                 let selected = st == current.source_type;
-                if ui.add(source_button(&st).selected(selected)).clicked() && !selected {
+                if ui
+                    .add(choice_button(selected, source_button(&st)))
+                    .clicked()
+                    && !selected
+                {
                     let source = SnippetSource {
                         source_type: st,
                         ..current.clone()

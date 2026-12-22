@@ -4,6 +4,7 @@
 use eframe::egui::{self, Align2, FontId, Rect, Role, Sense, Vec2, WidgetInfo};
 
 use super::Page;
+use crate::a11y::item;
 use crate::actions::Action;
 use crate::app::{ReasonCraftApp, RibbonTab};
 use crate::commands;
@@ -89,7 +90,10 @@ pub(super) fn entries(
         let on = matches!(entry, Entry::Page(p) if p == *page);
         let size = Vec2::new(entry_width(compact), row_h);
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-        resp.widget_info(|| WidgetInfo::selected(Role::Button, true, on, &label));
+        match entry {
+            Entry::Page(_) => item(&resp, Role::Tab, true, on, &label),
+            _ => resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label)),
+        }
         if resp.hovered() || on {
             ui.painter()
                 .rect_filled(rect, 4.0, hover_fill(&tk, tk.panel));

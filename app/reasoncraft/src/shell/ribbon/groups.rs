@@ -7,7 +7,7 @@ use eframe::egui::{
     Response, ScrollArea, Stroke, TextWrapMode, Ui, Widget, containers::menu, pos2,
 };
 
-use super::{BUTTON_H, LABEL_H, fit, large_button};
+use super::{BUTTON_H, LABEL_H, State, fit, large_button};
 use crate::actions::Action;
 use crate::i18n::{FluentArgs, t_args};
 use crate::shell::icons::Icon;
@@ -66,7 +66,7 @@ fn collapsed(ui: &mut Ui, tk: &Tokens, icon: Icon, label: &str, add: impl FnOnce
     let mut args = FluentArgs::new();
     args.set("group", label);
     let name = t_args("ribbon.group_more", &args);
-    let resp = large_button(ui, tk, icon, label, true, false, true);
+    let resp = large_button(ui, tk, icon, label, true, State::Plain, true);
     let resp = crate::a11y::labelled(resp, name);
     let popup_id = Popup::default_response_id(&resp);
     let was_open = Popup::is_id_open(ui.ctx(), popup_id);

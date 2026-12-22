@@ -6,8 +6,9 @@ use eframe::egui::{Button, Ui};
 use reasoncraft_core::{ConnectorStyle, LayoutDirection};
 
 use super::{
-    command, evaluate, group, large_menu, menu_item, menu_popup, small_column, small_command,
+    State, command, evaluate, group, large_menu, menu_item, menu_popup, small_column, small_command,
 };
+use crate::a11y::choice_button;
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::commands;
@@ -20,14 +21,14 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
     let tk = app.tokens;
     let mut out = Vec::new();
     group(ui, &tk, Icon::ZoomFit, &t("group.zoom"), |ui| {
-        command(ui, &tk, "view.zoom_fit", true, false, &mut out);
-        command(ui, &tk, "view.zoom_100", true, false, &mut out);
+        command(ui, &tk, "view.zoom_fit", true, State::Plain, &mut out);
+        command(ui, &tk, "view.zoom_100", true, State::Plain, &mut out);
         command(
             ui,
             &tk,
             "view.zoom_fit_selection",
             app.active_tab().selection.is_some(),
-            false,
+            State::Plain,
             &mut out,
         );
         small_column(ui, |ui| {
@@ -43,7 +44,7 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
         ];
         for (id, choice) in themes {
             let on = app.settings.theme == choice;
-            command(ui, &tk, id, true, on, &mut out);
+            command(ui, &tk, id, true, State::Choice(on), &mut out);
         }
     });
     language_group(ui, app, &mut out);
@@ -53,7 +54,7 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
             ("view.panel_right", app.right_panel),
         ];
         for (id, on) in panels {
-            command(ui, &tk, id, true, on, &mut out);
+            command(ui, &tk, id, true, State::Toggle(on), &mut out);
         }
     });
     layout_group(ui, app, &mut out);
@@ -63,9 +64,16 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
     });
     #[cfg(debug_assertions)]
     group(ui, &tk, Icon::Open, &t("group.debug"), |ui| {
-        command(ui, &tk, "view.load_sample", true, false, &mut out);
+        command(ui, &tk, "view.load_sample", true, State::Plain, &mut out);
         let on = app.show_source_icons;
-        command(ui, &tk, "view.source_icons", true, on, &mut out);
+        command(
+            ui,
+            &tk,
+            "view.source_icons",
+            true,
+            State::Toggle(on),
+            &mut out,
+        );
     });
     app.pending.extend(out);
 }
@@ -81,7 +89,7 @@ fn language_group(ui: &mut Ui, app: &ReasonCraftApp, out: &mut Vec<Action>) {
         menu_popup(ui, &resp, |ui| {
             for &(lang, cmd) in commands::ui_language_choices() {
                 let on = lang == current;
-                if menu_item(ui, true, Button::new(t(cmd.label)).selected(on)) && !on {
+                if menu_item(ui, true, choice_button(on, Button::new(t(cmd.label)))) && !on {
                     out.push(cmd.action.clone());
                 }
             }
@@ -108,7 +116,7 @@ fn layout_group(ui: &mut Ui, app: &ReasonCraftApp, out: &mut Vec<Action>) {
                 for d in LayoutDirection::ALL {
                     let cmd = commands::get(&format!("view.direction.{}", d.key()));
                     let button = Button::new((direction_atom(d, 16.0), t(cmd.label)));
-                    if menu_item(ui, true, button.selected(d == current)) {
+                    if menu_item(ui, true, choice_button(d == current, button)) {
                         out.push(cmd.action.clone());
                     }
                 }
@@ -119,7 +127,7 @@ fn layout_group(ui: &mut Ui, app: &ReasonCraftApp, out: &mut Vec<Action>) {
                 for s in ConnectorStyle::ALL {
                     let cmd = commands::get(&format!("view.connector.{}", s.key()));
                     let button = Button::new((connector_atom(s, 16.0), t(cmd.label)));
-                    if menu_item(ui, true, button.selected(s == style)) {
+                    if menu_item(ui, true, choice_button(s == style, button)) {
                         out.push(cmd.action.clone());
                     }
                 }
@@ -137,12 +145,16 @@ fn overview_group(ui: &mut Ui, app: &ReasonCraftApp, out: &mut Vec<Action>) {
         menu_popup(ui, &resp, |ui| {
             for m in MinimapMode::ALL {
                 let cmd = commands::get(&format!("view.minimap.{}", m.key()));
-                if menu_item(ui, true, Button::new(t(cmd.label)).selected(m == current)) {
+                if menu_item(
+                    ui,
+                    true,
+                    choice_button(m == current, Button::new(t(cmd.label))),
+                ) {
                     out.push(cmd.action.clone());
                 }
             }
         });
         let on = app.settings.show_numbers;
-        command(ui, &tk, "view.numbers", true, on, out);
+        command(ui, &tk, "view.numbers", true, State::Toggle(on), out);
     });
 }

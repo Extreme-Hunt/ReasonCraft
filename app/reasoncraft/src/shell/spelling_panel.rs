@@ -11,7 +11,7 @@ use eframe::egui::{
 
 use reasoncraft_core::FindHit;
 
-use crate::a11y::labelled;
+use crate::a11y::{choice, labelled};
 use crate::actions::{Action, Spelling};
 use crate::doc_tab::DocTab;
 use crate::i18n::{FluentArgs, t, t_args};
@@ -194,10 +194,8 @@ fn details(
         Some(found) => {
             ui.horizontal_wrapped(|ui| {
                 for s in found {
-                    if ui
-                        .selectable_label(pass.replacement == *s, s.as_str())
-                        .clicked()
-                    {
+                    let on = pass.replacement == *s;
+                    if choice(ui.selectable_label(on, s.as_str())).clicked() {
                         pass.replacement = s.clone();
                     }
                 }

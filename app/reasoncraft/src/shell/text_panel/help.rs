@@ -3,6 +3,7 @@
 
 use eframe::egui::{Button, Label, RichText, ScrollArea, Ui};
 
+use crate::a11y::not_a_toggle;
 use crate::actions::Action;
 use crate::canvas::input::Os;
 use crate::help::render::{self, Block, Span};
@@ -21,7 +22,8 @@ pub(super) fn show(ui: &mut Ui, help: &HelpState, os: Os, tk: &Tokens, out: &mut
             out.push(Action::HelpBack);
         }
         let on = help.page == HelpPage::Contents;
-        if ui.add(Button::selectable(on, t("help.contents"))).clicked() && !on {
+        let contents = ui.add(Button::selectable(on, t("help.contents")));
+        if not_a_toggle(contents).clicked() && !on {
             out.push(Action::OpenHelp(HelpPage::Contents));
         }
     });

@@ -2,7 +2,7 @@
 
 use eframe::egui::{Button, Ui};
 
-use super::{command, group, large_menu, menu_item, menu_popup};
+use super::{State, command, group, large_menu, menu_item, menu_popup};
 use crate::actions::{Action, is_enabled};
 use crate::app::ReasonCraftApp;
 use crate::commands;
@@ -46,18 +46,18 @@ pub(super) fn show(ui: &mut Ui, app: &mut ReasonCraftApp) {
             "export.copy_image",
         ];
         for id in images {
-            command(ui, &tk, id, true, false, &mut out);
+            command(ui, &tk, id, true, State::Plain, &mut out);
         }
     });
     group(ui, &tk, Icon::Essay, &t("group.text"), |ui| {
         let tab = app.active_tab();
         menu(ui, &tk, tab, &OUTLINE, &mut out);
         menu(ui, &tk, tab, &ESSAY, &mut out);
-        command(ui, &tk, "export.argdown", true, false, &mut out);
+        command(ui, &tk, "export.argdown", true, State::Plain, &mut out);
     });
     group(ui, &tk, Icon::Print, &t("group.print"), |ui| {
-        command(ui, &tk, "export.page_setup", true, false, &mut out);
-        command(ui, &tk, "export.print", true, false, &mut out);
+        command(ui, &tk, "export.page_setup", true, State::Plain, &mut out);
+        command(ui, &tk, "export.print", true, State::Plain, &mut out);
     });
     app.pending.extend(out);
 }

@@ -2,7 +2,7 @@
 
 use eframe::egui::{self, Align, Frame, Id, Layout, Margin, RichText, Role, TextEdit, WidgetInfo};
 
-use crate::a11y::{in_group, labelled};
+use crate::a11y::{choice, in_group, labelled};
 use crate::actions::Action;
 use crate::app::ReasonCraftApp;
 use crate::commands;
@@ -182,10 +182,10 @@ fn settings_page(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
             ("theme.light", ThemeChoice::Light),
             ("theme.dark", ThemeChoice::Dark),
         ];
-        for (key, choice) in themes {
-            let resp = ui.selectable_label(app.settings.theme == choice, t(key));
-            if labelled(resp, in_group(&group, &t(key))).clicked() {
-                app.push(Action::SetTheme(choice));
+        for (key, theme) in themes {
+            let resp = ui.selectable_label(app.settings.theme == theme, t(key));
+            if labelled(choice(resp), in_group(&group, &t(key))).clicked() {
+                app.push(Action::SetTheme(theme));
             }
         }
     });
@@ -250,7 +250,7 @@ fn ui_language(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens) {
         for &(lang, cmd) in commands::ui_language_choices() {
             let on = current == lang;
             let resp = ui.selectable_label(on, t(cmd.label));
-            if labelled(resp, in_group(&group, &t(cmd.label))).clicked() && !on {
+            if labelled(choice(resp), in_group(&group, &t(cmd.label))).clicked() && !on {
                 app.push(cmd.action.clone());
             }
         }
@@ -270,7 +270,7 @@ fn default_doc_language(ui: &mut egui::Ui, app: &mut ReasonCraftApp, tk: &Tokens
         for (key, lang) in std::iter::once(follow).chain(langs) {
             let on = current.as_deref() == lang;
             let resp = ui.selectable_label(on, t(&key));
-            if labelled(resp, in_group(&group, &t(&key))).clicked() && !on {
+            if labelled(choice(resp), in_group(&group, &t(&key))).clicked() && !on {
                 app.push(Action::SetDefaultDocLanguage(lang.map(str::to_owned)));
             }
         }

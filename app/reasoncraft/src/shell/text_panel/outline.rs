@@ -3,8 +3,8 @@
 //! cached per document revision (see [`DocTab::outline`]).
 
 use eframe::egui::{
-    self, Color32, FontId, Id, Painter, Rect, Response, Role, ScrollArea, Sense, Ui, WidgetInfo,
-    pos2, text::LayoutJob, vec2,
+    self, Color32, FontId, Id, Painter, Rect, Response, Role, ScrollArea, Sense, Ui, pos2,
+    text::LayoutJob, vec2,
 };
 use reasoncraft_core::outline::{LineKind, LinkLabel, OutlineLine};
 use reasoncraft_core::outline_md::{outline_plain_text_lang, source_name};
@@ -230,7 +230,7 @@ fn row(
     let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::click());
     // Made only when asked for: the box's whole text can be long.
     let label = || row_label(line, lang, settings);
-    resp.widget_info(|| WidgetInfo::selected(Role::ListItem, true, selected, label()));
+    crate::a11y::item(&resp, Role::ListItem, true, selected, &label());
     if !ui.is_rect_visible(rect) {
         return resp;
     }

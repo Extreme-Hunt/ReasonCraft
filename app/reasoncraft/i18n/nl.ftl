@@ -700,6 +700,9 @@ export-page-fit = Passend
 export-page-one_page = Eén pagina
 export-page-tile = Verdeeld over pagina's op
 export-page-margin = Marge
+# De namen van de twee getalvelden voor schermlezers.
+export-page-scale_name = Paginaschaal in procent
+export-page-margin_name = Marge in millimeters
 export-done = Export klaar.
 export-open_folder = Map openen
 export-copied = Gekopieerd naar het klembord.

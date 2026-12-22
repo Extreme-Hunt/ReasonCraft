@@ -3,7 +3,7 @@
 //! clicking one selects its item and shows it on the map.
 
 use eframe::egui::{
-    self, FontId, Frame, Label, Margin, Response, RichText, Role, Sense, Shape, Ui, WidgetInfo,
+    self, FontId, Frame, Label, Margin, Response, RichText, Role, Sense, Shape, Ui,
 };
 use reasoncraft_core::checks::{CheckKind, Issue, compound_conjunctions};
 use reasoncraft_core::{CardKind, CardStrength, Document, Item};
@@ -307,7 +307,7 @@ fn row(
     if labelled(ui.place(button_rect, button), name).clicked() {
         out.push(Action::IgnoreHint(issue.clone()));
     }
-    resp.widget_info(|| WidgetInfo::selected(Role::ListItem, true, selected, &title));
+    crate::a11y::item(&resp, Role::ListItem, true, selected, &title);
     let fill = if selected {
         Some(selected_fill(tk, tk.panel))
     } else if resp.hovered() {
