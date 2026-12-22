@@ -29,7 +29,7 @@ fn asked(app: &ReasonCraftApp) -> Option<usize> {
         Some(Modal::Unsaved {
             tab, window: true, ..
         }) => tab_index(app, tab),
-        None => None,
+        None | Some(Modal::WorkRunning) => None,
         ref other => panic!("not a close prompt: {other:?}"),
     }
 }
@@ -46,7 +46,7 @@ fn an_earlier_tab_edited_while_a_later_one_is_saved_is_asked_about() {
     apply(&mut app, Action::CloseWindow);
     assert_eq!(asked(&app), Some(1));
     answer(&mut app, UnsavedChoice::Save);
-    // B is being written; the window still takes edits.
+    // Changed while B is being written.
     edit(&mut app, 0, "A, later");
     hold.release();
     wait_for_saves(&mut app);
@@ -92,7 +92,7 @@ fn a_cancelled_close_forgets_what_was_discarded() {
 }
 
 /// Two tabs of which the window close is saving B, held back; saves
-/// started later are held by the second hold.
+/// started later are held by the second hold. The close waits.
 fn saving_b(dir: &std::path::Path) -> (ReasonCraftApp, FakeDialogs, Hold, Hold) {
     let (mut app, hold_b) = two_tabs(dir);
     let fake = FakeDialogs::default();
@@ -101,6 +101,7 @@ fn saving_b(dir: &std::path::Path) -> (ReasonCraftApp, FakeDialogs, Hold, Hold) 
     apply(&mut app, Action::CloseWindow);
     answer(&mut app, UnsavedChoice::Discard);
     answer(&mut app, UnsavedChoice::Save);
+    assert_eq!(app.modal, Some(Modal::WorkRunning));
     let hold_a = Hold::default();
     app.saves.hold = Some(hold_a.clone());
     apply(&mut app, Action::ActivateTab(0));
@@ -151,43 +152,112 @@ fn a_close_waits_for_a_save_as_of_a_clean_tab() {
     assert!(copy.is_file());
 }
 
-/// A save that fails ends the close, whether it fails after the close's
-/// own save, with it, or behind the close's next question.
+/// A save that fails ends the close and shows its error in place of the
+/// waiting dialog, whether it fails after the close's own save or with it.
 #[test]
 fn a_failed_save_stops_the_close_and_shows_its_error() {
-    for case in ["after", "together", "behind a question"] {
+    for together in [false, true] {
         let dir = tempfile::tempdir().unwrap();
         let (mut app, fake, hold_b, hold_a) = saving_b(dir.path());
         fake.set_save(dir.path().join("missing").join("a.rcraft"));
         apply(&mut app, Action::Save);
-        match case {
-            "after" => finish_b(&mut app, &hold_b),
-            "together" => {}
-            _ => {
-                app.tabs.push(DocTab::new());
-                edit(&mut app, 2, "C");
-                finish_b(&mut app, &hold_b);
-                assert_eq!(asked(&app), Some(2));
-            }
+        if !together {
+            finish_b(&mut app, &hold_b);
         }
         hold_b.release();
         hold_a.release();
         wait_for_saves(&mut app);
-        if case == "behind a question" {
-            answer(&mut app, UnsavedChoice::Discard);
-            poll_saves(&mut app);
-        }
-        assert!(!app.close_confirmed(), "{case}");
-        assert!(
-            matches!(app.modal, Some(Modal::Error { .. })),
-            "{case}: {:?}",
-            app.modal
-        );
-        apply(&mut app, Action::DismissModal);
-        poll_saves(&mut app);
-        assert!(!app.close_confirmed(), "{case}: the close is over");
-        assert!(!window_closing(&app), "{case}");
+        assert_the_error_ended_the_close(&mut app);
     }
+}
+
+/// The same for a save that fails while the close asks its next question.
+#[test]
+fn a_save_that_fails_behind_a_question_stops_the_close() {
+    let dir = tempfile::tempdir().unwrap();
+    let fake = FakeDialogs::default();
+    fake.set_save(dir.path().join("missing").join("a.rcraft"));
+    let (mut app, hold) = two_tabs(dir.path());
+    app.dialogs = Box::new(fake);
+    apply(&mut app, Action::CloseWindow);
+    answer(&mut app, UnsavedChoice::Save);
+    assert_eq!(asked(&app), Some(1), "no need to wait for A to ask about B");
+    hold.release();
+    wait_for_saves(&mut app);
+    answer(&mut app, UnsavedChoice::Discard);
+    poll_saves(&mut app);
+    assert_the_error_ended_the_close(&mut app);
+}
+
+fn assert_the_error_ended_the_close(app: &mut ReasonCraftApp) {
+    assert!(!app.close_confirmed());
+    assert!(
+        matches!(app.modal, Some(Modal::Error { .. })),
+        "{:?}",
+        app.modal
+    );
+    apply(app, Action::DismissModal);
+    poll_saves(app);
+    assert!(!app.close_confirmed(), "the close is over");
+    assert!(!window_closing(app));
+}
+
+/// One tab whose save, started before the close was asked for, outlasts
+/// the time the close waits for it on the UI thread.
+fn closing_over_a_save(dir: &std::path::Path) -> (ReasonCraftApp, Hold) {
+    let (mut app, hold) = two_tabs(dir);
+    app.start_recovery(Some(dir.join("recovery")));
+    app.tabs[1].history.mark_saved();
+    apply(&mut app, Action::Save);
+    apply(&mut app, Action::CloseWindow);
+    assert_eq!(app.modal, Some(Modal::WorkRunning));
+    assert!(!app.close_confirmed());
+    (app, hold)
+}
+
+#[test]
+fn a_close_over_a_running_save_waits_in_a_dialog_and_goes_on_by_itself() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, hold) = closing_over_a_save(dir.path());
+    hold.release();
+    wait_for_saves(&mut app);
+    assert!(app.close_confirmed());
+    assert!(dir.path().join("b.rcraft").is_file());
+}
+
+#[test]
+fn cancelling_the_wait_keeps_the_window_and_the_save() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, hold) = closing_over_a_save(dir.path());
+    apply(&mut app, Action::ResolveClosingWork(false));
+    assert_eq!(app.modal, None);
+    assert!(app.saves.busy());
+    hold.release();
+    wait_for_saves(&mut app);
+    assert!(!app.close_confirmed());
+    assert!(!app.tabs[0].is_dirty(), "the save went on");
+}
+
+#[test]
+fn quitting_over_a_running_save_leaves_its_recovery_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, hold) = closing_over_a_save(dir.path());
+    // Another tab's copy goes, as at any normal exit.
+    app.tabs[1].edit(|d| d.set_text(d.root, "Gone")).unwrap();
+    app.tabs[1].discarded_revision = Some(app.tabs[1].revision());
+    let store = app.recovery.as_ref().unwrap();
+    crate::recovery::autosave_tab(store, &mut app.tabs[1], None);
+    apply(&mut app, Action::ResolveClosingWork(true));
+    assert!(app.close_confirmed());
+    // The next start offers what was not written yet.
+    let next = ReasonCraftApp::new_for_test_with_recovery(dir.path().join("recovery"));
+    let Some(Modal::Recover(docs)) = &next.modal else {
+        panic!("nothing offered: {:?}", next.modal);
+    };
+    assert_eq!(docs.len(), 1);
+    let pkg = reasoncraft_core::file::open_package(&docs[0].package).unwrap();
+    assert_eq!(pkg.doc.boxes[&pkg.doc.root].text, "A");
+    hold.release();
 }
 
 /// A second close request changes nothing about the close under way.

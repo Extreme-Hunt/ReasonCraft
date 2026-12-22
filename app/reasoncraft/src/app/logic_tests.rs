@@ -222,8 +222,8 @@ fn a_close_waiting_for_its_save_goes_on_while_minimised() {
     assert_eq!(count(&commands, &ViewportCommand::CancelClose), 0);
 }
 
-/// A window minimised while its close saves one tab comes back for the
-/// question about the next, and for a save that fails.
+/// A window minimised while its close waits for a save comes back when
+/// the tab changed meanwhile and is asked about again, or the save fails.
 #[test]
 fn a_close_that_needs_an_answer_shows_a_minimised_window() {
     for fails in [false, true] {
@@ -235,19 +235,21 @@ fn a_close_that_needs_an_answer_shows_a_minimised_window() {
         let mut app = ReasonCraftApp::new_for_test_with(Box::new(fake));
         let hold = Hold::default();
         app.saves.hold = Some(hold.clone());
-        app.tabs.push(DocTab::new());
-        for tab in &mut app.tabs {
-            tab.edit(|d| d.set_text(d.root, "Unsaved")).unwrap();
-        }
+        edit(&mut app, "Unsaved");
         app.push(Action::CloseWindow);
         shown_frame(&mut app, &ctx, false);
         app.push(Action::ResolveUnsaved(UnsavedChoice::Save));
         shown_frame(&mut app, &ctx, false);
+        assert_eq!(app.modal, Some(Modal::WorkRunning));
+        if !fails {
+            edit(&mut app, "Changed");
+        }
         // Asked to close again meanwhile: the window only comes forward.
         assert_brought_back(&hidden_frame(&mut app, &ctx, true));
         assert!(app.pending.is_empty(), "{:?}", app.pending);
         hold.release();
-        let commands = hidden_until(&mut app, &ctx, |app| app.modal.is_some());
+        let commands = hidden_until(&mut app, &ctx, |app| app.modal != Some(Modal::WorkRunning));
+        assert!(!app.close_confirmed());
         assert_eq!(matches!(app.modal, Some(Modal::Error { .. })), fails);
         assert!(commands.contains(&ViewportCommand::Minimized(false)));
         assert!(commands.contains(&ViewportCommand::Focus));

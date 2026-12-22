@@ -58,14 +58,14 @@ fn close_while_exporting(fake: &FakeDialogs, file: PathBuf) -> (H, Hold) {
     // One frame applies the close, the next lays the prompt out, the
     // third shows it.
     h.run_steps(3);
-    assert_eq!(h.state().modal, Some(Modal::ExportsRunning));
+    assert_eq!(h.state().modal, Some(Modal::WorkRunning));
     assert!(!h.state().close_confirmed(), "the export is not dropped");
     h.get_by_role_and_label(
         eframe::egui::accesskit::Role::Dialog,
-        &t("closing.exports.title"),
+        &t("closing.work.title"),
     );
-    h.get_by_label(&t("closing.exports.waiting"));
-    h.get_by_label(&t("closing.exports.quit"));
+    h.get_by_label(&t("closing.work.waiting"));
+    h.get_by_label(&t("closing.work.quit"));
     (h, hold)
 }
 
@@ -82,13 +82,49 @@ fn window_close_waits_for_a_running_export() {
     assert_eq!(names(dir.path()), ["map.png"]);
 }
 
+/// The same dialog waits for a map being saved.
+#[test]
+fn window_close_waits_for_a_running_save() {
+    let dir = tempfile::tempdir().unwrap();
+    let fake = FakeDialogs::default();
+    let file = dir.path().join("map.rcraft");
+    fake.set_save(file.clone());
+    let mut app = ReasonCraftApp::new_for_test_with(Box::new(fake));
+    let hold = Hold::default();
+    app.saves.hold = Some(hold.clone());
+    let mut h = harness(app);
+    h.state_mut().push(Action::SaveAs);
+    h.step();
+    h.state_mut().push(Action::CloseWindow);
+    h.run_steps(3);
+    h.get_by_role_and_label(
+        eframe::egui::accesskit::Role::Dialog,
+        &t("closing.work.title"),
+    );
+    h.get_by_label(&t("closing.work.quit"));
+    // Esc cancels, and so does Enter: Cancel is the default.
+    for key in [eframe::egui::Key::Escape, eframe::egui::Key::Enter] {
+        h.key_press(key);
+        h.run_steps(3);
+        assert_eq!(h.state().modal, None);
+        assert!(h.state().saves.busy(), "the save keeps running");
+        assert!(!h.state().close_confirmed());
+        h.state_mut().push(Action::CloseWindow);
+        h.run_steps(3);
+        assert_eq!(h.state().modal, Some(Modal::WorkRunning));
+    }
+    hold.release();
+    step_until(&mut h, ReasonCraftApp::close_confirmed, "the close");
+    assert!(file.is_file());
+}
+
 #[test]
 fn quit_anyway_closes_at_once_and_leaves_no_file() {
     let dir = tempfile::tempdir().unwrap();
     let fake = FakeDialogs::default();
     let file = dir.path().join("map.png");
     let (mut h, hold) = close_while_exporting(&fake, file.clone());
-    h.get_by_label(&t("closing.exports.quit")).click();
+    h.get_by_label(&t("closing.work.quit")).click();
     h.step();
     h.step();
     assert!(h.state().close_confirmed());

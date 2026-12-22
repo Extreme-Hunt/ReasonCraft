@@ -60,9 +60,10 @@ pub enum Modal {
         then: AfterSave,
         original_changed: bool,
     },
-    /// The window is closing, every tab is saved or discarded, and exports
-    /// are still running: it closes once they finish (or on Quit anyway).
-    ExportsRunning,
+    /// The window is closing, every tab is saved, being saved or discarded,
+    /// and saves or exports are still running: it closes once they finish
+    /// (or on Quit anyway).
+    WorkRunning,
     /// An export to `path` would replace an existing file that the file
     /// dialog never checked (the extension was added to the chosen name).
     ConfirmExportReplace {
@@ -178,7 +179,7 @@ pub fn request_close_window(app: &mut ReasonCraftApp) {
     if window_closing(app) {
         return;
     }
-    wait_for_saves(app);
+    save_job::wait_at_most(app, save_job::WINDOW_CLOSE_WAIT);
     app.link_edit = None;
     app.export_dialog = None;
     for tab in &mut app.tabs {
@@ -192,14 +193,14 @@ pub fn request_close_window(app: &mut ReasonCraftApp) {
 }
 
 /// Whether the window is closing: the close was asked for and waits for a
-/// drawn frame, a prompt or a save of it is pending, it is waiting for
+/// drawn frame or a dialog, a prompt of it is open, it is waiting for
 /// saves or exports, or it was let go.
 pub fn window_closing(app: &ReasonCraftApp) -> bool {
     let prompt = matches!(
         app.modal,
         Some(
             Modal::Unsaved { window: true, .. }
-                | Modal::ExportsRunning
+                | Modal::WorkRunning
                 | Modal::ConfirmReplace {
                     then: AfterSave::ContinueWindowClose,
                     ..
@@ -207,30 +208,46 @@ pub fn window_closing(app: &ReasonCraftApp) -> bool {
         )
     );
     let asked_for = app.pending.contains(&Action::CloseWindow);
-    prompt || asked_for || app.close_confirmed() || app.saves.part_of_window_close()
+    prompt || asked_for || app.close_confirmed() || app.saves.window_close_queued()
 }
 
-/// Ask about the first tab with unsaved work; with none left, close (once
-/// the running saves and exports finish; a failed save ends the close). Every tab is looked at each time: one
-/// saved or clean before may have been edited while another was saved. A
-/// tab whose work this close discarded is skipped while it is unchanged.
+/// Ask about the first tab with unsaved work; with none left, close, after
+/// waiting in a dialog for the running saves and exports: closing would
+/// stop them half-way. An error not shown yet stops the close: it shows
+/// once no dialog is open. Every tab is looked at each time, as one that
+/// was clean may have been edited meanwhile. Skipped are a tab whose work
+/// this close discarded, while it is unchanged, and one that is being
+/// written as it is: the close waits for that and looks again.
 fn ask_next(app: &mut ReasonCraftApp) {
-    let to_ask = |t: &DocTab| t.has_unsaved_work() && t.discarded_revision != Some(t.revision());
-    match app.tabs.iter().position(to_ask) {
-        Some(i) => {
-            app.active = i;
-            app.modal = Some(Modal::Unsaved {
-                tab: app.tabs[i].recovery_key,
-                window: true,
-                waiting: false,
-            });
-            app.close_needs_user();
-        }
-        // The error shows once no dialog is open.
-        None if app.saves.failed() => app.close_needs_user(),
-        // Closing would stop a save half-way: asked again when all ended.
-        None if !app.saves.settled() => app.saves.close_waits = true,
-        None => crate::actions::close_after_exports(app),
+    let to_ask = |t: &DocTab| {
+        let written = app.saves.writing(t) && t.pending_images.is_empty();
+        t.has_unsaved_work() && !written && t.discarded_revision != Some(t.revision())
+    };
+    if app.saves.failed() {
+        app.close_needs_user();
+    } else if let Some(i) = app.tabs.iter().position(to_ask) {
+        app.active = i;
+        app.modal = Some(Modal::Unsaved {
+            tab: app.tabs[i].recovery_key,
+            window: true,
+            waiting: false,
+        });
+        app.close_needs_user();
+    } else if app.export.busy() || !app.saves.settled() {
+        app.modal = Some(Modal::WorkRunning);
+    } else if app.export.waiting_errors.is_empty() {
+        crate::actions::let_go(app);
+    } else {
+        app.close_needs_user();
+    }
+}
+
+/// A window close waiting for saves and exports goes on once all ended.
+/// Run after picking up either.
+pub(crate) fn go_on_when_done(app: &mut ReasonCraftApp) {
+    if app.modal == Some(Modal::WorkRunning) && !app.export.busy() && app.saves.settled() {
+        app.modal = None;
+        ask_next(app);
     }
 }
 

@@ -59,7 +59,7 @@ fn shutdown_removes_own_session() {
     let dir = tempfile::tempdir().unwrap();
     let a = RecoveryStore::open(dir.path().to_path_buf()).unwrap();
     write(&a, "Robots");
-    a.shutdown();
+    a.shutdown(&[]);
     assert_eq!(entries(dir.path()), 0);
 }
 
@@ -207,7 +207,7 @@ fn failed_shutdown_delete_keeps_lock() {
     let folder = a.session_dir();
     // A directory cannot be deleted as a file: that delete fails.
     std::fs::create_dir(folder.join("stuck.tmp")).unwrap();
-    a.shutdown();
+    a.shutdown(&[]);
     assert!(folder.join("session.lock").is_file(), "the lock file stays");
     assert_eq!(entries(&folder), 2, "only the lock and the stuck entry");
     // The next start can take the lock and tidy the folder.

@@ -252,7 +252,7 @@ pub(super) fn run(app: &mut ReasonCraftApp, action: Action) {
         Action::Print => export::print(app),
         Action::OpenExportFolder => export::open_folder(app),
         Action::ResolveExportReplace(replace) => export::resolve_replace(app, replace),
-        Action::ResolveClosingExports(quit) => export::resolve_closing(app, quit),
+        Action::ResolveClosingWork(quit) => export::resolve_closing(app, quit),
 
         // Find and replace, spelling.
         Action::OpenFind { replace } => on_tab(app, |t| find::open(t, replace)),

@@ -219,7 +219,7 @@ impl Action {
             | Action::Paste(_)
             | Action::Print
             | Action::ResolveExportReplace(_)
-            | Action::ResolveClosingExports(_)
+            | Action::ResolveClosingWork(_)
             | Action::ReplaceCurrent
             | Action::ReplaceAll
             | Action::SpellChange { .. }
