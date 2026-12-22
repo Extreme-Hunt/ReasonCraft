@@ -47,9 +47,11 @@ The test font `app/reasoncraft/tests/fonts/scripts.ttf` is made by `make.py` bes
 ## Dictionaries
 
 Bundled in `crates/reasoncraft_spell/dict/<lang>/`, taken unmodified from https://github.com/wooorm/dictionaries
-at commit `8cfea406b505e4d7df52d5a19bce525df98c54ab`. Each directory carries its licence as `LICENSE`.
+at commit `8cfea406b505e4d7df52d5a19bce525df98c54ab`. Each directory carries its licence as `LICENSE`, and `dict/SHA256SUMS` has the SHA-256 of every file (`sha256sum -c SHA256SUMS`).
 
-- English (`dict/en`): dictionary-en 4.0.0, licence MIT AND BSD.
+- American English (`dict/en`): dictionary-en 4.0.0, the en_US word list of SCOWL 2020.12.07.
+- British English (`dict/en-GB`): dictionary-en-gb 3.0.0, the en_GB-ise word list of SCOWL 2020.12.07.
+- Licence of both English dictionaries: the texts are the same but for the name, build date and build command. The packages call it MIT AND BSD, but no MIT text is in it. It holds the permissive notices of SCOWL and VarCon (Kevin Atkinson, Benjamin Titze), of WordNet (Princeton University) and of UKACD (Copyright (c) J Ross Beresford 1993-1999. All Rights Reserved.), and a BSD-style licence for the parts from Ispell (Geoff Kuenning), which asks to mark modified versions; other lists in it are in the public domain. ReasonCraft changes neither dictionary.
 - Dutch (`dict/nl`): dictionary-nl 2.0.0 (OpenTaal), dual-licensed BSD-3-Clause OR CC-BY-3.0. We use it under BSD-3-Clause.
 
 ## Windows installer

@@ -12,7 +12,7 @@ use crate::theme::Tokens;
 /// The licences of the bundled fonts, dictionaries, spell checker and the
 /// installer parts (the WiX UI and custom action in the MSI, the AppImage
 /// runtime): the i18n key of each header, and the text.
-pub const BUNDLED: [(&str, &str); 8] = [
+pub const BUNDLED: [(&str, &str); 9] = [
     (
         "about.licences.ubuntu",
         include_str!("../../../assets/licences/ubuntu-font-licence.txt"),
@@ -28,6 +28,10 @@ pub const BUNDLED: [(&str, &str); 8] = [
     (
         "about.licences.dict_en",
         include_str!("../../../../../crates/reasoncraft_spell/dict/en/LICENSE"),
+    ),
+    (
+        "about.licences.dict_en_gb",
+        include_str!("../../../../../crates/reasoncraft_spell/dict/en-GB/LICENSE"),
     ),
     (
         "about.licences.dict_nl",
@@ -275,7 +279,22 @@ mod tests {
         assert!(text("about.licences.ubuntu").contains("UBUNTU FONT LICENCE Version 1.0"));
         let hack = text("about.licences.hack");
         assert!(hack.contains("Source Foundry") && hack.contains("BITSTREAM VERA LICENSE"));
-        assert!(text("about.licences.dict_en").contains("SCOWL"));
+        let american = text("about.licences.dict_en");
+        assert!(american.starts_with("en_US Hunspell Dictionary"));
+        let british = text("about.licences.dict_en_gb");
+        assert!(british.starts_with("en_GB-ise Hunspell Dictionary"));
+        // Neither has the MIT licence in it: what they do have.
+        for dict in [american, british] {
+            for part in [
+                "Copyright 2000-2018 by Kevin Atkinson",
+                "WordNet 1.6 Copyright 1997 by Princeton University",
+                "Copyright (c) J Ross Beresford 1993-1999",
+                "Copyright 1993, Geoff Kuenning",
+            ] {
+                assert!(dict.contains(part), "{part}");
+            }
+            assert!(!dict.contains("Permission is hereby granted, free of charge"));
+        }
         assert!(text("about.licences.dict_nl").contains("OpenTaal"));
         let spellbook = text("about.licences.spellbook");
         assert!(spellbook.contains("https://github.com/helix-editor/spellbook"));

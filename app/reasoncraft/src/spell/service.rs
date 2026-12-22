@@ -319,9 +319,13 @@ fn finished(job: &Job<Vec<String>>) -> Option<Vec<String>> {
     }
 }
 
-/// Load `lang`'s dictionary with the personal `words` added.
+/// Load `lang`'s dictionaries with the personal `words` added.
 fn load(lang: &str, words: &[String]) -> Result<Speller, String> {
     let mut s = Speller::load(lang).map_err(|e| e.to_string())?;
+    // The other dictionary of the language still works.
+    for err in s.failures() {
+        eprintln!("warning: spelling, {lang}: {err}");
+    }
     for w in words {
         s.add_word(w);
     }

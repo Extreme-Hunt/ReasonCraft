@@ -156,3 +156,19 @@ fn an_ignored_word_is_ignored_however_it_is_written() {
     let text = "blorb\u{e9} blorbe\u{301}";
     assert!(s.misspelled("en", text).unwrap().is_empty());
 }
+
+/// Taking a word out of the personal dictionary leaves the bundled ones as
+/// they are, British and American alike.
+#[test]
+fn a_removed_word_is_right_only_if_a_dictionary_has_it() {
+    let words = ["colour", "color", "blorb"].map(str::to_owned);
+    let mut s = SpellService::new(&words);
+    wait(&mut s, "en");
+    let text = "colour color blorb";
+    assert!(s.misspelled("en", text).unwrap().is_empty());
+    s.set_personal(&[]);
+    assert!(s.misspelled("en", text).is_none(), "loads afresh");
+    wait(&mut s, "en-GB");
+    let found = s.misspelled("en-GB", text).unwrap();
+    assert_eq!((found.len(), found[0].clone()), (1, 13..18));
+}
