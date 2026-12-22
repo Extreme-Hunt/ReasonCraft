@@ -5,9 +5,7 @@ use std::path::{Path, PathBuf};
 
 use reasoncraft_core::file::FileError;
 
-use super::save_job::{
-    Overwrite, WINDOW_CLOSE_WAIT, Written, mark_written, snapshot, wait_at_most, write,
-};
+use super::save_job::{Overwrite, Written, mark_written, snapshot, wait_for_window_close, write};
 use super::{AfterSave, EXTENSION, FileDialogs, Modal, SaveOutcome, with_rcraft_extension};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
@@ -132,7 +130,7 @@ fn start(app: &mut ReasonCraftApp, i: usize, path: PathBuf, over: Overwrite, the
     app.saves.start(&app.tabs[i], path, over, after);
     if closing {
         app.modal = Some(Modal::WorkRunning);
-        wait_at_most(app, WINDOW_CLOSE_WAIT);
+        wait_for_window_close(app);
         if app.modal == Some(Modal::WorkRunning) {
             super::ask_next(app);
         }

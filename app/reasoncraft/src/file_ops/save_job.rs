@@ -84,6 +84,9 @@ pub struct SaveJobs {
     next: VecDeque<Next>,
     /// Hold each save back until released, before it writes (tests only).
     pub hold: Option<Hold>,
+    /// How long a window close waits, instead of [`WINDOW_CLOSE_WAIT`]
+    /// (tests only: what a slow disk does then has tests of its own).
+    pub window_close_wait: Option<Duration>,
 }
 
 impl SaveJobs {
@@ -312,7 +315,14 @@ pub fn wait_for_saves(app: &mut ReasonCraftApp) {
     wait_at_most(app, SAVE_CLOSE_WAIT);
 }
 
-pub(super) fn wait_at_most(app: &mut ReasonCraftApp, limit: Duration) {
+/// Waits for the running saves as [`wait_for_saves`] does, but only as
+/// long as a window close may (see [`WINDOW_CLOSE_WAIT`]).
+pub(super) fn wait_for_window_close(app: &mut ReasonCraftApp) {
+    let limit = app.saves.window_close_wait.unwrap_or(WINDOW_CLOSE_WAIT);
+    wait_at_most(app, limit);
+}
+
+fn wait_at_most(app: &mut ReasonCraftApp, limit: Duration) {
     let start = Instant::now();
     while app.saves.busy() {
         poll_saves(app);
