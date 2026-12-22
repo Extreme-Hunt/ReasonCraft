@@ -22,7 +22,7 @@ fn two_statistics() -> Scene {
 }
 
 fn svg(scene: &Scene, opts: &SvgOptions) -> String {
-    scene_to_svg(scene, &Assets::default(), opts, &bundled_font_family())
+    scene_to_svg(scene, &Assets::default(), opts, &bundled_font_family()).unwrap()
 }
 
 fn label() -> String {

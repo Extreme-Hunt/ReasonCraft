@@ -64,7 +64,7 @@ fn live() -> SvgOptions {
 
 fn svg_of(doc: &Document, assets: &Assets, opts: &SvgOptions) -> String {
     let (scene, _) = scene_of(doc);
-    scene_to_svg(&scene, assets, opts, &bundled_font_family())
+    scene_to_svg(&scene, assets, opts, &bundled_font_family()).unwrap()
 }
 
 /// The contents of every `<text>` element, in order.
@@ -121,7 +121,7 @@ fn svg_text_rows_match_layout() {
                 geëvalueerd 🚲 door de gemeente\n\nnaïef?";
     doc.add_card(root, CardKind::Reason, long).unwrap();
     let (scene, boxes) = scene_of(&doc);
-    let svg = scene_to_svg(&scene, &Assets::default(), &live(), &bundled_font_family());
+    let svg = scene_to_svg(&scene, &Assets::default(), &live(), &bundled_font_family()).unwrap();
     let texts = text_elements(&svg);
     assert!(boxes.iter().any(|rows| rows.len() >= 3), "some text wraps");
     for rows in &boxes {
@@ -253,7 +253,7 @@ fn svg_view_box_has_margin_and_background() {
     let doc = Document::new("Claim");
     let (scene, _) = scene_of(&doc);
     let opts = live();
-    let svg = scene_to_svg(&scene, &Assets::default(), &opts, "x");
+    let svg = scene_to_svg(&scene, &Assets::default(), &opts, "x").unwrap();
     let b = scene.bounds.expand(DEFAULT_MARGIN);
     let view = format!(
         r#"viewBox="{} {} {} {}""#,
@@ -269,7 +269,7 @@ fn svg_view_box_has_margin_and_background() {
         transparent: true,
         ..opts
     };
-    let svg = scene_to_svg(&scene, &Assets::default(), &clear, "x");
+    let svg = scene_to_svg(&scene, &Assets::default(), &clear, "x").unwrap();
     assert!(!svg.contains(&format!("fill=\"#{r:02x}{g:02x}{bl:02x}\"")));
 }
 
@@ -357,7 +357,7 @@ fn svg_renders_with_resvg() {
     let (scene, _) = scene_of(&doc);
     let family = bundled_font_family();
     let render = |opts: &SvgOptions| {
-        let tree = parse(&scene_to_svg(&scene, &assets, opts, &family));
+        let tree = parse(&scene_to_svg(&scene, &assets, opts, &family).unwrap());
         let size = tree.size().to_int_size();
         let mut pixmap = resvg::tiny_skia::Pixmap::new(size.width(), size.height()).unwrap();
         resvg::render(&tree, Default::default(), &mut pixmap.as_mut());

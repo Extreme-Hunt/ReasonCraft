@@ -236,7 +236,7 @@ fn svg_strip_is_filled_path() {
         text_as_paths: false,
         ..crate::export::SvgOptions::new(&tokens)
     };
-    let svg = crate::export::scene_to_svg(&scene, &Default::default(), &opts, "x");
+    let svg = crate::export::scene_to_svg(&scene, &Default::default(), &opts, "x").unwrap();
     assert!(
         svg.contains(r##"<path d="M0 0 L10 20 L16 20 L4 0 Z" fill="#123456"/>"##),
         "{svg}"

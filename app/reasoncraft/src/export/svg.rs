@@ -3,16 +3,15 @@
 //! same without that font installed.
 
 use std::fmt::Write as _;
+use std::sync::Arc;
 
-use base64::Engine as _;
 use eframe::egui::{Align, Color32, Pos2, Rect};
 use reasoncraft_core::Assets;
-use resvg::usvg;
+use resvg::usvg::{self, fontdb};
 
-use super::assets::export_png_bytes;
 use super::svg_bold::{BOLD_STROKE, stroke_outline};
-use super::{TEXT_FACE, shared_fontdb};
-use crate::canvas::images::MAX_STORED_SIDE;
+use super::svg_images::{Copies, Images, MAX_IMAGE_BYTES, href, id};
+use super::{ExportError, TEXT_FACE, bundled_font_family, shared_fontdb};
 use crate::scene::{DASH_LEN, GAP_LEN, Scene, Shape, StrokeSpec, missing_image};
 use crate::theme::Tokens;
 
@@ -21,24 +20,6 @@ use super::svg_attr::{escape, paint, path_data, strip_data};
 
 /// Default space around the map, in world px.
 pub const DEFAULT_MARGIN: f32 = 24.0;
-
-pub(super) const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
-
-/// The width and height in a PNG's header (`IHDR`, the first chunk);
-/// `None` when `bytes` do not start like a PNG.
-fn png_size(bytes: &[u8]) -> Option<(u32, u32)> {
-    let header = bytes.strip_prefix(PNG_SIGNATURE)?.get(..16)?;
-    if &header[4..8] != b"IHDR" {
-        return None;
-    }
-    let be = |b: &[u8]| u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
-    Some((be(&header[8..12]), be(&header[12..16])))
-}
-
-/// Whether the canvas draws an image this size (see [`MAX_STORED_SIDE`]).
-fn drawable((w, h): (u32, u32)) -> bool {
-    w.max(h) <= MAX_STORED_SIDE
-}
 
 /// How a scene is written.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,38 +64,51 @@ impl SvgOptions {
 
 /// `scene` as an SVG document whose view box is the scene's bounds plus
 /// the margin. Text uses `font_family` (see
-/// [`bundled_font_family`](super::bundled_font_family)); images are
-/// embedded from `assets` at full resolution. The scene must be drawn at
+/// [`bundled_font_family`]); images are
+/// embedded from `assets` at full resolution, each once, and fail with
+/// `ImagesTooLarge` past [`MAX_IMAGE_BYTES`]. The scene must be drawn at
 /// zoom 1 (as export scenes are), so its world units are SVG px.
 pub fn scene_to_svg(
     scene: &Scene,
     assets: &Assets,
     opts: &SvgOptions,
     font_family: &str,
-) -> String {
-    let svg = live_svg(scene, assets, opts, font_family);
-    if !opts.text_as_paths {
-        return svg;
-    }
-    match outline_text(&svg) {
-        Ok(outlined) => outlined,
-        Err(e) => {
-            // Our own output always parses; keep live text rather than
-            // lose the export if it ever does not.
-            debug_assert!(false, "generated SVG does not parse: {e}");
-            svg
+) -> Result<String, ExportError> {
+    let images = Images::load(scene, assets, Copies::Once, MAX_IMAGE_BYTES)?;
+    if opts.text_as_paths {
+        let svg = live_svg(scene, &images, opts, font_family, Embed::Named);
+        if let Some(outlined) = images.outlined(&svg, shared_fontdb()) {
+            return Ok(outlined);
         }
+        // Our own output always parses; keep live text rather than lose
+        // the export if it ever does not.
+        debug_assert!(false, "generated SVG cannot be outlined");
     }
+    Ok(live_svg(
+        scene,
+        &images,
+        opts,
+        font_family,
+        Embed::Definitions,
+    ))
 }
 
-/// `svg` with its text turned into paths, via usvg and the bundled fonts.
-fn outline_text(svg: &str) -> Result<String, usvg::Error> {
-    let opt = usvg::Options {
-        fontdb: shared_fontdb(),
-        ..Default::default()
-    };
-    let tree = usvg::Tree::from_str(svg, &opt)?;
-    Ok(tree.to_string(&usvg::WriteOptions::default()))
+/// `scene` ready to be drawn or converted, with text from `fonts`. Fails
+/// with `ImagesTooLarge` when its images take more than `image_limit`
+/// bytes in an export that holds `copies` of them.
+pub(super) fn scene_tree(
+    scene: &Scene,
+    assets: &Assets,
+    opts: &SvgOptions,
+    fonts: &fontdb::Database,
+    copies: Copies,
+    image_limit: u64,
+) -> Result<usvg::Tree, ExportError> {
+    let images = Images::load(scene, assets, copies, image_limit)?;
+    let svg = live_svg(scene, &images, opts, &bundled_font_family(), Embed::Named);
+    images
+        .tree(&svg, Arc::new(fonts.clone()))
+        .map_err(|e| ExportError::Render(e.to_string()))
 }
 
 /// The world rect an SVG of `scene` shows: its bounds plus the margin.
@@ -128,7 +122,22 @@ pub fn svg_size(scene: &Scene, opts: &SvgOptions) -> (f32, f32) {
     (view.width().max(1.0), view.height().max(1.0))
 }
 
-fn live_svg(scene: &Scene, assets: &Assets, opts: &SvgOptions, font_family: &str) -> String {
+/// How an SVG holds its images.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Embed {
+    /// Defined once and placed with `<use>`: a file of its own.
+    Definitions,
+    /// Named only, for [`Images`] to fill in.
+    Named,
+}
+
+pub(super) fn live_svg(
+    scene: &Scene,
+    images: &Images,
+    opts: &SvgOptions,
+    font_family: &str,
+    embed: Embed,
+) -> String {
     let view = view_rect(scene, opts);
     let (w, h) = svg_size(scene, opts);
     let mut out = String::new();
@@ -145,6 +154,9 @@ fn live_svg(scene: &Scene, assets: &Assets, opts: &SvgOptions, font_family: &str
         num(w),
         num(h),
     );
+    if embed == Embed::Definitions {
+        out.push_str(&images.definitions());
+    }
     if !opts.transparent {
         let _ = write!(
             out,
@@ -161,7 +173,8 @@ fn live_svg(scene: &Scene, assets: &Assets, opts: &SvgOptions, font_family: &str
     let mut w = Writer {
         out,
         opts,
-        assets,
+        images,
+        embed,
         font_family,
     };
     for shape in &scene.shapes {
@@ -175,7 +188,8 @@ fn live_svg(scene: &Scene, assets: &Assets, opts: &SvgOptions, font_family: &str
 struct Writer<'a> {
     out: String,
     opts: &'a SvgOptions,
-    assets: &'a Assets,
+    images: &'a Images,
+    embed: Embed,
     font_family: &'a str,
 }
 
@@ -309,27 +323,38 @@ impl Writer<'_> {
         self.out.push_str(" stroke-linejoin=\"round\"");
     }
 
-    /// An embedded PNG (JPEG and WebP assets converted), or the
-    /// missing-image placeholder (also for one the canvas refuses to draw
-    /// as too large), labelled `missing`.
+    /// An image, or the missing-image placeholder, labelled `missing` (also
+    /// for one the canvas refuses to draw).
     fn image(&mut self, r: Rect, asset: &str, missing: &str) {
-        let asset = self.assets.get(asset);
-        let png = asset.as_deref().and_then(export_png_bytes);
-        match png {
-            Some(bytes) if png_size(&bytes).is_some_and(drawable) => {
-                let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
-                let _ = writeln!(
+        let Some(index) = self.images.index(asset) else {
+            return self.missing_image(r, missing);
+        };
+        let _ = match self.embed {
+            Embed::Named => writeln!(
+                self.out,
+                "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" \
+                 preserveAspectRatio=\"none\" xlink:href=\"{}\"/>",
+                num(r.min.x),
+                num(r.min.y),
+                num(r.width()),
+                num(r.height()),
+                href(index),
+            ),
+            // The scale keeps all its digits: a rounded one would show on a
+            // large image.
+            Embed::Definitions => {
+                let (w, h) = self.images.size(index);
+                writeln!(
                     self.out,
-                    "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" \
-                     preserveAspectRatio=\"none\" xlink:href=\"data:image/png;base64,{data}\"/>",
+                    "<use xlink:href=\"#{}\" transform=\"matrix({} 0 0 {} {} {})\"/>",
+                    id(index),
+                    r.width() / w as f32,
+                    r.height() / h as f32,
                     num(r.min.x),
                     num(r.min.y),
-                    num(r.width()),
-                    num(r.height()),
-                );
+                )
             }
-            _ => self.missing_image(r, missing),
-        }
+        };
     }
 
     fn missing_image(&mut self, r: Rect, label: &str) {

@@ -4,7 +4,7 @@
 
 ## Een kaart als Argdown bewaren
 
-Exporteren > **Argdown** bewaart de hele kaart, ook wat bij Niet verbonden staat. Het bestand bevat alles van de opbouw en de beoordelingen, zodat je bij het teruglezen dezelfde kaart krijgt. Afbeeldingen gaan niet mee; de export meldt dat als de kaart er een heeft. Ook de breedte van vakken, de richting van de kaart, de fragmenten en het betoog staan er niet in.
+Exporteren > **Argdown** bewaart de hele kaart, ook wat bij Niet verbonden staat. Het bestand bevat alles van de opbouw en de beoordelingen, zodat je bij het teruglezen dezelfde kaart krijgt. Alleen een kaart met meer dan 5.000 vakken, of een bestand groter dan 2 MB, kun je niet opnieuw importeren; de statusbalk meldt dat na de export. Afbeeldingen gaan niet mee; de export meldt dat als de kaart er een heeft. Ook de breedte van vakken, de richting van de kaart, de fragmenten en het betoog staan er niet in.
 
 ## Zo ziet een kaart eruit in Argdown
 
@@ -17,10 +17,10 @@ Exporteren > **Argdown** bewaart de hele kaart, ook wat bij Niet verbonden staat
 
 Bestand > **Argdown importeren…** leest een Argdown-bestand in een nieuw tabblad en deelt het automatisch in. Het bestand zelf wordt nooit gewijzigd: gebruik Opslaan als om de kaart als ReasonCraft-bestand te bewaren.
 
-Een bestand dat ReasonCraft schreef, levert bij het lezen dezelfde kaart op. Bestanden van elders kunnen delen van Argdown gebruiken die een kaart niet kent, zoals tegenspraak, tags, afleidingsregels of één uitspraak op meerdere plaatsen. ReasonCraft past die delen aan of laat ze weg, en toont een overzicht met elk geval en het regelnummer.
+Een bestand dat ReasonCraft schreef en dat binnen de grenzen hieronder blijft, levert bij het lezen dezelfde kaart op. Bestanden van elders kunnen delen van Argdown gebruiken die een kaart niet kent, zoals tegenspraak, tags, afleidingsregels of één uitspraak op meerdere plaatsen. ReasonCraft past die delen aan of laat ze weg, en toont een overzicht met elk geval en het regelnummer.
 
 - De uitspraak waar de meeste andere naar verwijzen, wordt de bewering; andere losse bomen gaan naar Niet verbonden.
-- Bestanden mogen tot 2 MB groot zijn, met tot 5.000 uitspraken.
+- Bestanden mogen tot 2 MB groot zijn, met tot 5.000 uitspraken en relaties tot 512 niveaus diep.
 
 ## Lees verder
 

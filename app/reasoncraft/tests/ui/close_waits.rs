@@ -85,6 +85,30 @@ fn window_close_waits_for_a_running_export() {
     assert_eq!(names(dir.path()), ["map.png"]);
 }
 
+/// An export whose file a later one already wrote keeps no window open.
+#[test]
+fn window_close_does_not_wait_for_a_replaced_export() {
+    let dir = tempfile::tempdir().unwrap();
+    let fake = FakeDialogs::default();
+    let file = dir.path().join("map.svg");
+    let mut h = harness(ReasonCraftApp::new_for_test_with(Box::new(fake.clone())));
+    let first = Hold::default();
+    for hold in [Some(first.clone()), None] {
+        h.state_mut().export.hold = hold;
+        fake.set_export(file.clone());
+        h.state_mut().push(Action::RunExport(ExportRequest {
+            format: ExportFormat::Svg,
+            options: ExportOptions::default(),
+            page: PageSetup::default(),
+        }));
+        h.step();
+    }
+    h.state_mut().push(Action::CloseWindow);
+    step_until(&mut h, ReasonCraftApp::close_confirmed, "the close");
+    assert!(file.exists());
+    first.release();
+}
+
 /// The same dialog waits for a map being saved.
 #[test]
 fn window_close_waits_for_a_running_save() {

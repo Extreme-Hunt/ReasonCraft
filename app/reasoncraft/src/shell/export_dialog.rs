@@ -178,9 +178,16 @@ fn page_options(ui: &mut Ui, tk: &Tokens, page: &mut PageSetup) {
     });
     heading(ui, tk, "export.page.orientation");
     ui.horizontal(|ui| {
-        let (portrait, landscape) = (Orientation::Portrait, Orientation::Landscape);
-        ui.radio_value(&mut page.orientation, portrait, t("export.page.portrait"));
-        ui.radio_value(&mut page.orientation, landscape, t("export.page.landscape"));
+        for (value, key) in [
+            (Orientation::Automatic, "export.page.automatic"),
+            (Orientation::Portrait, "export.page.portrait"),
+            (Orientation::Landscape, "export.page.landscape"),
+        ] {
+            let label = ui.radio_value(&mut page.orientation, value, t(key));
+            if value == Orientation::Automatic {
+                label.on_hover_text(t("export.page.automatic.tooltip"));
+            }
+        }
     });
     heading(ui, tk, "export.page.fit");
     ui.horizontal(|ui| {

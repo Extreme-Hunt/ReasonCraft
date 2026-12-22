@@ -38,7 +38,7 @@ fn svg_with_image(bytes: Vec<u8>) -> String {
         text_as_paths: false,
         ..SvgOptions::new(&Tokens::light())
     };
-    scene_to_svg(&scene, &assets, &opts, "x")
+    scene_to_svg(&scene, &assets, &opts, "x").unwrap()
 }
 
 /// The images an SVG embeds, decoded from their data URLs.
