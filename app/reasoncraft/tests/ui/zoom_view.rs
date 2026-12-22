@@ -15,12 +15,12 @@ fn sample() -> H {
     h
 }
 
-/// The screen rect of `item` now, and the map's view.
-fn on_screen(h: &mut H, item: Item) -> (Rect, Rect) {
+/// The screen rect of `item` in the active tab now, and the map's view.
+pub(crate) fn on_screen(h: &mut H, item: Item) -> (Rect, Rect) {
     let ctx = h.ctx.clone();
     let app = h.state_mut();
     let params = app.settings.layout_params();
-    let tab = &app.tabs[0];
+    let tab = &app.tabs[app.active];
     let l = reasoncraft_core::layout(
         &tab.doc,
         &EguiMeasure::new(&ctx, &mut app.measure_cache),
@@ -51,6 +51,7 @@ fn far_box(h: &H) -> NodeId {
 fn keyboard_zoom_keeps_the_selection_in_view() {
     let mut h = sample();
     let b = far_box(&h);
+    h.state_mut().push(reasoncraft::actions::Action::ZoomFit);
     h.state_mut()
         .push(reasoncraft::actions::Action::Select(Some(Item::Box(b))));
     h.run();

@@ -1,11 +1,15 @@
 //! Pan and zoom state of a map view.
 
 use eframe::egui::{self, Pos2, Rect, Vec2};
+use reasoncraft_core::LayoutDirection;
 
 /// Low enough to fit maps of a hundred-odd boxes on one screen. Strokes,
 /// arrowheads and grid dots keep their own screen-px minimums.
 pub const ZOOM_MIN: f32 = 0.03;
 pub const ZOOM_MAX: f32 = 4.0;
+/// An opened map is never shown smaller than this: below it, box text gets
+/// hard to read.
+pub const OPEN_ZOOM_MIN: f32 = 0.75;
 /// Free space kept around the map on each side when fitting, as a fraction
 /// of the viewport size.
 const FIT_MARGIN: f32 = 0.1;
@@ -16,7 +20,7 @@ pub const FIT_SELECTION_MAX: f32 = 2.0;
 
 /// Where the map view looks. A world point `p` is drawn at
 /// `p * zoom + offset` in screen points (1.0 zoom = 100%).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Camera {
     pub offset: egui::Vec2,
     pub zoom: f32,
@@ -73,6 +77,25 @@ impl Camera {
         let zoom = (room.x / size.x).min(room.y / size.y);
         self.zoom = zoom.clamp(ZOOM_MIN, 1.0);
         self.offset = viewport.center().to_vec2() - bounds.center().to_vec2() * self.zoom;
+    }
+
+    /// The first view of an opened map: [`fit`](Self::fit), unless that
+    /// takes a zoom below [`OPEN_ZOOM_MIN`]. Then, at that zoom, the main
+    /// `claim` is at the edge of the view its children grow away from (the
+    /// top for a map laid out top-down) and centred along that edge.
+    pub fn open(&mut self, bounds: Rect, claim: Rect, to: LayoutDirection, viewport: Rect) {
+        self.fit(bounds, viewport);
+        if self.zoom >= OPEN_ZOOM_MIN {
+            return;
+        }
+        self.center_on(claim, viewport, OPEN_ZOOM_MIN);
+        let shown = self.world_rect_to_screen(claim);
+        let view = viewport.shrink(REVEAL_MARGIN);
+        match to {
+            LayoutDirection::TopDown => self.offset.y += view.top() - shown.top(),
+            LayoutDirection::BottomUp => self.offset.y += view.bottom() - shown.bottom(),
+            LayoutDirection::LeftRight => self.offset.x += view.left() - shown.left(),
+        }
     }
 
     /// Show all of world rect `item` centred in `viewport`, with

@@ -48,6 +48,7 @@ mod launch;
 mod layout_direction;
 mod minimap;
 mod opening;
+mod opening_view;
 mod outline;
 mod panel_rows;
 mod personal_dictionary;

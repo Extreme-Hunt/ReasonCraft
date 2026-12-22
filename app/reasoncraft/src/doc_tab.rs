@@ -15,6 +15,7 @@ use reasoncraft_core::outline::{OutlineLine, OutlineOptions};
 use reasoncraft_core::{Assets, Document, EditError, History, Item, NodeId, Package, Uuid};
 
 use crate::canvas::Camera;
+use crate::canvas::opening::Opening;
 use crate::jobs::JobId;
 use crate::memo::Memo;
 
@@ -66,8 +67,10 @@ pub struct DocTab {
     pub camera: Camera,
     /// The screen rect the canvas showed this tab in last frame.
     pub viewport: Option<Rect>,
-    /// Fit the map to the view on the next canvas frame (set for new
-    /// documents and by Zoom Fit, so the fit uses the fresh layout).
+    /// The first view of the map, made once the canvas shows it.
+    pub opening: Opening,
+    /// Fit the map to the view on the next canvas frame (set by Zoom Fit,
+    /// so the fit uses the fresh layout).
     pub fit_pending: bool,
     /// Fit the selection to the view on the next canvas frame (Fit
     /// selection), with that frame's layout.
@@ -209,7 +212,8 @@ impl DocTab {
             edit_focus: false,
             camera: Camera::default(),
             viewport: None,
-            fit_pending: true,
+            opening: Opening::default(),
+            fit_pending: false,
             fit_selection_pending: false,
             minimap: Default::default(),
             layout_cache: Default::default(),

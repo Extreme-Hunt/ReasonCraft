@@ -16,6 +16,7 @@ pub mod layout_cache;
 pub mod links;
 pub mod measure;
 pub mod minimap;
+pub mod opening;
 pub mod paint;
 pub mod plus_menu;
 pub mod scene_paint;
@@ -80,7 +81,14 @@ pub fn show(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         .get(&tab.doc, tab.revision(), &measure, &params);
     let layout = &*kept;
 
-    if let Some(old) = tab.viewport
+    let now = ctx.input(|i| i.time);
+    let opening = tab.opening.wants_view(&tab.camera, tab.viewport, rect, now);
+    if opening && let Some(claim) = layout.boxes.get(&tab.doc.root) {
+        let to = tab.doc.layout_direction;
+        tab.camera
+            .open(paint::content_bounds(layout), *claim, to, rect);
+        tab.opening.shown(tab.camera, now);
+    } else if let Some(old) = tab.viewport
         && old != rect
     {
         tab.camera.follow_resize(old, rect);
