@@ -24,7 +24,7 @@ mod text;
 mod titles;
 mod write;
 
-pub use import::from_argdown;
+pub use import::{from_argdown, reads_back};
 pub use report::{
     ArgdownError, ImportNote, ImportNoteKind, ImportReport, MAX_ARGDOWN_BYTES, MAX_IMPORT_BOXES,
     MAX_NESTING,
@@ -37,6 +37,8 @@ mod tests_corpus;
 mod tests_fixes;
 #[cfg(test)]
 mod tests_import;
+#[cfg(test)]
+mod tests_limits;
 #[cfg(test)]
 mod tests_speed;
 #[cfg(test)]

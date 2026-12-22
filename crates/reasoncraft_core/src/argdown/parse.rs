@@ -247,7 +247,9 @@ mod tests {
         for d in 1..=MAX_NESTING + 1 {
             s.push_str(&format!("{}<+ [B{d}]\n", "    ".repeat(d)));
         }
-        assert!(matches!(parse(&s), Err(ArgdownError::TooDeep { line: 66 })));
+        assert!(
+            matches!(parse(&s), Err(ArgdownError::TooDeep { line }) if line == MAX_NESTING + 2)
+        );
         let ok: String = s
             .lines()
             .take(MAX_NESTING + 1)

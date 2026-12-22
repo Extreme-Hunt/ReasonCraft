@@ -9,7 +9,9 @@ use super::graph::{Arg, Edge, Graph, Node, Stmt, Tgt};
 use super::data::{self, Value};
 use super::lex::Op;
 use super::parse::{EntryKind, Tree, parse};
-use super::report::{ArgdownError, ImportNoteKind as K, ImportReport, MAX_ARGDOWN_BYTES};
+use super::report::{
+    ArgdownError, ImportNoteKind as K, ImportReport, MAX_ARGDOWN_BYTES, MAX_IMPORT_BOXES,
+};
 use super::text::clean;
 use crate::lang::not_connected_forms;
 use crate::link::safe_link;
@@ -42,6 +44,15 @@ pub fn from_argdown(src: &str) -> Result<(Document, ImportReport), ArgdownError>
         return Err(ArgdownError::Empty);
     }
     Ok((doc, report))
+}
+
+/// Whether [`from_argdown`] takes the `bytes` bytes of text [`to_argdown`]
+/// wrote from `doc`. A map never nests deeper than the import reads, so only its size
+/// can be in the way.
+///
+/// [`to_argdown`]: super::to_argdown
+pub fn reads_back(doc: &Document, bytes: usize) -> bool {
+    bytes <= MAX_ARGDOWN_BYTES && doc.boxes.len() <= MAX_IMPORT_BOXES
 }
 
 struct Reader<'a> {
