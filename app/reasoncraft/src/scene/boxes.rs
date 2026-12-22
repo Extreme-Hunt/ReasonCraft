@@ -81,8 +81,11 @@ impl Builder<'_> {
                 missing: SceneWords::of(self.opts.lang).image_missing.clone(),
             });
         }
-        // The inline editor shows the text of the box being edited.
-        let text = (self.opts.editing != Some(node.id)).then_some(node.text.as_str());
+        // The inline editor shows the text of the box being edited, and the
+        // screen no text too small to read, so that is not laid out at all.
+        let drawn = self.opts.editing != Some(node.id)
+            && (self.opts.for_export || screen_font(font_for(kind).size, self.opts.zoom).is_some());
+        let text = drawn.then_some(node.text.as_str());
         // Header and text go below the image, as the layout measured them.
         let content = content_rect(body, node);
         match kind {

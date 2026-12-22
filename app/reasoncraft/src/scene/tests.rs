@@ -357,7 +357,7 @@ fn numbers_never_overlap_text() {
     assert!(world.contains_rect(number));
     assert!(!number.intersects(first_row), "{number:?} {first_row:?}");
     // The link glyph moves right of the number.
-    let leads = marks_leads(&layout, &Fake, 1.0);
+    let leads = marks_leads(&layout, &Fake, 1.0, Rect::EVERYTHING);
     let glyph = link_rect(world, row, leads[&premise]);
     assert!(glyph.left() > number.right());
     assert!(!glyph.intersects(first_row));

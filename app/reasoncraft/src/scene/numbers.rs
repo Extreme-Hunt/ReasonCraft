@@ -28,10 +28,29 @@ pub fn number_rect(world: Rect, row: f32, number: &str, fonts: &dyn TextRows, zo
     Rect::from_min_size(pos2(world.left() + CORNER_INSET, top), vec2(width, height))
 }
 
+/// The part of the box at `world` its number is in, wherever that ends:
+/// known without measuring the number, as no character is wider than its
+/// size. A long number may reach past the box.
+pub(super) fn number_strip(world: Rect, number: &str) -> Rect {
+    let widest = number.len() as f32 * NUMBER_SIZE;
+    world.with_max_x(world.left() + CORNER_INSET + widest)
+}
+
+/// More than the link glyph and comment badge after a number take (world
+/// units).
+pub(super) const MARKS_ROOM: f32 = 60.0;
+
 /// How far right the link glyph and comment badge of each numbered box in
 /// `layout` move to clear its number (its width and a gap), at `zoom`:
-/// only where the number is drawn (see [`Builder::number`]).
-pub fn marks_leads(layout: &Layout, fonts: &dyn TextRows, zoom: f32) -> HashMap<NodeId, f32> {
+/// only where the number is drawn (see [`Builder::number`]). Boxes whose
+/// number and marks all lie outside the world rect `view` are left out, as
+/// measuring every number of a large map takes long.
+pub fn marks_leads(
+    layout: &Layout,
+    fonts: &dyn TextRows,
+    zoom: f32,
+    view: Rect,
+) -> HashMap<NodeId, f32> {
     if screen_font(NUMBER_SIZE, zoom).is_none() {
         return HashMap::new();
     }
@@ -41,7 +60,9 @@ pub fn marks_leads(layout: &Layout, fonts: &dyn TextRows, zoom: f32) -> HashMap<
         .filter_map(|(&id, number)| {
             let world = *layout.boxes.get(&id)?;
             let row = layout.indicator_row(id);
-            if row <= 0.0 {
+            let mut reach = number_strip(world, number);
+            reach.max.x += MARKS_ROOM;
+            if row <= 0.0 || !view.intersects(reach) {
                 return None;
             }
             let rect = number_rect(world, row, number, fonts, zoom);
@@ -55,7 +76,7 @@ impl Builder<'_> {
     /// row (`row` high). Left out when too small to read.
     pub(super) fn number(&mut self, world: Rect, row: f32, number: &str) {
         let zoom = self.opts.zoom;
-        if screen_font(NUMBER_SIZE, zoom).is_none() {
+        if screen_font(NUMBER_SIZE, zoom).is_none() || !self.visible(number_strip(world, number)) {
             return;
         }
         let rect = number_rect(world, row, number, self.fonts, zoom);
