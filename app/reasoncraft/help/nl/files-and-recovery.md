@@ -31,6 +31,8 @@ In Bestand > Instellingen stel je in hoe vaak automatisch opslaan gebeurt: van 3
 
 Bestand > **Instellingen** bevat je eigen voorkeuren: de taal en grootte van de interface, je naam voor opmerkingen, het thema, de taal van nieuwe kaarten, de spellingcontrole, automatisch opslaan en de controles. **Standaardinstellingen herstellen** zet ze allemaal terug zoals bij de eerste start, behalve je eigen woordenlijst en de lijst met recente kaarten.
 
+Is het instellingenbestand beschadigd, dan start ReasonCraft met de standaardinstellingen, bewaart het oude bestand onder een naam die eindigt op ".bad" en meldt dat in de statusbalk. Je eigen woordenlijst heeft daar geen last van.
+
 ## Lees verder
 
 - [Exporteren en afdrukken](exports-and-print)

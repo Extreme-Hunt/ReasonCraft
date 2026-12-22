@@ -63,7 +63,8 @@ pub struct Settings {
     pub export: ExportOptions,
     /// Underline misspellings in editing fields and allow the spelling pass (F7).
     pub spellcheck: bool,
-    /// The personal dictionary: words accepted in every language.
+    /// The personal dictionary: words accepted in every language. On disk
+    /// they have a file of their own (see [`crate::settings_store`]).
     pub spell_words: Vec<String>,
     /// Seconds between autosaves to the recovery folder; 0 turns autosave
     /// off. Used clamped to [`AUTOSAVE_MIN`]..=[`AUTOSAVE_MAX`].

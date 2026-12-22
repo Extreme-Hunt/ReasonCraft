@@ -293,6 +293,10 @@ settings-reset-title = Reset all settings?
 settings-reset-message = Every setting goes back to its default: theme, languages, interface size, checks, export choices and the rest. Your personal dictionary is kept.
 settings-reset-cancel = Cancel
 settings-reset-confirm = Reset
+settings-unreadable = Your settings could not be read, so the default settings are used. The old file is kept as { $file }.
+settings-locked = Your settings file cannot be read now ({ $file }), so the default settings are used. The file stays as it is, and changes to the settings are not kept.
+settings-dictionary_failed = Your personal dictionary cannot be read or written: { $file }.
+settings-dictionary_damaged = Part of your personal dictionary could not be read. The words that could be read are kept, and the old file is { $file }.
 
 ## Recovery
 recovery-title = Restore unsaved work?

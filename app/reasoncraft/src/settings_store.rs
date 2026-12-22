@@ -1,11 +1,24 @@
-//! The settings file as it is on disk now, read apart from eframe's copy
-//! (which eframe loads once, at the start): to tell a first run (no window
-//! place kept yet) and to merge what another copy of the app saved since.
+//! The settings on disk: the settings file, which eframe reads once at the
+//! start and writes whole, and the personal dictionary in a file of its
+//! own beside it (see [`dictionary`]).
+//!
+//! The settings file is looked at before eframe reads it ([`Store::open`]):
+//! eframe takes an unreadable file for an empty one and later writes over
+//! it, so such a file is moved aside first.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
+use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
+use crate::app::ReasonCraftApp;
 use crate::settings::{SETTINGS_KEY, Settings};
+
+mod dictionary;
+mod salvage;
+use dictionary::Dictionary;
+pub use salvage::parse;
 
 /// The app ID (the window's on Linux; also eframe's settings folder name).
 pub const APP_ID: &str = "io.github.Extreme_Hunt.ReasonCraft";
@@ -21,19 +34,34 @@ pub fn settings_file(profile_file: Option<PathBuf>) -> Option<PathBuf> {
 
 /// The settings file's entries (eframe's format: RON text values by key).
 #[derive(Default)]
-pub struct Stored(HashMap<String, String>);
+struct Stored(HashMap<String, String>);
 
 impl Stored {
-    /// What `path` holds now; `None` when it is missing or cannot be read
-    /// (also while another copy of the app is writing it).
-    pub fn read(path: &Path) -> Option<Self> {
-        let text = std::fs::read_to_string(path).ok()?;
-        ron::from_str(&text).ok().map(Self)
+    /// What `path` holds now; `None` when it is missing. A file that is
+    /// not eframe's, or whose settings cannot be read, is `InvalidData`.
+    fn read(path: &Path) -> io::Result<Option<Self>> {
+        let text = match std::fs::read_to_string(path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            text => text?,
+        };
+        let invalid = |why: String| io::Error::new(io::ErrorKind::InvalidData, why);
+        let stored = Self(ron::from_str(&text).map_err(|e| invalid(e.to_string()))?);
+        match stored.0.get(SETTINGS_KEY).map(|text| parse(text)) {
+            Some(None) => Err(invalid("the settings are damaged".to_owned())),
+            _ => Ok(Some(stored)),
+        }
     }
 
-    /// Whether the window's place and size were kept (not the first run).
-    pub fn has_window(&self) -> bool {
-        self.0.contains_key(WINDOW_KEY)
+    /// [`Self::read`], looking again for a moment when that fails: another
+    /// copy of the app may be writing the file.
+    fn read_settled(path: &Path) -> io::Result<Option<Self>> {
+        for _ in 0..3 {
+            if let Ok(stored) = Self::read(path) {
+                return Ok(stored);
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        Self::read(path)
     }
 }
 
@@ -53,23 +81,163 @@ impl eframe::Storage for Stored {
     fn flush(&mut self) {}
 }
 
-/// Store `settings` in eframe's `storage` (which writes it to `file`),
-/// first adding the personal dictionary's words that `file` holds now and
-/// `settings` lack: another copy of the app (one that started on its own,
-/// see [`crate::instance`]) added them since this one read the file, and
-/// eframe writes all its keys whenever one changed (the window's place,
-/// say). Words are only ever added, so a union loses none. eframe calls
-/// this at most every 30 seconds and on exit; the file is small.
-pub fn save(settings: &mut Settings, file: Option<&Path>, storage: &mut dyn eframe::Storage) {
-    let on_disk = file
-        .and_then(Stored::read)
-        .and_then(|stored| eframe::get_value::<Settings>(&stored, SETTINGS_KEY));
-    for word in on_disk.map(|s| s.spell_words).unwrap_or_default() {
-        if !settings.spell_words.contains(&word) {
-            settings.spell_words.push(word);
+/// The settings `storage` holds, if it has any that can be read.
+fn settings_in(storage: &dyn eframe::Storage) -> Option<Settings> {
+    parse(&storage.get_string(SETTINGS_KEY)?)
+}
+
+/// Where the settings and the personal dictionary are kept, for as long as
+/// the app runs. Without a file (tests) the settings go to eframe's
+/// storage alone, words included.
+#[derive(Default)]
+pub struct Store {
+    file: Option<PathBuf>,
+    dictionary: Option<Dictionary>,
+    /// The words the settings file was seen to hold. One there that is not
+    /// among them was added since, by another copy of an older version.
+    seen: HashSet<String>,
+    has_window: bool,
+    /// The settings file could not be read or moved aside: it stays as it
+    /// is, so this run saves no settings.
+    locked: bool,
+    /// What the user must be told: a message, and the file it names.
+    notes: Vec<(&'static str, PathBuf)>,
+}
+
+impl Store {
+    /// Look at the settings file `file`, before eframe reads it. One whose
+    /// content cannot be read is moved to `<name>.bad`.
+    pub fn open(file: Option<PathBuf>) -> Self {
+        let mut store = Self {
+            dictionary: file.as_deref().map(Dictionary::beside),
+            ..Self::default()
+        };
+        if let Some(path) = &file {
+            match Stored::read_settled(path) {
+                Ok(stored) => {
+                    store.has_window = stored.is_some_and(|s| s.0.contains_key(WINDOW_KEY));
+                }
+                Err(err) => {
+                    eprintln!("warning: settings file: {err}");
+                    // Damaged, not merely out of reach just now.
+                    let damaged = err.kind() == io::ErrorKind::InvalidData;
+                    let kept = free_bad_name(path);
+                    if damaged && std::fs::rename(path, &kept).is_ok() {
+                        store.notes.push(("settings.unreadable", kept));
+                    } else {
+                        store.locked = true;
+                        store.notes.push(("settings.locked", path.clone()));
+                    }
+                }
+            }
         }
+        store.file = file;
+        store
     }
-    eframe::set_value(storage, SETTINGS_KEY, settings);
+
+    /// Whether this is the first run: no window place was kept yet.
+    pub fn first_run(&self) -> bool {
+        !self.has_window
+    }
+
+    /// Whether the settings file must stay as it is (see [`Self::open`]):
+    /// nothing may go into eframe's storage, which it would then write.
+    pub fn locked(&self) -> bool {
+        self.locked
+    }
+
+    /// The settings eframe read into `storage`, with the words of the
+    /// personal dictionary. Words an older version kept in the settings
+    /// move to the dictionary's file: they are on disk there before a
+    /// save leaves them out of the settings (see [`Self::save`]), and
+    /// words in both places count once, so stopping halfway loses none.
+    pub fn load(&mut self, storage: Option<&dyn eframe::Storage>) -> Settings {
+        let stored = storage.and_then(settings_in);
+        if stored.is_some() && self.locked {
+            // It was out of reach for a moment only: eframe did read it.
+            self.locked = false;
+            self.notes.clear();
+        }
+        let mut settings = stored.unwrap_or_default();
+        self.seen.extend(settings.spell_words.iter().cloned());
+        if !self.sync_words(&mut settings)
+            && let Some(dictionary) = &self.dictionary
+        {
+            let path = dictionary.path().to_path_buf();
+            self.notes.push(("settings.dictionary_failed", path));
+        }
+        settings
+    }
+
+    /// Store `settings` in eframe's `storage` (which writes them to the
+    /// settings file), and the personal dictionary's words in their own
+    /// file; the settings hold the words only while that file cannot be
+    /// written. Takes over what other copies of the app changed in the
+    /// dictionary since. eframe calls this at most every 30 seconds and on
+    /// exit; the files are small.
+    pub fn save(&mut self, settings: &mut Settings, storage: &mut dyn eframe::Storage) {
+        let on_disk = (self.file.as_deref())
+            .and_then(|file| Stored::read(file).ok().flatten())
+            .and_then(|stored| settings_in(&stored));
+        for word in on_disk.map(|s| s.spell_words).unwrap_or_default() {
+            if self.seen.insert(word.clone()) && !settings.spell_words.contains(&word) {
+                settings.spell_words.push(word);
+            }
+        }
+        let in_dictionary = self.sync_words(settings);
+        if self.locked {
+            return;
+        }
+        let mut kept = settings.clone();
+        if in_dictionary {
+            kept.spell_words.clear();
+        } else {
+            self.seen.extend(kept.spell_words.iter().cloned());
+        }
+        eframe::set_value(storage, SETTINGS_KEY, &kept);
+    }
+
+    /// Bring `settings`' words and the dictionary's file together; whether
+    /// the file holds them all now.
+    fn sync_words(&mut self, settings: &mut Settings) -> bool {
+        let Some(dictionary) = &mut self.dictionary else {
+            return false;
+        };
+        let result = dictionary.sync(&mut settings.spell_words);
+        if let Some(kept) = dictionary.kept_aside.take() {
+            self.notes.push(("settings.dictionary_damaged", kept));
+        }
+        if let Err(err) = &result {
+            eprintln!("warning: personal dictionary: {err}");
+        }
+        result.is_ok()
+    }
+}
+
+/// `<path>.bad`, or with a number after it when that exists: an earlier
+/// file kept aside is not replaced.
+fn free_bad_name(path: &Path) -> PathBuf {
+    let name = |n: usize| {
+        let mut name = OsString::from(path);
+        name.push(".bad");
+        if n > 1 {
+            name.push(n.to_string());
+        }
+        PathBuf::from(name)
+    };
+    let free = (1..1000).map(name).find(|p| !p.exists());
+    free.unwrap_or_else(|| name(1))
+}
+
+/// Tell the user in the status bar what [`Store`] found since the last
+/// call, after a note already showing.
+pub(crate) fn announce(app: &mut ReasonCraftApp) {
+    for (key, path) in std::mem::take(&mut app.store.notes) {
+        let mut args = crate::i18n::FluentArgs::new();
+        args.set("file", path.display().to_string());
+        let note = crate::i18n::t_args(key, &args);
+        crate::shell::statusbar::add_note(app, note);
+    }
 }
 
 /// Whether eframe's storage `storage` has the window's place and size.
@@ -78,56 +246,4 @@ pub fn storage_has_window(storage: Option<&dyn eframe::Storage>) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_what_eframe_writes() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("app.ron");
-        assert!(Stored::read(&path).is_none());
-        let mut kv = HashMap::new();
-        kv.insert("window".to_owned(), "(inner_size: None)".to_owned());
-        kv.insert("settings".to_owned(), "(author: \"Ann\")".to_owned());
-        let text = ron::ser::to_string_pretty(&kv, ron::ser::PrettyConfig::default()).unwrap();
-        std::fs::write(&path, text).unwrap();
-        let stored = Stored::read(&path).unwrap();
-        assert!(stored.has_window());
-        let settings: Settings = eframe::get_value(&stored, SETTINGS_KEY).unwrap();
-        assert_eq!(settings.author, "Ann");
-        std::fs::write(&path, "(not ron").unwrap();
-        assert!(Stored::read(&path).is_none());
-    }
-
-    /// The settings file as eframe writes it, with `words` in the
-    /// personal dictionary.
-    fn write_file(path: &Path, words: &[&str]) {
-        let mut stored = Stored::default();
-        let settings = Settings {
-            spell_words: words.iter().map(|w| (*w).to_owned()).collect(),
-            ..Settings::default()
-        };
-        eframe::set_value(&mut stored, SETTINGS_KEY, &settings);
-        let text = ron::ser::to_string(&stored.0).unwrap();
-        std::fs::write(path, text).unwrap();
-    }
-
-    /// Defence in depth for the single instance (ruling RR-2): a copy
-    /// that writes its settings keeps the words another copy added to the
-    /// personal dictionary meanwhile.
-    #[test]
-    fn saving_keeps_words_another_copy_added() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("app.ron");
-        // Both copies read ["alpha"]; the other one then added "gamma".
-        write_file(&path, &["alpha"]);
-        let mut storage = Stored::read(&path).unwrap();
-        let mut mine: Settings = eframe::get_value(&storage, SETTINGS_KEY).unwrap();
-        write_file(&path, &["alpha", "gamma"]);
-        mine.spell_words.push("beta".into());
-        save(&mut mine, Some(&path), &mut storage);
-        let kept: Settings = eframe::get_value(&storage, SETTINGS_KEY).unwrap();
-        assert_eq!(kept.spell_words, ["alpha", "beta", "gamma"]);
-        assert_eq!(mine.spell_words, kept.spell_words);
-    }
-}
+mod tests;

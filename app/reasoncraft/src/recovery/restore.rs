@@ -18,14 +18,14 @@ use crate::file_ops::{self, FileOp};
 use crate::jobs::{self, Job, JobState};
 
 /// A copy as read, with the resolved path of the file it is of.
-type Copy = Result<(Package, Option<PathBuf>), FileError>;
+type ReadCopy = Result<(Package, Option<PathBuf>), FileError>;
 
 /// The copies being restored.
 pub(crate) struct Restoring {
     docs: Orphans,
-    job: Job<Vec<Copy>>,
+    job: Job<Vec<ReadCopy>>,
     /// The copies of `docs`, in order, once the job is done.
-    read: Option<Vec<Copy>>,
+    read: Option<Vec<ReadCopy>>,
 }
 
 impl Restoring {
@@ -51,7 +51,7 @@ pub(super) fn start(app: &mut ReasonCraftApp, docs: Orphans) {
 }
 
 /// Read `doc`'s copy (on the worker).
-fn read(doc: &RecoveredDoc) -> Copy {
+fn read(doc: &RecoveredDoc) -> ReadCopy {
     let pkg = file::open_package(&doc.package)?;
     let resolved = original(doc).and_then(|p| p.canonicalize().ok());
     Ok((pkg, resolved))

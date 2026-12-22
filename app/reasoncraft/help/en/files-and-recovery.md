@@ -31,6 +31,8 @@ File > Settings sets how often autosave runs: from 30 to 600 seconds, or off.
 
 File > **Settings** holds your own preferences: the interface language and size, your name for comments, the theme, the language of new maps, spellcheck, autosave and the checks. **Reset to defaults** puts them all back as at the first start, except your personal dictionary and the list of recent maps.
 
+If the settings file is damaged, ReasonCraft starts with the default settings, keeps the old file under a name ending in ".bad" and says so in the status bar. Your personal dictionary is not affected.
+
 ## Read on
 
 - [Exports and printing](exports-and-print)
