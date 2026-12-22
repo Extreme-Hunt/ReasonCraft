@@ -3,10 +3,10 @@
 //!
 //! When the environment variable `REASONCRAFT_PROFILE_DIR` holds an
 //! absolute path, the settings file (`app.ron`), the recovery folder and
-//! the crash log live under it instead of in the per-user locations. A variable that is
-//! missing, empty or not absolute (on Windows `\rc-test` has no drive, so
-//! it is not absolute either) counts as unset; a value that is set but
-//! not used gets a warning on stderr and in the status bar.
+//! the crash log live under it instead of in the per-user locations. A
+//! variable that is missing, empty or not absolute (on Windows `\rc-test`
+//! has no drive, so it is not absolute either) counts as unset; a value
+//! that is set but not used gets a warning on stderr and in the status bar.
 
 use std::ffi::OsString;
 use std::path::PathBuf;

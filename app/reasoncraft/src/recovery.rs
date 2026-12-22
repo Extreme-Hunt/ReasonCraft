@@ -11,6 +11,7 @@ mod restore;
 mod session;
 mod store;
 
+pub(crate) use disk::create_private_dir;
 pub use meta::RecoveryMeta;
 pub use orphans::Orphans;
 pub use prompt::RecoveryChoice;

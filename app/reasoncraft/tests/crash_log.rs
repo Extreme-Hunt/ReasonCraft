@@ -71,6 +71,7 @@ fn child() {
         let _ = std::fs::write(&before, "ran");
     }));
     crash_log::install(dir.join(LOG_FILE));
+    crash_log::window_is_ours();
     match what.as_str() {
         "static" => panic!("A static fault"),
         "text" => panic!("cannot draw {}", std::hint::black_box(SECRET)),
@@ -215,19 +216,38 @@ fn a_failed_renderer_is_logged_as_a_crash() {
     assert!(marked_down(dir.path()));
 }
 
-/// The app itself installs the hook before anything else can fail.
+/// Where the log cannot be written the next start still hears of the crash.
+#[test]
+fn a_crash_without_a_log_is_marked_too() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join(LOG_FILE)).unwrap();
+    let (status, _) = run("static", dir.path());
+    assert!(!status.success());
+    assert!(marked_down(dir.path()));
+}
+
+/// The app itself installs the hook before anything else can fail. Until
+/// it has the window to itself (it may be handing files to a running
+/// copy) its panic is logged, but is no crash of the window.
 #[cfg(debug_assertions)]
 #[test]
 fn the_app_logs_its_own_crash_in_its_profile() {
+    for (at, down) in [("claim", false), ("window", true)] {
+        the_app_panics(at, down);
+    }
+}
+
+#[cfg(debug_assertions)]
+fn the_app_panics(at: &str, down: bool) {
     let dir = tempfile::tempdir().unwrap();
     let status = finish(
         Command::new(env!("CARGO_BIN_EXE_reasoncraft"))
             .env(PROFILE_DIR_VAR, dir.path())
-            .env(crash_log::PANIC_VAR, "1"),
+            .env(crash_log::PANIC_VAR, at),
     );
     assert!(!status.success());
     let log = std::fs::read_to_string(dir.path().join(LOG_FILE)).expect("a log");
     assert!(log.contains("Thread: main\n"), "{log}");
     assert!(log.contains("Message: asked to panic (test)\n"), "{log}");
-    assert!(marked_down(dir.path()));
+    assert_eq!(marked_down(dir.path()), down, "{at}");
 }
