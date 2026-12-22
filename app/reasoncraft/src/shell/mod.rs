@@ -10,6 +10,7 @@ pub mod find_bar;
 pub mod icons;
 pub mod link_modal;
 pub mod modal;
+mod panel_start;
 mod panel_width;
 pub mod panes;
 pub mod resize;
@@ -29,6 +30,7 @@ use crate::app::{ReasonCraftApp, RibbonTab};
 use crate::spell::SpellFields;
 use crate::theme::Tokens;
 use icons::Icon;
+pub(crate) use panel_start::PanelStart;
 use reasoncraft_core::examples::Template;
 
 /// The i18n key and icon of a template (its hint is `<key>.hint`).
@@ -147,12 +149,29 @@ pub fn panel_width_range(available: f32, open: usize) -> egui::Rangef {
     egui::Rangef::new(PANEL_MIN_WIDTH.min(max), max)
 }
 
+/// Show `add`, whose list fills the height it is given, in the height `ui`
+/// has left and no more. What does not fit in a small window (the rows of
+/// buttons and a few lines of the list) scrolls: egui would grow the panel
+/// with it, and draw its edge on through the status bar.
+fn in_height(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    let room = ui.available_height();
+    egui::ScrollArea::vertical()
+        .id_salt("panel_scroll")
+        .auto_shrink(false)
+        .min_scrolled_height(0.0)
+        .show(ui, |ui| {
+            ui.set_max_height(room);
+            add(ui);
+        });
+}
+
 /// Building panel (left) and Text panel (right).
 /// Hidden while the backstage is open.
 pub fn show_side_panels(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
     if app.ribbon_tab == RibbonTab::File {
         return;
     }
+    panel_start::building(ui.ctx(), app);
     let tk = app.tokens;
     let frame = Frame::new().fill(tk.panel).inner_margin(Margin::same(12));
     let tab = &mut app.tabs[app.active];
@@ -167,7 +186,7 @@ pub fn show_side_panels(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         .default_size(BUILDING_WIDTH)
         .size_range(widths)
         .show_collapsible(ui, &mut app.left_panel, |ui| {
-            building::show(ui, tab, &tk, &mut out);
+            in_height(ui, |ui| building::show(ui, tab, &tk, &mut out));
         });
     if let Some(shown) = building {
         app.panes.shown(panes::Pane::Building, shown.response.rect);
@@ -177,15 +196,17 @@ pub fn show_side_panels(ui: &mut egui::Ui, app: &mut ReasonCraftApp) {
         .default_size(TEXT_WIDTH)
         .size_range(widths)
         .show_collapsible(ui, &mut app.right_panel, |ui| {
-            spelling_panel::show(ui, tab, &mut app.spell, &tk, &mut out);
-            let lang = tab.doc.meta.language.clone();
-            let mut spell = SpellFields::new(&mut app.spell, &app.settings, &lang, &tk);
-            let cx = text_panel::PanelContext {
-                settings: &app.settings,
-                os: app.os,
-                help: &app.help,
-            };
-            text_panel::show(ui, tab, cx, &tk, &mut spell, &mut out);
+            in_height(ui, |ui| {
+                spelling_panel::show(ui, tab, &mut app.spell, &tk, &mut out);
+                let lang = tab.doc.meta.language.clone();
+                let mut spell = SpellFields::new(&mut app.spell, &app.settings, &lang, &tk);
+                let cx = text_panel::PanelContext {
+                    settings: &app.settings,
+                    os: app.os,
+                    help: &app.help,
+                };
+                text_panel::show(ui, tab, cx, &tk, &mut spell, &mut out);
+            });
         });
     if let Some(shown) = text {
         app.panes.shown(panes::Pane::Text, shown.response.rect);

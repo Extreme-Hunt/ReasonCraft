@@ -13,6 +13,8 @@ use crate::ui_small_window::harness;
 #[test]
 fn squeezed_panels_get_their_width_back() {
     let mut h = harness(1.5);
+    h.state_mut().left_panel = true;
+    h.run();
     let text_left =
         |h: &Harness<'static, ReasonCraftApp>| h.get_by_label(&t("text.tab.outline")).rect().left();
     let right = |h: &Harness<'static, ReasonCraftApp>| h.ctx.content_rect().right();
@@ -142,4 +144,41 @@ fn a_dragged_panel_width_survives_a_restart_in_a_small_window() {
         "back to {}, not {dragged}",
         width(&h)
     );
+}
+
+/// In a window too short for the panels' contents, the panels end where
+/// the status bar begins: no edge of theirs runs on through it.
+#[test]
+fn no_line_of_a_panel_crosses_the_status_bar() {
+    use eframe::egui::{Shape, vec2};
+    use reasoncraft::settings::TextTab;
+    for tab in [
+        TextTab::Outline,
+        TextTab::Essay,
+        TextTab::Check,
+        TextTab::Snippets,
+        TextTab::Help,
+    ] {
+        let mut app = ReasonCraftApp::new_for_test();
+        app.settings.ui_scale = 2.0;
+        app.settings.text_tab = tab;
+        let mut h = Harness::builder()
+            .with_size(vec2(1366.0, 768.0))
+            .with_max_steps(32)
+            .build_ui_state(|ui, app: &mut ReasonCraftApp| app.show(ui), app);
+        h.run();
+        h.state_mut().left_panel = true;
+        h.run();
+        let bar = h.get_by_label(&t("status.toggle_theme")).rect();
+        for s in &h.output().shapes {
+            if let Shape::LineSegment { points: [a, b], .. } = s.shape {
+                let low = a.y.max(b.y).min(s.clip_rect.bottom());
+                let across = a.x == b.x && low > bar.center().y;
+                assert!(
+                    !across,
+                    "{tab:?}: {a:?} to {b:?} crosses the bar at {bar:?}"
+                );
+            }
+        }
+    }
 }
