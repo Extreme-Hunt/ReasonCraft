@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use crate::ids::{Item, Parent};
+use crate::ids::{CardId, Item, NodeId, Parent};
 use crate::model::Document;
 use crate::rules::{NewItem, can_attach};
 
@@ -29,6 +29,48 @@ impl Document {
         }
     }
 
+    /// Whether [`Self::move_item`] would move `item` under `to`. Changes
+    /// nothing and copies nothing, so it can be asked every frame. The index
+    /// never matters: one past the end appends.
+    pub fn can_move(&self, item: Item, to: Parent) -> bool {
+        self.check_move(item, to).is_ok()
+    }
+
+    /// Everything that may refuse a move of `item` under `to`; its owner
+    /// when nothing does.
+    fn check_move(&self, item: Item, to: Parent) -> Result<Parent, EditError> {
+        if !self.exists(item) {
+            return Err(EditError::NotFound);
+        }
+        if item == Item::Box(self.root) {
+            return Err(EditError::NotAllowed);
+        }
+        self.check_parent(to)?;
+        let owner = self.owner_of(item).ok_or(EditError::NotFound)?;
+        let premise = self.is_premise(item);
+        // Premises only go from card to card.
+        if premise && !matches!((owner, to), (Parent::Card(_), Parent::Card(_))) {
+            return Err(EditError::NotAllowed);
+        }
+        let new = self.new_item(item).ok_or(EditError::NotFound)?;
+        if !premise && new == NewItem::Claim {
+            return Err(EditError::NotAllowed);
+        }
+        let target = match to {
+            Parent::Box(b) => Some(Item::Box(b)),
+            Parent::Card(c) => Some(Item::Card(c)),
+            Parent::Parking => None,
+        };
+        if target.is_some_and(|t| t == item || self.descendants(item).contains(&t)) {
+            return Err(EditError::Cycle);
+        }
+        if !premise && owner != to && !can_attach(self, to, new) {
+            return Err(EditError::NotAllowed);
+        }
+        self.check_depth(to, item, self.height(item))?;
+        Ok(owner)
+    }
+
     /// Move `item` under `to` at `index` (`None` appends; the index counts
     /// siblings after `item` has been taken out, so the same parent
     /// reorders). Covers connecting a parked item, detaching to the parking
@@ -41,35 +83,12 @@ impl Document {
         to: Parent,
         index: Option<usize>,
     ) -> Result<(), EditError> {
-        if !self.exists(item) {
-            return Err(EditError::NotFound);
-        }
-        if item == Item::Box(self.root) {
-            return Err(EditError::NotAllowed);
-        }
-        self.check_parent(to)?;
-        let owner = self.owner_of(item).ok_or(EditError::NotFound)?;
-        if self.is_premise(item) {
-            self.move_premise(item, owner, to, index)?;
+        let owner = self.check_move(item, to)?;
+        if let (true, Item::Box(p), Parent::Card(src), Parent::Card(dst)) =
+            (self.is_premise(item), item, owner, to)
+        {
+            self.move_premise(p, src, dst, index)?;
         } else {
-            let new = self.new_item(item).ok_or(EditError::NotFound)?;
-            if new == NewItem::Claim {
-                return Err(EditError::NotAllowed);
-            }
-            let target = match to {
-                Parent::Box(b) => Some(Item::Box(b)),
-                Parent::Card(c) => Some(Item::Card(c)),
-                Parent::Parking => None,
-            };
-            if let Some(t) = target
-                && (t == item || self.descendants(item).contains(&t))
-            {
-                return Err(EditError::Cycle);
-            }
-            if owner != to && !can_attach(self, to, new) {
-                return Err(EditError::NotAllowed);
-            }
-            self.check_depth(to, item, self.height(item))?;
             self.detach(owner, item);
             self.insert_into(to, item, index)?;
         }
@@ -77,26 +96,20 @@ impl Document {
         Ok(())
     }
 
+    /// Move premise `p` of card `src` to card `dst` (checked already).
     fn move_premise(
         &mut self,
-        item: Item,
-        owner: Parent,
-        to: Parent,
+        p: NodeId,
+        src: CardId,
+        dst: CardId,
         index: Option<usize>,
     ) -> Result<(), EditError> {
-        let (Item::Box(p), Parent::Card(src), Parent::Card(dst)) = (item, owner, to) else {
-            return Err(EditError::NotAllowed);
-        };
-        if src != dst && self.descendants(item).contains(&Item::Card(dst)) {
-            return Err(EditError::Cycle);
-        }
-        self.check_depth(to, item, self.height(item))?;
         if src != dst && self.cards.get(&src).is_some_and(|c| c.premises.len() == 1) {
             // The card is about to vanish; label its paragraph while it
             // still lists the moved premise.
             self.salvage_essay_text(&[Item::Card(src)]);
         }
-        self.detach(owner, item);
+        self.detach(Parent::Card(src), Item::Box(p));
         let dst_card = self.cards.get_mut(&dst).ok_or(EditError::NotFound)?;
         let at = index.map_or(dst_card.premises.len(), |i| i.min(dst_card.premises.len()));
         dst_card.premises.insert(at, p);
