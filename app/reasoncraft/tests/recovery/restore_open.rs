@@ -1,5 +1,7 @@
-//! Restoring a document whose file is open already.
+//! Restoring a document whose file is open already, and how a restored map
+//! first shows.
 
+use crate::common::{harness, settle};
 use reasoncraft::actions::{self, Action};
 use reasoncraft::file_ops::{open_into_app, open_paths, wait_for_opens};
 use reasoncraft::recovery::RecoveryChoice;
@@ -187,4 +189,24 @@ fn a_close_during_a_restore_leaves_the_copies() {
     recovery::wait_for_restore(&mut app);
     drop(app);
     assert_eq!(offered(&app_with_recovery(rec.path())).len(), 1);
+}
+
+/// A restored map opens as any other: a large one readable, at its claim.
+#[test]
+fn a_large_restored_map_opens_readable() {
+    let rec = tempfile::tempdir().unwrap();
+    let mut app = app_with_recovery(rec.path());
+    let doc = reasoncraft_core::fixtures::sample_iot_like(60);
+    app.tabs[0] = reasoncraft::doc_tab::DocTab::from_document(doc);
+    set_claim(&mut app, "Edited");
+    autosave(&mut app, 0.0);
+    drop(app);
+    let mut h = harness(app_with_recovery(rec.path()));
+    h.state_mut()
+        .push(Action::ResolveRecovery(RecoveryChoice::RestoreAll));
+    h.run_steps(2);
+    settle(&mut h);
+    let tab = h.state().active_tab();
+    assert_eq!(tab.doc.boxes[&tab.doc.root].text, "Edited");
+    assert_eq!(tab.camera.zoom, 0.75);
 }
