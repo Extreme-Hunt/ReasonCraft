@@ -255,3 +255,25 @@ fn a_refused_paste_says_why() {
     apply(&mut a, Action::Paste(None));
     assert_eq!(a.status_note, None);
 }
+
+/// Text from another program longer than a box holds is cut, and the
+/// status bar says so, as for typing.
+#[test]
+fn a_long_foreign_text_is_cut_with_a_note() {
+    use reasoncraft_core::MAX_BOX_CHARS;
+    let (mut a, _, _) = app();
+    let cut = crate::i18n::t("status.text_cut");
+    for (len, note) in [
+        (MAX_BOX_CHARS, None),
+        (MAX_BOX_CHARS + 1, Some(cut.as_str())),
+    ] {
+        apply(&mut a, Action::Select(None));
+        let text = format!("  {}\n", "x".repeat(len));
+        apply(&mut a, Action::Paste(Some(text)));
+        assert_eq!(a.status_note.as_deref(), note, "{len} characters");
+        let Some(Item::Box(new)) = tab(&a).selection else {
+            panic!("the new box is selected")
+        };
+        assert_eq!(tab(&a).doc.boxes[&new].text.chars().count(), MAX_BOX_CHARS);
+    }
+}

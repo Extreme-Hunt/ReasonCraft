@@ -137,6 +137,9 @@ pub(super) fn apply(
             tab.selection = Some(Item::Box(new));
             tab.reveal_pending = true;
             close_stale_popover(tab);
+            if text::too_long(text) {
+                app.status_note = Some(t("status.text_cut"));
+            }
             return;
         }
         // The ribbon command then inserts at the target.
