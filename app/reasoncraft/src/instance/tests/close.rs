@@ -96,6 +96,42 @@ fn a_close_while_a_handed_over_file_is_read_stays() {
     assert_close_stopped(&app, &a);
 }
 
+/// A file `a` handed over whose read does not end (a network share that is
+/// gone) until the hold is released, and the window asked to close.
+fn closing_while_a_read_hangs(a: &Path) -> (ReasonCraftApp, crate::jobs::Hold) {
+    let mut app = ReasonCraftApp::new_for_test();
+    let hold = crate::jobs::Hold::default();
+    app.opens.hold = Some(hold.clone());
+    apply(&mut app, Action::OpenFiles(vec![a.to_path_buf()]));
+    apply(&mut app, Action::CloseWindow);
+    assert!(!app.close_confirmed(), "the user has to know first");
+    assert_eq!(app.modal, Some(crate::file_ops::Modal::WorkRunning));
+    (app, hold)
+}
+
+#[test]
+fn quit_anyway_closes_over_a_file_whose_read_hangs() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = saved(dir.path(), "a.rcraft", "A");
+    let (mut app, hold) = closing_while_a_read_hangs(&a);
+    apply(&mut app, Action::ResolveClosingWork(true));
+    assert!(app.close_confirmed());
+    hold.release();
+}
+
+#[test]
+fn cancelling_a_close_over_a_file_being_read_opens_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = saved(dir.path(), "a.rcraft", "A");
+    let (mut app, hold) = closing_while_a_read_hangs(&a);
+    apply(&mut app, Action::ResolveClosingWork(false));
+    hold.release();
+    crate::file_ops::wait_for_opens(&mut app);
+    assert!(!app.close_confirmed());
+    assert_eq!(app.status_note, None);
+    assert_eq!(app.active_tab().path.as_deref(), Some(a.as_path()));
+}
+
 #[test]
 fn a_close_during_another_open_still_closes() {
     let dir = tempfile::tempdir().unwrap();
@@ -152,17 +188,17 @@ fn finish_exports(app: &mut ReasonCraftApp) {
     assert!(!app.export.busy());
 }
 
+/// The dialog named the file, so Quit anyway means it too.
 #[test]
-fn quitting_over_running_exports_stays_for_waiting_files() {
+fn quitting_over_running_exports_leaves_waiting_files() {
     let dir = tempfile::tempdir().unwrap();
     let a = saved(dir.path(), "a.rcraft", "A");
     let (mut app, hold) = closing_behind_a_held_export(dir.path(), &a);
     apply(&mut app, Action::ResolveClosingWork(true));
-    assert!(app.export.busy(), "the export is not stopped");
-    crate::file_ops::wait_for_opens(&mut app);
-    assert_close_stopped(&app, &a);
+    assert!(app.close_confirmed());
     hold.release();
     finish_exports(&mut app);
+    assert!(!dir.path().join("out.png").exists(), "the export stopped");
 }
 
 #[test]

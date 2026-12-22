@@ -190,6 +190,28 @@ unsaved-waiting_images = Afbeelding voorbereiden…
 closing-work-title = Opslaan en exporteren afronden
 closing-work-message = Er worden nog kaarten opgeslagen of geëxporteerd. Het venster sluit zodra dat klaar is. Met Toch afsluiten breek je het af.
 closing-work-message_lost = Er worden nog kaarten opgeslagen en de herstelmap kan niet worden gebruikt. Het venster sluit zodra alles klaar is. Met Toch afsluiten raak je de kaarten kwijt die nog worden opgeslagen.
+closing-work-message_files = Er worden nog kaarten opgeslagen of geëxporteerd, en { $count ->
+    [one] een bestand dat je vanuit een ander programma opende, is
+   *[other] { $count } bestanden die je vanuit een ander programma opende, zijn
+} nog niet open. Het venster blijft open om { $count ->
+    [one] het
+   *[other] ze
+} te tonen. Met Toch afsluiten breek je de rest af en { $count ->
+    [one] wordt het bestand
+   *[other] worden de bestanden
+} niet geopend.
+closing-work-message_files_lost = Er worden nog kaarten opgeslagen en de herstelmap kan niet worden gebruikt. Ook { $count ->
+    [one] is een bestand dat je vanuit een ander programma opende,
+   *[other] zijn { $count } bestanden die je vanuit een ander programma opende,
+} nog niet open. Met Toch afsluiten raak je de kaarten kwijt die nog worden opgeslagen en { $count ->
+    [one] wordt het bestand
+   *[other] worden de bestanden
+} niet geopend.
+closing-files-title = Er worden nog bestanden geopend
+closing-files-message = { $count ->
+    [one] Een bestand dat je vanuit een ander programma opende, wordt nog gelezen. Het venster blijft open om het te tonen. Met Toch afsluiten wordt het bestand niet geopend.
+   *[other] { $count } bestanden die je vanuit een ander programma opende, worden nog gelezen. Het venster blijft open om ze te tonen. Met Toch afsluiten worden de bestanden niet geopend.
+}
 closing-work-waiting = Wachten tot het klaar is…
 closing-work-quit = Toch afsluiten
 replace-title = { $file } bestaat al. Vervangen?
@@ -657,10 +679,10 @@ export-error-io = Het bestand kon niet worden geschreven: { $detail }
 export-error-render = De afbeelding kon niet worden getekend: { $detail }
 export-error-clipboard = De afbeelding kon niet worden gekopieerd: { $detail }
 export-error-clipboard_too_large = Deze kaart is te groot om als afbeelding te kopiëren ({ $detail } pixels). Exporteer hem als PNG, SVG of PDF.
-export-error-images_too_large = De afbeeldingen in deze kaart zijn samen groter dan 512 MiB; dat is te veel voor één export. Een pdf telt een afbeelding opnieuw voor elk vak waarin die staat. Gebruik kleinere afbeeldingen of exporteer een deel van de kaart.
-export-error-too_many_pages = De kaart zou { $detail } pagina's beslaan; een pdf mag er hooguit 1.000 hebben. Kies bij de pagina-instelling een kleinere schaal of "Eén pagina".
-export-error-pdf = De pdf kon niet worden gemaakt: { $detail }
-export-error-open = De pdf kon niet worden geopend om af te drukken: { $detail }
+export-error-images_too_large = De afbeeldingen in deze kaart zijn samen groter dan 512 MiB; dat is te veel voor één export. Een PDF telt een afbeelding opnieuw voor elk vak waarin die staat. Gebruik kleinere afbeeldingen of exporteer een deel van de kaart.
+export-error-too_many_pages = De kaart zou { $detail } pagina's beslaan; een PDF mag er hooguit 1.000 hebben. Kies bij de pagina-instelling een kleinere schaal of "Eén pagina".
+export-error-pdf = De PDF kon niet worden gemaakt: { $detail }
+export-error-open = De PDF kon niet worden geopend om af te drukken: { $detail }
 export-error-title = Exporteren mislukt
 action-copy_image = Kopiëren als beeld
 group-image = Afbeelding

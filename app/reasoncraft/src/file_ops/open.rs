@@ -138,7 +138,8 @@ pub(crate) fn note_changes(
 
 /// A document that lost part of its file on opening, or was rearranged by a
 /// repair, is an unsaved copy: untitled and dirty, so no save overwrites the
-/// file (which still holds what was cut, or the last good map) without the user choosing it in the save dialog.
+/// file (which still holds what was cut, or the last good map) without the
+/// user choosing it in the save dialog.
 pub(crate) fn as_unsaved_copy(tab: &mut DocTab) {
     tab.path = None;
     tab.resolved_path = None;

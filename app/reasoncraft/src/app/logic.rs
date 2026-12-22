@@ -63,7 +63,7 @@ impl ReasonCraftApp {
             || self.export.busy()
             || !self.export.waiting_errors.is_empty()
             || self.dialog_open()
-            || crate::instance::files_to_open(self)
+            || crate::instance::files_to_open(self) > 0
             || !self.pending.is_empty()
     }
 

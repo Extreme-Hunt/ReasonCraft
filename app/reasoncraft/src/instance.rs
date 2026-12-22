@@ -268,10 +268,11 @@ pub fn poll(app: &mut ReasonCraftApp) {
     }
 }
 
-/// Whether files handed to the window are not open yet: taken and waiting
-/// for a dialog to close, or being read (not other opens). A close must not drop them.
-pub(crate) fn files_to_open(app: &ReasonCraftApp) -> bool {
-    !app.incoming.waiting.is_empty() || app.opens.from_handover()
+/// How many files handed to the window are not open yet: taken and waiting
+/// for a dialog to close, or being read (not other opens). A close must not
+/// drop them unless the user was told and quits anyway.
+pub(crate) fn files_to_open(app: &ReasonCraftApp) -> usize {
+    app.incoming.waiting.len() + app.opens.handed_over()
 }
 
 /// The files taken and waiting to open, for the caller to open.

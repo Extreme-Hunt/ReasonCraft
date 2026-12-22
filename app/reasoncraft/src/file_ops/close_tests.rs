@@ -272,3 +272,22 @@ fn a_second_close_request_keeps_what_was_discarded() {
     answer(&mut app, UnsavedChoice::Discard);
     assert!(app.close_confirmed(), "{:?}", app.modal);
 }
+
+/// The tab the window close starts from can close in the same moment: its
+/// own close, by Save, waited for a dialog that the window close clears.
+#[test]
+fn a_window_close_outlives_the_close_of_its_first_tab() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, hold) = two_tabs(dir.path());
+    apply(&mut app, Action::CloseTab(0));
+    answer(&mut app, UnsavedChoice::Save);
+    apply(&mut app, Action::OpenPageSetup);
+    assert!(app.export_dialog.is_some());
+    hold.release();
+    app.saves.window_close_wait = Some(std::time::Duration::from_secs(60));
+    apply(&mut app, Action::CloseWindow);
+    assert_eq!(app.tabs.len(), 1, "the first tab was saved and closed");
+    assert_eq!(asked(&app), Some(0), "the close goes on with the other");
+    answer(&mut app, UnsavedChoice::Discard);
+    assert!(app.close_confirmed());
+}

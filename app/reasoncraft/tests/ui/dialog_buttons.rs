@@ -227,3 +227,41 @@ fn the_link_field_ends_in_cancel() {
     let names = ["link.save_link", "link.remove", "link.cancel"];
     check(&mut h, &names, names[0], "link");
 }
+
+/// A long message scrolls: its button stays in the window, however low
+/// that is.
+#[test]
+fn a_long_message_keeps_its_buttons_in_a_low_window() {
+    let mut app = ReasonCraftApp::new_for_test();
+    let tab = app.tabs[0].recovery_key;
+    app.tabs[0]
+        .edit(|d| d.set_text(d.root, &"long name ".repeat(30)))
+        .unwrap();
+    let mut h = common::builder()
+        .with_size(vec2(683.0, 384.0))
+        .build_ui_state(|ui, app: &mut ReasonCraftApp| app.show(ui), app);
+    let cases = [
+        (
+            Modal::Error {
+                title: "A title".into(),
+                message: "A long line of the message.\n".repeat(60),
+            },
+            "modal.ok",
+        ),
+        (
+            Modal::Unsaved {
+                tab,
+                window: true,
+                waiting: true,
+            },
+            "unsaved.cancel",
+        ),
+    ];
+    for (modal, last) in cases {
+        h.state_mut().modal = Some(modal.clone());
+        h.run_steps(4);
+        let window = h.ctx.content_rect();
+        let at = button(&h, last).rect();
+        assert!(window.shrink(8.0).contains_rect(at), "{modal:?}: {at:?}");
+    }
+}

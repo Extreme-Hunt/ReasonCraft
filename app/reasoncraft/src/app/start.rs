@@ -114,7 +114,7 @@ impl ReasonCraftApp {
 
     /// Start autosaving to `dir` and offer what crashed sessions left
     /// there. Without a usable folder the app runs without autosave and
-    /// says so in the status bar.
+    /// says so above the status bar.
     pub(crate) fn start_recovery(&mut self, dir: Option<PathBuf>) {
         match dir.map(crate::recovery::RecoveryStore::open) {
             Some(Ok(store)) => {

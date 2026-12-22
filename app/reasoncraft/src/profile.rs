@@ -6,7 +6,7 @@
 //! the crash log live under it instead of in the per-user locations. A
 //! variable that is missing, empty or not absolute (on Windows `\rc-test`
 //! has no drive, so it is not absolute either) counts as unset; a value
-//! that is set but not used gets a warning on stderr and in the status bar.
+//! that is set but not used gets a warning on stderr and above the status bar.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -64,7 +64,7 @@ impl Profile {
     }
 }
 
-/// Tell the user in the status bar when the profile variable was set but
+/// Tell the user above the status bar when the profile variable was set but
 /// ignored: release builds have no console for the warning on stderr.
 pub fn announce(app: &mut crate::app::ReasonCraftApp, profile: &Profile) {
     let Some(value) = &profile.ignored else {
