@@ -273,6 +273,20 @@ mod tests {
         assert_eq!(split_crates(converted).len(), crate_licences().len());
     }
 
+    /// UKACD asks for its copyright line where it is easily seen.
+    #[test]
+    fn the_credits_show_ukacds_copyright() {
+        let line = "Copyright (c) J Ross Beresford 1993-1999. All Rights Reserved.";
+        assert!(BUNDLED.iter().any(|(_, text)| text.contains(line)));
+        for strings in [
+            include_str!("../../../i18n/en.ftl"),
+            include_str!("../../../i18n/nl.ftl"),
+        ] {
+            let credits = strings.lines().find(|l| l.starts_with("about-credits = "));
+            assert!(credits.unwrap().contains(line));
+        }
+    }
+
     #[test]
     fn bundled_licences_are_the_full_texts() {
         let text = |key: &str| BUNDLED.iter().find(|(k, _)| *k == key).unwrap().1;

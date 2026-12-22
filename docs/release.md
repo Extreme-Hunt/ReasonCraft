@@ -310,7 +310,7 @@ The scripts keep to the interface of the Craft suite's reusable release workflow
 
 The About page shows the full licence texts of everything ReasonCraft bundles (File > About > Licences), embedded in the binary.
 The texts of the fonts, the spell checker and the installer parts (WiX's dialogs and custom action in the MSI, and the AppImage runtime with the six libraries it links statically, in `appimage-runtime/`) live in `app/reasoncraft/assets/licences/`; the dictionaries' come from `crates/reasoncraft_spell/dict/*/LICENSE`.
-The installers also carry `LICENSE-MIT`, `LICENSE-APACHE` and `THIRD-PARTY.md`.
+The installers also carry `LICENSE-MIT`, `LICENSE-APACHE` and `THIRD-PARTY.md`, whose appendix repeats the dictionaries' licences, so they can be read without starting the app (a test compares them word for word).
 The Rust crates' licences are in `app/reasoncraft/assets/licences/crates.txt`, generated with [cargo-about](https://github.com/EmbarkStudios/cargo-about) from the app's run-time dependencies on every release target (configuration: `xtask/about.toml`).
 Regenerate and commit it whenever `Cargo.lock` changes (CI regenerates it and fails if that changes the file):
 
@@ -320,7 +320,7 @@ cargo xtask notices
 ```
 
 The licences accepted are MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, BSL-1.0 and Unicode-3.0; MPL-2.0 only for `spellbook` (ruling Y2), and OFL-1.1 and the Ubuntu Font Licence only for egui's bundled fonts (`epaint_default_fonts`, ruling S6-T13-4).
-The dictionaries are not crates, so neither list covers them: the owner approved the licence of the English ones (ruling RF-8-7), and THIRD-PARTY.md says what is in it.
+The dictionaries are not crates, so neither list covers them: the owner approved the licence of the English ones (ruling RF-8-7), and THIRD-PARTY.md says what is in it and holds the text.
 `xtask/about.toml` and `deny.toml` hold the same list and the same targets (Windows x64, x86 and arm64, Linux x86_64 and aarch64, macOS x86_64 and aarch64); change them together.
 [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) checks it in CI, with the RustSec advisories, yanked versions and the crates' sources (`cargo deny check`; an advisory that does not apply is ignored in `deny.toml` with its reason).
 
