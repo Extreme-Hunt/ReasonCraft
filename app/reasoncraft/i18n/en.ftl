@@ -810,6 +810,7 @@ startup-stopped-log = More details are in the crash log: { $path }
 
 ## The crash log
 crash-last_time = ReasonCraft crashed last time. The crash log is { $path } (File → About opens its folder).
+crash-last_time_no_log = ReasonCraft crashed last time. The crash log could not be written.
 crash-folder_error-title = Could not open the log folder
 crash-folder_error-message = The folder of the crash log could not be opened: { $detail }
 

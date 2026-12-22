@@ -809,6 +809,7 @@ startup-stopped-log = Meer details staan in het crashlogboek: { $path }
 
 ## The crash log
 crash-last_time = ReasonCraft is de vorige keer gecrasht. Het crashlogboek is { $path } (Bestand → Over opent de map).
+crash-last_time_no_log = ReasonCraft is de vorige keer gecrasht. Het crashlogboek kon niet worden geschreven.
 crash-folder_error-title = Kan de logmap niet openen
 crash-folder_error-message = De map van het crashlogboek kan niet worden geopend: { $detail }
 

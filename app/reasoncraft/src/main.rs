@@ -26,7 +26,7 @@ fn main() -> ExitCode {
     if let Some(log) = profile.crash_log() {
         crash_log::install(log);
     }
-    crash_log::panic_if_asked();
+    crash_log::panic_if_asked("claim");
     // One window per user and profile: a later launch hands its files to
     // the running copy and exits (see `reasoncraft::instance`).
     let paths: Vec<std::path::PathBuf> = args.iter().map(Into::into).collect();
@@ -36,6 +36,8 @@ fn main() -> ExitCode {
         instance::Claim::First(listener) => Some(listener.start(instance::TIMEOUTS)),
         instance::Claim::Alone => None,
     };
+    crash_log::window_is_ours();
+    crash_log::panic_if_asked("window");
     let inbox = std::cell::Cell::new(inbox);
     let settings_file = reasoncraft::settings_store::settings_file(profile.settings_file.clone());
     // Before eframe reads the file: an unreadable one is kept aside.

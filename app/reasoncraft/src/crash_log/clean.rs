@@ -18,10 +18,9 @@ const SOURCES: [(&str, usize); 4] = [
 /// This repository's own folders, kept from here on.
 const OWN: [&str; 2] = ["app/reasoncraft/", "crates/reasoncraft_"];
 
-/// The part of the source path `path` that names no machine or person, with
-/// `/` separators: from the crate's folder on. `None` for any other path.
-fn known_source(path: &str) -> Option<String> {
-    let path = path.replace('\\', "/");
+/// The part of `path` after the last of [`SOURCES`] in it: a crate's own
+/// path.
+fn crate_source(path: &str) -> Option<&str> {
     for (marker, skip) in SOURCES {
         let Some(at) = path.rfind(marker) else {
             continue;
@@ -30,12 +29,20 @@ fn known_source(path: &str) -> Option<String> {
         for _ in 0..skip {
             rest = rest.split_once('/')?.1;
         }
-        return Some(rest.to_owned());
+        return Some(rest);
     }
-    OWN.iter()
-        .filter_map(|own| path.rfind(own))
-        .max()
-        .map(|at| path[at..].to_owned())
+    None
+}
+
+/// The part of the source path `path` that names no machine or person, with
+/// `/` separators: from the crate's folder on. `None` for any other path.
+fn known_source(path: &str) -> Option<String> {
+    let path = path.replace('\\', "/");
+    if SOURCES.iter().any(|(marker, _)| path.contains(marker)) {
+        return crate_source(&path).map(str::to_owned);
+    }
+    let at = OWN.iter().filter_map(|own| path.rfind(own)).max()?;
+    Some(path[at..].to_owned())
 }
 
 /// `path` (a `:line:column` after it is fine) without the folders of the
@@ -66,19 +73,75 @@ pub(super) fn backtrace(text: &str) -> String {
     out
 }
 
-/// An error's text (the renderer's or the system's) without paths: a
-/// source path is shortened, any other becomes `<path>`.
-pub(super) fn error_text(text: &str, home: Option<&str>) -> String {
-    let text = without_home(text, home);
-    let words = text.split(' ').map(|word| {
-        let bare = word.trim_start_matches(['"', '\'', '(', '`']);
-        match known_source(word) {
-            Some(known) => known,
-            None if bare.starts_with(['/', '~']) || bare.contains('\\') => "<path>".to_owned(),
-            None => word.to_owned(),
+/// An error's text (the renderer's or the system's) without paths: that of
+/// a crate's source file is shortened, any other becomes `<path>`. A path
+/// may hold spaces, so what follows one goes too, up to its closing quote
+/// or the end of the line: better too much than a name.
+pub(super) fn error_text(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive(['\n', '\r']) {
+        let words = line.trim_end_matches(['\n', '\r']);
+        error_line(words, &mut out);
+        out.push_str(&line[words.len()..]);
+    }
+    out
+}
+
+fn error_line(mut line: &str, out: &mut String) {
+    while let Some((from, to)) = find_path(line) {
+        out.push_str(&line[..from]);
+        // Same length: a separator takes one byte either way.
+        let path = line[from..to].replace('\\', "/");
+        let source = crate_source(&path).and_then(|rest| {
+            let file = rest.split(char::is_whitespace).next()?;
+            let clean = file.contains(".rs") && find_path(file).is_none();
+            clean.then_some((file, path.len() - rest.len() + file.len()))
+        });
+        let (kept, len) = source.unwrap_or(("<path>", path.len()));
+        out.push_str(kept);
+        line = &line[from + len..];
+    }
+    out.push_str(line);
+}
+
+const QUOTES: [char; 3] = ['"', '\'', '`'];
+
+/// Whether `c` is part of a word: a `/` after one is no path by itself
+/// (`3.3/ES`), and a `'` between two is an apostrophe.
+fn in_word(c: Option<char>) -> bool {
+    c.is_some_and(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// Where the first path in `line` starts (with the word or the quote it is
+/// in) and where it may end.
+fn find_path(line: &str) -> Option<(usize, usize)> {
+    let (mut word, mut quote, mut before) = (0, None, None);
+    for (at, c) in line.char_indices() {
+        let after = at + c.len_utf8();
+        let next = line[after..].chars().next();
+        let root = c == '/' && !in_word(before) && next.is_some_and(|c| !c.is_whitespace());
+        if c == '\\' || root {
+            let Some((from, mark)) = quote else {
+                return Some((word, line.len()));
+            };
+            // The last quote that can close it: a name may hold one too.
+            let ends = |i: &usize| !in_word(line[i + 1..].chars().next());
+            let closing = line[after..].rmatch_indices(mark);
+            let to = closing.map(|(i, _)| after + i).find(ends);
+            return Some((from, to.unwrap_or(line.len())));
         }
-    });
-    words.collect::<Vec<_>>().join(" ")
+        if c.is_whitespace() {
+            word = after;
+        } else if QUOTES.contains(&c) {
+            match quote {
+                Some((_, mark)) if mark == c && !in_word(next) => quote = None,
+                None if !in_word(before) => quote = Some((after, c)),
+                _ => {}
+            }
+        }
+        before = Some(c);
+    }
+    None
 }
 
 /// `text` with the folder `home` written as `~`, whichever separators it

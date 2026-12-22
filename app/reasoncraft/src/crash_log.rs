@@ -20,6 +20,7 @@ use std::fs::{self, File};
 use std::io::{self, Read as _, Seek as _, SeekFrom, Write as _};
 use std::panic::PanicHookInfo;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, TryLockError};
 use std::thread::ThreadId;
 use std::time::Duration;
@@ -27,12 +28,12 @@ use std::time::Duration;
 use reasoncraft_core::file::atomic_write;
 
 use crate::app::ReasonCraftApp;
-use crate::i18n::{FluentArgs, t_args};
+use crate::i18n::{FluentArgs, t, t_args};
 
 /// The log's file name.
 pub const LOG_FILE: &str = "crash.log";
-/// The empty file beside the log that says the app went down and the user
-/// was not told yet.
+/// The file beside the log that says the app went down and the user was
+/// not told yet; empty when the log could not be written.
 const DOWN_FILE: &str = "crash.unseen";
 /// The most the log holds: the oldest entries go.
 pub const CAP: usize = 256 * 1024;
@@ -53,6 +54,9 @@ struct Target {
 }
 
 static TARGET: OnceLock<Target> = OnceLock::new();
+
+/// Whether this process has a window of its own (see [`window_is_ours`]).
+static OWN_WINDOW: AtomicBool = AtomicBool::new(false);
 
 /// What an entry is about.
 enum Event<'a> {
@@ -87,6 +91,12 @@ pub fn install(log: PathBuf) {
     }));
 }
 
+/// This process runs a window of its own, and does not only hand files to
+/// a running copy: from now on, its going down is a crash to tell of.
+pub fn window_is_ours() {
+    OWN_WINDOW.store(true, Ordering::SeqCst);
+}
+
 /// Log a renderer that failed with `error` after the window opened, which
 /// ends the app. The log, when that was written.
 pub fn renderer_failed(error: &dyn Display) -> Option<PathBuf> {
@@ -94,13 +104,13 @@ pub fn renderer_failed(error: &dyn Display) -> Option<PathBuf> {
     let mut text = Capped::new(ERROR_CAP);
     let _ = write!(text, "{error}");
     let event = Event::Renderer {
-        error: clean::error_text(&text.text, target.home.as_deref()),
+        error: clean::error_text(&text.text),
     };
     log_event(target, &event, true).then(|| target.log.clone())
 }
 
 /// Runs inside the panic hook, where a panic of its own would end the
-/// process: nothing here may panic, or wait without end.
+/// process: nothing here may panic, or wait for a lock without end.
 fn log_panic(info: &PanicHookInfo<'_>) {
     let Some(target) = TARGET.get() else { return };
     let thread = std::thread::current();
@@ -123,18 +133,17 @@ fn log_event(target: &Target, event: &Event<'_>, down: bool) -> bool {
     let trace = Backtrace::force_capture();
     // The long form (`#`) has the addresses: a release build has no names.
     let text = record(event, &format_args!("{trace:#}"), target.home.as_deref());
-    let Some(_writing) = writer() else {
-        return false;
-    };
-    let written = append(&target.log, &text).is_ok();
-    if written && down {
-        mark_down(&target.log);
+    let turn = writer();
+    let written = turn.is_some() && append(&target.log, &text).is_ok();
+    if down && OWN_WINDOW.load(Ordering::SeqCst) {
+        mark_down(&target.log, written);
     }
     written
 }
 
 /// The turn to write, as several threads may panic at once. Given up after
-/// two seconds: a disk that hangs must not keep the app from ending.
+/// two seconds, so no thread waits for ever behind another one's write. The
+/// write itself has no limit: a disk that hangs holds up that thread.
 fn writer() -> Option<MutexGuard<'static, ()>> {
     static WRITER: Mutex<()> = Mutex::new(());
     for _ in 0..200 {
@@ -225,20 +234,11 @@ impl fmt::Write for Capped {
 /// is replaced whole, readable by the user only.
 fn append(log: &Path, text: &str) -> io::Result<()> {
     if let Some(dir) = log.parent() {
-        create_private_dir(dir)?;
+        crate::recovery::create_private_dir(dir)?;
     }
     let mut all = tail(log)?;
     all.extend_from_slice(text.as_bytes());
     atomic_write(log, true, |file| file.write_all(newest(&all)))
-}
-
-/// Make `dir` when it is missing, for the user only on Unix.
-fn create_private_dir(dir: &Path) -> io::Result<()> {
-    let mut builder = fs::DirBuilder::new();
-    builder.recursive(true);
-    #[cfg(unix)]
-    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-    builder.create(dir)
 }
 
 /// The last [`CAP`] bytes of `log`; nothing when there is none yet.
@@ -265,9 +265,15 @@ fn newest(log: &[u8]) -> &[u8] {
     &log[first.unwrap_or(0)..]
 }
 
-/// Leave the mark that the app went down with an entry in `log`.
-fn mark_down(log: &Path) {
-    let _ = fs::write(log.with_file_name(DOWN_FILE), "");
+/// Leave the mark that the app went down; `logged`: with an entry in
+/// `log`. A mark that is there already stays as it is; only a new file is
+/// written, never one a link points to.
+fn mark_down(log: &Path, logged: bool) {
+    if let Ok(mut mark) = File::create_new(log.with_file_name(DOWN_FILE))
+        && logged
+    {
+        let _ = mark.write_all(b"logged");
+    }
 }
 
 /// What the running app knows of the log.
@@ -276,16 +282,19 @@ pub struct CrashLog {
     /// The log, whether or not there is one yet; `None` without a data
     /// folder (and in tests, unless asked for).
     pub path: Option<PathBuf>,
-    /// The app went down last time and the user was not told yet.
-    untold: bool,
+    /// The app went down last time and the user was not told yet; whether
+    /// that is in the log.
+    untold: Option<bool>,
 }
 
 /// Give `app` the log at `path`, and see whether the app went down last
 /// time: told once, by [`tell`].
 pub fn attach(app: &mut ReasonCraftApp, path: Option<PathBuf>) {
-    let untold = path
-        .as_ref()
-        .is_some_and(|log| fs::remove_file(log.with_file_name(DOWN_FILE)).is_ok() && log.is_file());
+    let untold = path.as_ref().and_then(|log| {
+        let mark = log.with_file_name(DOWN_FILE);
+        let logged = fs::symlink_metadata(&mark).ok()?.len() > 0 && log.is_file();
+        fs::remove_file(&mark).ok().map(|()| logged)
+    });
     app.crash_log = CrashLog { path, untold };
 }
 
@@ -294,27 +303,37 @@ pub fn attach(app: &mut ReasonCraftApp, path: Option<PathBuf>) {
 /// no dialog covers the window and the restored maps are there.
 pub(crate) fn tell(app: &mut ReasonCraftApp) {
     let busy = app.dialog_open() || app.recovery_offer.is_some() || app.restoring.is_some();
-    if busy || !std::mem::take(&mut app.crash_log.untold) {
+    if busy {
         return;
     }
-    if let Some(log) = &app.crash_log.path {
-        let mut args = FluentArgs::new();
-        args.set("path", log.display().to_string());
-        let note = t_args("crash.last_time", &args);
-        crate::shell::statusbar::add_note(app, note);
-    }
+    let Some(logged) = app.crash_log.untold.take() else {
+        return;
+    };
+    let note = match &app.crash_log.path {
+        Some(log) if logged => {
+            let mut args = FluentArgs::new();
+            args.set("path", log.display().to_string());
+            t_args("crash.last_time", &args)
+        }
+        _ => t("crash.last_time_no_log"),
+    };
+    crate::shell::statusbar::add_note(app, note);
 }
 
 /// The environment variable that makes a debug build panic at its start,
-/// for the test of the crash log in the real app.
+/// for the test of the crash log in the real app: before the `claim` on the
+/// window, or once the `window` is its own.
 pub const PANIC_VAR: &str = "REASONCRAFT_DEBUG_PANIC";
 
-/// Panic if a test asked for it (debug builds, see [`PANIC_VAR`]).
-pub fn panic_if_asked() {
+/// Panic if a test asked for it `at` this point (debug builds, see
+/// [`PANIC_VAR`]).
+pub fn panic_if_asked(at: &str) {
     #[cfg(debug_assertions)]
-    if std::env::var_os(PANIC_VAR).is_some() {
+    if std::env::var_os(PANIC_VAR).is_some_and(|asked| asked == at) {
         panic!("asked to panic (test)");
     }
+    #[cfg(not(debug_assertions))]
+    let _ = at;
 }
 
 #[cfg(test)]

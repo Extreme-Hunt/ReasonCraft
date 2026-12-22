@@ -18,8 +18,8 @@ pub(super) const LOCK_FILE: &str = "session.lock";
 /// new session is never seen with its lock free.
 pub(super) fn create_locked_session(dir: &Path, session: Uuid) -> io::Result<File> {
     let folder = dir.join(session.to_string());
-    create_private_dir(dir)?;
-    create_private_dir(&folder)?;
+    own_private_dir(dir)?;
+    own_private_dir(&folder)?;
     let staging = folder.join("session.lock.tmp");
     let made = File::create(&staging).and_then(|lock| {
         lock.try_lock()?;
@@ -32,21 +32,24 @@ pub(super) fn create_locked_session(dir: &Path, session: Uuid) -> io::Result<Fil
     made
 }
 
-/// Make `dir` and any missing parents; on Unix `dir` itself is made
-/// (or set) mode 0700, so other users cannot list or read the copies.
-#[cfg(unix)]
-fn create_private_dir(dir: &Path) -> io::Result<()> {
-    use std::os::unix::fs::{DirBuilderExt as _, PermissionsExt as _};
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)?;
-    fs::set_permissions(dir, fs::Permissions::from_mode(0o700))
+/// Make `dir` and any missing parents, on Unix with mode 0700, so other
+/// users cannot list or read what is in them. One that is there keeps its
+/// mode.
+pub(crate) fn create_private_dir(dir: &Path) -> io::Result<()> {
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(dir)
 }
 
-#[cfg(not(unix))]
-fn create_private_dir(dir: &Path) -> io::Result<()> {
-    fs::create_dir_all(dir)
+/// [`create_private_dir`], and on Unix a `dir` that was there is set to
+/// mode 0700 too: the recovery folder and its sessions are the app's own.
+fn own_private_dir(dir: &Path) -> io::Result<()> {
+    create_private_dir(dir)?;
+    #[cfg(unix)]
+    fs::set_permissions(dir, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
+    Ok(())
 }
 
 /// Write `tab_key`'s document and meta into `folder`, each to a temp file

@@ -118,21 +118,62 @@ fn the_home_folder_is_stripped() {
 }
 
 #[test]
-fn an_error_text_keeps_its_words_and_no_paths() {
-    let text =
-        r"os error at C:\Users\Bob\.cargo\registry\src\i-1\winit-0.30.1\src\w.rs:5: access denied";
-    assert_eq!(
-        error_text(text, None),
-        "os error at winit-0.30.1/src/w.rs:5: access denied"
-    );
-    assert_eq!(
-        error_text("no /etc/ann/gpu.conf (OpenGL/ES)", None),
-        "no <path> (OpenGL/ES)"
-    );
-    assert_eq!(
-        error_text(r"open C:\Users\Ann Lee\x failed", Some(r"C:\Users\Ann Lee")),
-        "open <path> failed"
-    );
+fn an_error_text_loses_every_path() {
+    for (text, kept) in [
+        ("failed:\n/media/bob/x.so", "failed:\n<path>"),
+        ("failed:\t/media/bob/x.so", "failed:\t<path>"),
+        ("failed: path=/media/bob/x", "failed: <path>"),
+        ("see file:///media/bob/x", "see <path>"),
+        ("no C:/Users/Bob/x.dll", "no <path>"),
+        (r"no C:\Users\Bob\x.dll", "no <path>"),
+        (r"no \\server\bob\x.dll", "no <path>"),
+        ("no ~/bob/x", "no <path>"),
+        // A space in the path: nothing after it can be told apart.
+        ("no /media/bob lee/x.so here", "no <path>"),
+        ("no /media/bob lee/x.so\nnext line", "no <path>\nnext line"),
+        // Quotes end it, but not an apostrophe in a name.
+        ("no '/media/bob lee/x.so' here", "no '<path>' here"),
+        ("no \"/media/bob's lee/x.so\" here", "no \"<path>\" here"),
+        ("no '/media/bobs' lee/x.so' here", "no '<path>' here"),
+        ("can't open /media/bob's lee/x.so", "can't open <path>"),
+        (r"no 'bob lee\x.so' here", "no '<path>' here"),
+        // A source path keeps its crate; what follows is looked at too.
+        (
+            r"os error at C:\Users\Bob Lee\.cargo\registry\src\i-1\winit-0.30.1\src\w.rs:5: access denied",
+            "os error at winit-0.30.1/src/w.rs:5: access denied",
+        ),
+        (
+            "at /home/bob/.cargo/registry/src/i-1/winit-0.30.1/src/w.rs:5: no /media/bob/x",
+            "at winit-0.30.1/src/w.rs:5: no <path>",
+        ),
+        ("at /home/bob/app/reasoncraft/bob lee/x", "at <path>"),
+    ] {
+        assert_eq!(error_text(text), kept, "{text:?}");
+    }
+}
+
+#[test]
+fn an_ordinary_error_text_stays_as_it_is() {
+    for text in [
+        "OpenGL 3.3/ES is not supported: 0x3003 (EGL_BAD_ALLOC)",
+        "4.6.0 on GeForce RTX 3060/PCIe/SSE2, driver 535.1",
+        "Couldn't make a \"swap chain\": I/O error - device lost / removed",
+        "",
+        "two\nlines\n",
+    ] {
+        assert_eq!(error_text(text), text);
+    }
+}
+
+/// The mark is only ever made new: a file or link that is there already
+/// is not written to.
+#[test]
+fn the_mark_never_writes_to_a_file_that_is_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let mark = dir.path().join(DOWN_FILE);
+    std::fs::write(&mark, "mine").unwrap();
+    mark_down(&dir.path().join(LOG_FILE), true);
+    assert_eq!(std::fs::read_to_string(&mark).unwrap(), "mine");
 }
 
 #[test]
@@ -199,7 +240,7 @@ fn the_start_after_a_crash_says_where_the_log_is_once() {
     tell(&mut app);
     assert_eq!(app.status_note, None);
 
-    mark_down(&dir.path().join(LOG_FILE));
+    mark_down(&dir.path().join(LOG_FILE), true);
     let mut app = started(dir.path());
     app.status_note = Some("First.".into());
     tell(&mut app);
@@ -214,13 +255,29 @@ fn the_start_after_a_crash_says_where_the_log_is_once() {
     assert_eq!(app.status_note, None, "the start after that says nothing");
 }
 
+/// The crash's own entry may be missing while older ones are there.
+#[test]
+fn a_crash_that_was_not_logged_is_told_without_the_log() {
+    for old_entry in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join(LOG_FILE);
+        if old_entry {
+            append(&log, &a_record(1, 1)).unwrap();
+        }
+        mark_down(&log, false);
+        let mut app = started(dir.path());
+        tell(&mut app);
+        assert_eq!(app.status_note, Some(t("crash.last_time_no_log")));
+    }
+}
+
 /// The note goes by itself after some seconds: it waits until the user has
 /// answered the recovery prompt, which covers the window.
 #[test]
 fn the_note_waits_for_an_open_dialog() {
     let dir = tempfile::tempdir().unwrap();
     append(&dir.path().join(LOG_FILE), &a_record(1, 1)).unwrap();
-    mark_down(&dir.path().join(LOG_FILE));
+    mark_down(&dir.path().join(LOG_FILE), true);
     let mut app = started(dir.path());
     app.modal = Some(crate::file_ops::Modal::Error {
         title: "Title".into(),
