@@ -50,6 +50,29 @@ fn examples_and_templates_validate_in_both_languages() {
     assert_eq!(template(Template::PeerReview, "nl-BE").meta.language, "nl");
 }
 
+/// The app's own examples give no hints, with every check on and none
+/// ignored: they show what a map without hints looks like.
+#[test]
+fn the_examples_give_no_hints() {
+    for lang in LANGS {
+        for which in [Example::Reasoning, Example::Grouping] {
+            let doc = example(which, lang);
+            assert!(doc.ignored_hints.is_empty(), "nothing is ignored");
+            let hints: Vec<_> = run_checks(&doc, &CheckSet::default())
+                .into_iter()
+                .map(|i| {
+                    let text = match i.item {
+                        Item::Box(b) => doc.boxes[&b].text.clone(),
+                        Item::Card(c) => doc.boxes[&doc.cards[&c].premises[0]].text.clone(),
+                    };
+                    (i.kind, i.terms, text)
+                })
+                .collect();
+            assert!(hints.is_empty(), "{which:?} in {lang}: {hints:#?}");
+        }
+    }
+}
+
 /// The reasoning example shows every part of a reasoning map, fully and
 /// consistently rated, with every premise backed.
 #[test]
