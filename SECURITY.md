@@ -20,7 +20,9 @@ ReasonCraft works offline and opens files that may come from anyone, so these ar
 - Links in a map: a link that opens something other than what the app shows, or runs a program or a file when clicked.
 - Exports (SVG, PDF, PNG, Word, Markdown, Argdown) that carry more of the map than the user exported, or that harm the program opening them.
 - The installers and the release downloads: for example DLL search-order problems, files installed writable by other users, or a release that does not match its checksums and attestation.
-- Autosave and recovery files, the settings file, the crash log and the single-instance channel, where another local user could read or change them.
+- Autosave and recovery files, print files, the settings file, the crash log and the single-instance channel, where another local user could read or change them.
 - A crash log that holds text from a map, a file name or the user's name.
+
+Print writes the map as a PDF named `ReasonCraft-print-….pdf` in the system's temporary folder, for the PDF viewer to open. It stays there for up to a day, or until the next start of ReasonCraft after that, because the app cannot tell when the viewer is done; each start deletes print files older than a day. On Linux and macOS only the user can read them; on Windows they have the rights of the temporary folder, which is the user's own by default.
 
 Out of scope: problems that need an attacker who already controls the user's account or machine, and bugs in third-party components that do not affect ReasonCraft (report those upstream; see [THIRD-PARTY.md](THIRD-PARTY.md)).

@@ -7,6 +7,7 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 
 ### Added
 - A crash log: after a crash or an internal fault, `crash.log` beside the recovery folder holds technical details for a bug report, without text from your maps, file names or your user folder. The next start after a crash says where it is, or that it could not be written, and File → About has **Open log folder**. Nothing is sent.
+- Page setup has the orientation **Automatic**, the new default: landscape for a map that is wider than tall, otherwise portrait. An orientation saved by an earlier version is kept.
 
 ### Fixed
 - When drawing the window fails while ReasonCraft runs, a message says so instead of the window just disappearing.
@@ -39,6 +40,14 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - Large maps draw faster: with elbow connectors, with numbers, with the minimap, with many long links, and when zoomed out so far that the text does not show.
 - Editing a map of more than 20,000 texts no longer measures all of them again after every change.
 - Exporting to Argdown no longer takes seconds when thousands of boxes have the same text.
+- An image that several boxes show is stored once in an SVG file, not once for each box. An export whose images take more than 512 MiB together is refused with a clear message.
+- A PNG that would be too large is refused before the drawing is made.
+- Copy as image no longer keeps the clipboard busy while it draws, which froze the window on Paste.
+- When two exports go to the same file, or two copies to the clipboard, the one asked for last wins, also when it is ready first.
+- Lines deeper than 15 levels in a Word outline no longer run off the page.
+- The message for a PDF with too many pages is fully translated and says what to do.
+- Text with old-style line endings (a lone carriage return) no longer starts headings or lists by accident in Markdown exports.
+- Grouping maps nested more than 64 levels deep can be imported again after an export to Argdown. For a map that is too large to import again (over 5,000 boxes or 2 MB), the export says so.
 
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.

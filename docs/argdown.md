@@ -2,7 +2,7 @@
 
 ReasonCraft saves a map as [Argdown](https://argdown.org) text (Export → **Argdown**) and reads Argdown files back (File → **Import Argdown…**). This page describes the part of Argdown that ReasonCraft uses and how a map is written as Argdown.
 
-The export is meant as an interchange file: it holds everything the map's structure and evaluation hold, so reading it back gives the same map. That is why it always includes the parking area, unlike the image exports. Other Argdown tools can open it too; they show the arguments and relations, and ReasonCraft's own details as data.
+The export is meant as an interchange file: it holds everything the map's structure and evaluation hold, so reading it back gives the same map (up to the [limits](#reading-argdown) of the import; the export says when a map is past them). That is why it always includes the parking area, unlike the image exports. Other Argdown tools can open it too; they show the arguments and relations, and ReasonCraft's own details as data.
 
 ## The Argdown syntax ReasonCraft reads and writes
 
@@ -133,7 +133,7 @@ The parking area follows the main tree's arguments under the heading `# Not conn
 
 ## Reading Argdown
 
-File → **Import Argdown…** reads any Argdown file, not just ReasonCraft's own, into a new, unsaved tab. A file ReasonCraft wrote reads back as the same map. For other files:
+File → **Import Argdown…** reads any Argdown file, not just ReasonCraft's own, into a new, unsaved tab. A file ReasonCraft wrote reads back as the same map, unless it is past the limits below. For other files:
 
 - **The root** is the statement with the most relations pointing at it (directly, or as the conclusion of an argument), among the top-level statements and the statements that support or attack nothing; on a tie, the first one. Premises, statements marked as a source, category or note, and statements after a `# Not connected` (or `# Niet verbonden`) heading do not count.
 - **The parking area** gets the items under that heading first, in file order. Then whatever is still not placed: first the statements and arguments that support or attack nothing (whole trees), then the rest, each group in file order.
@@ -145,7 +145,7 @@ File → **Import Argdown…** reads any Argdown file, not just ReasonCraft's ow
 - **Data**: the keys of section 5 and `kind` and `strength` are read; other keys are ignored. The frontmatter gives the title, author and language (`nl` for `nl` or a Dutch tag such as `nl-NL`, in any case; otherwise `en`). Without a title, the file's name is used.
 - **Reported changes**, each with its line: a contradiction (`><`, left out), another wording of a statement already defined or another description or PCS of an argument (the first is used), a statement used in a second place (copied there), a relation that would make a circle (left out), a reference to a title defined nowhere (the title becomes the text), an intermediate conclusion (left out), an inference rule (left out), tags (left out), an undercut of a statement (read as an objection), an argument with no premises, text or title (left out), an item that cannot go where the file puts it, such as a reason under a category (moved to the parking area), a relation to a conclusion that was left out (left out; its statement goes to the parking area), a link that is not a safe web or mail link (left out) and a text longer than the map keeps (cut: a box keeps 50 000 characters, a comment 50 000, a title or author 1 000; a link longer than 8 192 characters is left out). The report groups them by kind.
 - **An inference rule over several lines** (`--`, the rule, `--`) also ends at a blank line or at the next statement, argument, relation or heading, so a stray `--` hides nothing.
-- **Limits**: files up to 2 MB, maps up to 5000 boxes and relations nested up to 64 levels. Titles can chain statements deeper than that; what lies more than 512 levels deep (as deep as a map goes) goes to the parking area, with a note in the report.
+- **Limits**: files up to 2 MB (2,097,152 bytes), maps up to 5000 boxes and relations nested up to 512 levels, as deep as a map goes. A file past one of these is refused. Titles can chain statements deeper than relations nest; what then lies more than 512 levels deep goes to the parking area, with a note in the report. Lists and maps inside data `{…}` are read up to 64 levels; deeper ones are kept as text. ReasonCraft's own export never nests too deep, but a map with more than 5000 boxes, or whose text is over 2 MB, is exported whole and cannot be imported again; the status bar says so after the export.
 
 ## Example: a map written as Argdown
 
