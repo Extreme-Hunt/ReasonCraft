@@ -709,6 +709,8 @@ status-opening = Opening…
 # Put on the system clipboard by Copy for an item without text (other
 # programs get it; Paste with it brings the item back).
 clipboard-empty_item = (empty)
+# The button that takes away a note above the status bar.
+status-dismiss_note = Dismiss: { $note }
 status-text_cut = Text was cut to 50,000 characters.
 status-open_cut = Some of this file was too large, damaged or unsafe: long texts were shortened and the rest left out. It is open as an unsaved copy, so the file itself stays as it was.
 status-open_repaired = This map had an internal fault and was repaired: check its structure, parts of it may be in the parking area. It is open as an unsaved copy, so the last saved file stays as it was.

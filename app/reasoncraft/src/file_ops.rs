@@ -22,7 +22,7 @@ mod save_job;
 pub use dialogs::{FakeDialogs, FileDialogs, RfdDialogs};
 pub use errors::{error_key, error_text, io_detail};
 pub(crate) use errors::{explain_missing_dialog, show_error};
-pub(crate) use open::{as_unsaved_copy, open_note, place_tab, release_other_tabs};
+pub(crate) use open::{as_unsaved_copy, note_changes, place_tab, release_other_tabs};
 pub use open::{open_handed_over, open_into_app, open_paths, open_recent, open_with_dialog};
 pub use open_job::{OPEN_WAIT, OpenFrom, OpenJobs, poll_opens, start_open, wait_for_opens};
 use save::save_and_report;

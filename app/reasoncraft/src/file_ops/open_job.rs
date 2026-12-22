@@ -16,7 +16,7 @@ use std::time::{Duration, Instant, SystemTime};
 use reasoncraft_core::Package;
 use reasoncraft_core::file::{self, FileError};
 
-use super::open::{as_unsaved_copy, open_note, place_tab, shows_file};
+use super::open::{as_unsaved_copy, note_changes, place_tab, shows_file};
 use super::{FileOp, show_error};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
@@ -296,9 +296,8 @@ fn land(
     if let Some(i) = open_tab {
         app.active = i;
     } else {
-        if let Some(note) = open_note(&pkg) {
-            crate::shell::statusbar::add_note(app, note);
-        }
+        let name = path.file_name().unwrap_or(path.as_os_str());
+        note_changes(app, &pkg, &path.to_string_lossy(), &name.to_string_lossy());
         let changed = pkg.cut_on_open || pkg.repaired;
         let mut tab = DocTab::from_package(pkg);
         if changed {

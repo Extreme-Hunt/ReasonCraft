@@ -30,7 +30,9 @@ fn a_file_nested_too_deep_opens_with_its_deep_branches_parked() {
     let doc = &app.tabs[app.active].doc;
     assert_eq!(doc.parking.len(), 1);
     assert_eq!(doc.boxes.len(), d.boxes.len());
-    assert_eq!(app.status_note, Some(note("status.open_too_deep")));
+    let said = format!("deep.rcraft: {}", note("status.open_too_deep"));
+    assert_eq!(app.lasting_notes.len(), 1);
+    assert_eq!(app.lasting_notes[0].text, said);
 }
 
 /// A paste that would nest the map deeper than it goes is refused, and
@@ -59,7 +61,7 @@ fn a_paste_too_deep_is_refused_with_a_note() {
 }
 
 /// A chain of whole-card objections too deep for the map opens parked and
-/// then rests: once its note has gone, a frame asks for no other
+/// then rests: with its note above the status bar, a frame asks for no other
 /// (not at once, not later). Its layout used to take time quadratic in its
 /// size (10 s a frame at 30,000 levels), and Windows, taking the window
 /// for hung, kept sending it events: it never rested.

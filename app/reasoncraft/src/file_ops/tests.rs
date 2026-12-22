@@ -214,7 +214,9 @@ fn opening_a_file_with_oversized_text_says_it_was_cut() {
         tab.doc.boxes[&tab.doc.root].text.chars().count(),
         reasoncraft_core::MAX_BOX_CHARS
     );
-    assert_eq!(app.status_note, Some(crate::i18n::t("status.open_cut")));
+    let cut = crate::a11y::in_group("huge.rcraft", &crate::i18n::t("status.open_cut"));
+    assert_eq!(app.lasting_notes.len(), 1);
+    assert_eq!(app.lasting_notes[0].text, cut);
     // An unsaved copy: a save never overwrites the file unasked.
     assert_eq!(tab.path, None);
     assert!(tab.is_dirty());
@@ -224,7 +226,7 @@ fn opening_a_file_with_oversized_text_says_it_was_cut() {
     let mut app = ReasonCraftApp::new_for_test();
     open_into_app(&mut app, &normal);
     crate::file_ops::wait_for_opens(&mut app);
-    assert_eq!(app.status_note, None);
+    assert!(app.lasting_notes.is_empty());
     assert_eq!(app.active_tab().path.as_deref(), Some(normal.as_path()));
     assert!(!app.active_tab().is_dirty());
 }
