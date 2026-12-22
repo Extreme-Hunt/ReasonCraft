@@ -83,3 +83,20 @@ fn changing_a_word_with_marks_replaces_all_of_it() {
     assert_eq!(read(&h, 1), "receive");
     assert!(h.query_by_label(&t("spell.done")).is_some());
 }
+
+#[test]
+fn change_all_reaches_words_beside_stray_soft_hyphens_and_marks() {
+    let (d, ids) = map("\u{ad}teh teh\u{ad} \u{301}teh, te\u{301}h", &[]);
+    let mut h = harness_with_doc(d);
+    open(&mut h, "en");
+    assert_eq!(current_word(&h).as_deref(), Some("teh"));
+    let (word, with) = ("teh".to_owned(), "the".to_owned());
+    apply(
+        h.state_mut(),
+        Action::Spelling(Spelling::ChangeAll { word, with }),
+    );
+    h.run();
+    let text = &h.state().tabs[0].doc.boxes[&ids[0]].text;
+    assert_eq!(text, "\u{ad}the the\u{ad} \u{301}the, te\u{301}h");
+    assert_eq!(current_word(&h).as_deref(), Some("te\u{301}h"));
+}

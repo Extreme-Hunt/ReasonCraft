@@ -111,18 +111,27 @@ fn find_in_text(text: &str, query: &str, opts: FindOptions) -> Vec<Range<usize>>
     out
 }
 
-/// Whether the characters just before and after `range` (if any) are
-/// neither alphanumeric nor `_`, nor part of such a letter (an accent
-/// written as a character of its own) or of the word (a soft hyphen).
+/// Whether `range` holds a whole word: no letter, digit or `_` touches it.
+/// Combining marks and soft hyphens around it are looked past, to what is
+/// on their far side: a soft hyphen joins two letters but ends no word, and
+/// a mark after a letter is part of that letter.
 fn is_whole_word(text: &str, range: Range<usize>) -> bool {
-    let attached = |c| {
-        matches!(c, '\u{ad}' | '\u{300}'..='\u{36f}' | '\u{1ab0}'..='\u{1aff}'
+    let mark = |c: char| {
+        matches!(c, '\u{300}'..='\u{36f}' | '\u{1ab0}'..='\u{1aff}'
             | '\u{1dc0}'..='\u{1dff}' | '\u{20d0}'..='\u{20ff}' | '\u{fe20}'..='\u{fe2f}')
     };
-    let word = |c: char| c.is_alphanumeric() || c == '_' || attached(c);
-    let before = text[..range.start].chars().next_back();
-    let after = text[range.end..].chars().next();
-    !before.is_some_and(word) && !after.is_some_and(word)
+    let attached = |c: &char| *c == '\u{ad}' || mark(*c);
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let Some(last) = text[range.clone()].chars().rev().find(|c| !attached(c)) else {
+        return false;
+    };
+    let before = text[..range.start].chars().rev().find(|c| !attached(c));
+    let mut accented = false;
+    let after = text[range.end..].chars().find(|c| {
+        accented |= mark(*c);
+        !attached(c)
+    });
+    !before.is_some_and(word) && !after.is_some_and(word) && !(accented && word(last))
 }
 
 /// `text` with each of `ranges` (in order, not overlapping) replaced by

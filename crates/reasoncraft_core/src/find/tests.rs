@@ -104,6 +104,41 @@ fn whole_words_end_after_their_marks_and_soft_hyphens() {
     assert_eq!(d.boxes[&d.root].text, format!("{}bar.", &text[..end]));
 }
 
+/// Soft hyphens and marks that join nothing are not part of a word: a
+/// soft hyphen without a letter after it, a mark without one before it.
+#[test]
+fn stray_marks_and_soft_hyphens_do_not_hide_a_whole_word() {
+    let opts = FindOptions {
+        match_case: true,
+        whole_word: true,
+    };
+    let count = |text: &str| find_all(&Document::new(text), "cafe", opts).len();
+    for whole in [
+        "\u{ad}cafe",
+        "a \u{ad}\u{ad}cafe",
+        "cafe\u{ad}",
+        "cafe\u{ad}\u{ad} b",
+        "cafe\u{ad}.",
+        "\u{301}cafe",
+        "a \u{301}\u{ad}cafe",
+    ] {
+        assert_eq!(count(whole), 1, "{whole:?}");
+    }
+    for part in [
+        "a\u{ad}\u{ad}cafe",
+        "e\u{301}cafe",
+        "e\u{301}\u{ad}cafe",
+        "cafe\u{ad}\u{ad}s",
+        "cafe\u{301}",
+        "cafe\u{ad}\u{301} b",
+    ] {
+        assert_eq!(count(part), 0, "{part:?}");
+    }
+    // Only soft hyphens are no word, and asking takes no time.
+    let many = Document::new(&"\u{ad}".repeat(50_000));
+    assert!(find_all(&many, "\u{ad}", opts).is_empty());
+}
+
 #[test]
 fn case_fold_with_length_change_is_safe() {
     let d = Document::new("İstanbul STRASSE straße");
