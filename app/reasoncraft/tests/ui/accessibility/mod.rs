@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use eframe::egui::{self, Key, Modifiers, accesskit};
 use egui_kittest::kittest::{AccessKitNode, NodeT, Queryable};
 use reasoncraft::ReasonCraftApp;
-use reasoncraft::actions::{Action, apply};
+use reasoncraft::actions::{Action, Spelling, apply};
 use reasoncraft::app::RibbonTab;
 use reasoncraft::doc_tab::DocTab;
 use reasoncraft::export::ExportFormat;
@@ -161,7 +161,7 @@ fn every_interactive_widget_has_a_name() {
     let mut all = Vec::new();
     // The map with the find bar, the spelling panel and the command list.
     act(&mut h, Action::Select(Some(Item::Box(reason))));
-    act(&mut h, Action::OpenSpelling);
+    act(&mut h, Action::Spelling(Spelling::Open));
     wait_dictionary(&mut h, "en");
     act(&mut h, Action::OpenFind { replace: true });
     act(&mut h, Action::OpenCommandSearch);

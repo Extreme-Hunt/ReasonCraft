@@ -7,7 +7,7 @@ use crate::common::{app_with_doc, harness, poll_until, settle, step_until};
 use eframe::egui::{self, Key, Shape};
 use egui_kittest::kittest::Queryable;
 use reasoncraft::ReasonCraftApp;
-use reasoncraft::actions::{Action, apply};
+use reasoncraft::actions::{Action, Spelling, apply};
 use reasoncraft::i18n::t;
 use reasoncraft::jobs::Hold;
 use reasoncraft::settings::{Settings, TextTab};
@@ -139,7 +139,7 @@ fn wait_suggestions(h: &mut H) -> Vec<String> {
 }
 
 fn open_pass(h: &mut H) {
-    apply(h.state_mut(), Action::OpenSpelling);
+    apply(h.state_mut(), Action::Spelling(Spelling::Open));
     h.run();
     wait_dictionary(h, "en");
 }
@@ -192,10 +192,10 @@ fn change_all_one_history_entry() {
     let before = undo_len(&h);
     apply(
         h.state_mut(),
-        Action::SpellChangeAll {
+        Action::Spelling(Spelling::ChangeAll {
             word: "teh".into(),
             with: "the".into(),
-        },
+        }),
     );
     h.run();
     assert_eq!(undo_len(&h), before + 1, "Change all is one history step");
@@ -272,20 +272,26 @@ fn pass_looks_again_after_the_document_changes() {
     assert_eq!(pass.word, "teh", "found again");
     assert_eq!(pass.current.unwrap().range, 10..13);
     // An action naming another word than the one on show does nothing.
-    apply(h.state_mut(), Action::SpellAddWord("iev".into()));
+    apply(
+        h.state_mut(),
+        Action::Spelling(Spelling::AddWord("iev".into())),
+    );
     assert!(h.state().settings.spell_words.is_empty());
     h.get_by_label(&t("spell.add")).click();
     h.run();
     assert_eq!(h.state().settings.spell_words, ["teh"]);
     // A change made before the panel's next frame: the action is refused
     // and the pass looks again instead.
-    apply(h.state_mut(), Action::CloseSpelling);
-    apply(h.state_mut(), Action::OpenSpelling);
+    apply(h.state_mut(), Action::Spelling(Spelling::Close));
+    apply(h.state_mut(), Action::Spelling(Spelling::Open));
     assert_eq!(current_word(&h).as_deref(), Some("recieve"));
     let tab = &mut h.state_mut().tabs[0];
     tab.doc.set_text(ids[1], "Now recieve").unwrap();
     tab.bump_revision();
-    apply(h.state_mut(), Action::SpellAddWord("recieve".into()));
+    apply(
+        h.state_mut(),
+        Action::Spelling(Spelling::AddWord("recieve".into())),
+    );
     assert_eq!(h.state().settings.spell_words, ["teh"], "nothing added");
     let pass = h.state().tabs[0].spelling.clone().unwrap();
     assert_eq!(pass.word, "recieve");
@@ -300,12 +306,18 @@ fn change_to_the_same_word_adds_no_history() {
     let hit = h.state().tabs[0].spelling.clone().unwrap().current.unwrap();
     let before = undo_len(&h);
     let with = "teh".to_owned();
-    apply(h.state_mut(), Action::SpellChange { hit, with });
+    apply(
+        h.state_mut(),
+        Action::Spelling(Spelling::Change { hit, with }),
+    );
     assert_eq!(undo_len(&h), before, "Change to the same word");
     assert_eq!(text(&h, ids[0]), "teh cat");
     assert_eq!(current_word(&h).as_deref(), Some("teh"), "on to the reason");
     let (word, with) = ("teh".to_owned(), "teh".to_owned());
-    apply(h.state_mut(), Action::SpellChangeAll { word, with });
+    apply(
+        h.state_mut(),
+        Action::Spelling(Spelling::ChangeAll { word, with }),
+    );
     assert_eq!(undo_len(&h), before, "Change all to the same word");
     assert!(h.state().tabs[0].spelling.as_ref().unwrap().done);
 }
@@ -321,7 +333,7 @@ fn suggestions_never_block_ui() {
     // (Opening the pass waited for its suggestions if this took until the
     // hold gives up.)
     let start = std::time::Instant::now();
-    apply(h.state_mut(), Action::OpenSpelling);
+    apply(h.state_mut(), Action::Spelling(Spelling::Open));
     assert!(start.elapsed() < Hold::MAX_WAIT / 2, "no wait");
     h.run();
     assert_eq!(current_word(&h).as_deref(), Some("recieve"));
@@ -355,10 +367,10 @@ fn abandoned_suggestions_leave_the_service_idle() {
     wait_dictionary(&mut h, "en");
     let hold = Hold::default();
     h.state_mut().spell.hold = Some(hold.clone());
-    apply(h.state_mut(), Action::OpenSpelling);
+    apply(h.state_mut(), Action::Spelling(Spelling::Open));
     assert_eq!(current_word(&h).as_deref(), Some("recieve"));
     // Ignored before its suggestions arrive: nobody asks for them again.
-    apply(h.state_mut(), Action::SpellIgnore);
+    apply(h.state_mut(), Action::Spelling(Spelling::Ignore));
     assert!(h.state().tabs[0].spelling.as_ref().unwrap().done);
     assert!(h.state().spell.busy());
     hold.release();

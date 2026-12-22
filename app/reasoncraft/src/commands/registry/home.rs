@@ -3,7 +3,7 @@
 use reasoncraft_core::{CardKind, SourceType};
 
 use super::cmd;
-use crate::actions::{Action, Dir};
+use crate::actions::{Action, Dir, Spelling};
 use crate::commands::Command;
 use crate::shell::icons::Icon;
 
@@ -120,7 +120,13 @@ pub(super) fn commands() -> Vec<Command> {
         .with_icon(Icon::Replace),
         cmd("home.find_next", "command.find_next", editing, A::FindNext),
         cmd("home.find_prev", "command.find_prev", editing, A::FindPrev),
-        cmd("home.spelling", "action.spelling", editing, A::OpenSpelling).with_icon(Icon::Spelling),
+        cmd(
+            "home.spelling",
+            "action.spelling",
+            editing,
+            A::Spelling(Spelling::Open),
+        )
+        .with_icon(Icon::Spelling),
     ]);
 
     let bx = "group.box";

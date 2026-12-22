@@ -3,7 +3,7 @@
 //! pass, an Argdown round trip into a new tab, the same SVG from both
 //! tabs, and autosave restored after a crash.
 
-use reasoncraft::actions::{Action, apply};
+use reasoncraft::actions::{Action, Spelling, apply};
 use reasoncraft::app::ReasonCraftApp;
 use reasoncraft::export::ExportFormat;
 use reasoncraft::file_ops::{FakeDialogs, Modal};
@@ -182,7 +182,10 @@ fn interchange_round_trip() {
     // 4. The spelling pass from the seeded misspelling: change it.
     run(
         &mut app,
-        [Action::Select(Some(Item::Box(p2))), Action::OpenSpelling],
+        [
+            Action::Select(Some(Item::Box(p2))),
+            Action::Spelling(Spelling::Open),
+        ],
     );
     wait_for_spelling(&mut app);
     let pass = app.active_tab().spelling.clone().unwrap();
@@ -194,11 +197,11 @@ fn interchange_round_trip() {
     run(
         &mut app,
         [
-            Action::SpellChange {
+            Action::Spelling(Spelling::Change {
                 hit,
                 with: "gezond".into(),
-            },
-            Action::CloseSpelling,
+            }),
+            Action::Spelling(Spelling::Close),
         ],
     );
     assert_eq!(

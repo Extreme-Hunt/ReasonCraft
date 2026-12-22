@@ -5,7 +5,7 @@ use eframe::egui::{self, Event, FocusDirection, Key, Modifiers, Popup};
 use reasoncraft_core::Item;
 
 use super::editor::editor_id;
-use crate::actions::{Action, Dir, can_run};
+use crate::actions::{Action, Dir, Spelling, can_run};
 use crate::app::ReasonCraftApp;
 
 mod shortcuts;
@@ -164,7 +164,7 @@ pub fn handle_keys(ctx: &egui::Context, app: &ReasonCraftApp) -> Vec<Action> {
         let close = if tab.comments_open.is_some() {
             Some(Action::CloseComments)
         } else if crate::shell::spelling_panel::esc_closes(ctx, tab) {
-            Some(Action::CloseSpelling)
+            Some(Action::Spelling(Spelling::Close))
         } else {
             tab.find.open.then_some(Action::CloseFind)
         };
@@ -253,7 +253,7 @@ pub fn file_keys(ctx: &egui::Context, app: &ReasonCraftApp) -> Vec<Action> {
                     | Action::OpenFind { .. }
                     | Action::FindNext
                     | Action::FindPrev
-                    | Action::OpenSpelling
+                    | Action::Spelling(Spelling::Open)
                     | Action::NextPane
                     | Action::PrevPane
                     | Action::NextTab

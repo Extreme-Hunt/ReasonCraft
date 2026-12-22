@@ -6,12 +6,12 @@ use reasoncraft_core::checks::{CheckKind, Issue};
 use reasoncraft_core::essay::EssaySlot;
 use reasoncraft_core::examples::{Example, Template};
 use reasoncraft_core::{
-    Acceptance, CardKind, CardStrength, ClearScope, ConnectorStyle, FindHit, FindOptions, Item,
+    Acceptance, CardKind, CardStrength, ClearScope, ConnectorStyle, FindOptions, Item,
     LayoutDirection, NewLoose, NodeId, Parent, SnippetSource, SourceRating, SourceType, Uuid,
     Verdict,
 };
 
-use super::{Insertable, Panel, Rate, UnsavedChoice};
+use super::{Insertable, Panel, Rate, Spelling, UnsavedChoice};
 use crate::canvas::images::ImageResult;
 use crate::export::{ExportFormat, ExportRequest, PageSetup};
 use crate::help::HelpPage;
@@ -322,30 +322,8 @@ pub enum Action {
     SetReplaceText(String),
     /// Match case and whole word changed: go to the first hit.
     SetFindOptions(FindOptions),
-    /// Start a spelling pass from the selection and show its panel above
-    /// the Text panel. Does nothing with spellcheck off.
-    OpenSpelling,
-    /// Close the spelling panel.
-    CloseSpelling,
-    /// Replace the pass's current misspelling `hit` with `with` (one
-    /// history step) and go to the next. A stale hit only moves on.
-    SpellChange {
-        hit: FindHit,
-        with: String,
-    },
-    /// Replace every whole-word, same-case `word` with `with` (one history
-    /// step) and go to the next misspelling.
-    SpellChangeAll {
-        word: String,
-        with: String,
-    },
-    /// Skip the current misspelling.
-    SpellIgnore,
-    /// Accept this word everywhere until the app closes, and go on.
-    SpellIgnoreAll(String),
-    /// Add this word to the personal dictionary (kept beside the settings),
-    /// and go on.
-    SpellAddWord(String),
+    /// The spelling pass and the personal dictionary.
+    Spelling(Spelling),
     /// Turn spellcheck (underlines and the spelling pass) on or off.
     SetSpellcheck(bool),
     /// Set the seconds between autosaves (0: off), clamped to the allowed range.

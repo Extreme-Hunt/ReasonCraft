@@ -40,6 +40,8 @@ mod connect;
 pub use connect::connect_item;
 mod snippets;
 mod sources;
+mod spelling;
+pub use spelling::Spelling;
 mod structure;
 mod view;
 use structure::select_new;

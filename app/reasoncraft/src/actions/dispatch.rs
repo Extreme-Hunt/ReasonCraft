@@ -6,7 +6,7 @@ use reasoncraft_core::{BoxKind, CardKind, NewLoose, RemoveMode};
 use super::structure::{self, add_box, add_card, add_co_premise, delete};
 use super::{
     Action, UnsavedChoice, box_group, clipboard, comments, connect, editing, essay, evaluate,
-    examples, export, find, help, images, insert, meta, snippets, sources, view,
+    examples, export, find, help, images, insert, meta, snippets, sources, spelling, view,
 };
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
@@ -266,13 +266,7 @@ pub(super) fn run(app: &mut ReasonCraftApp, action: Action) {
         Action::SetFindQuery(query) => on_tab(app, |t| find::set_query(t, query)),
         Action::SetReplaceText(text) => on_tab(app, |t| t.find.replacement = text),
         Action::SetFindOptions(opts) => on_tab(app, |t| find::set_options(t, opts)),
-        Action::OpenSpelling => crate::spell::open(app),
-        Action::CloseSpelling => on_tab(app, crate::spell::close),
-        Action::SpellChange { hit, with } => crate::spell::change(app, hit, &with),
-        Action::SpellChangeAll { word, with } => crate::spell::change_all(app, &word, &with),
-        Action::SpellIgnore => crate::spell::ignore(app),
-        Action::SpellIgnoreAll(word) => crate::spell::ignore_all(app, &word),
-        Action::SpellAddWord(word) => crate::spell::add_word(app, &word),
+        Action::Spelling(command) => spelling::run(app, command),
 
         // Help.
         Action::OpenHelp(page) => help::show(app, page),

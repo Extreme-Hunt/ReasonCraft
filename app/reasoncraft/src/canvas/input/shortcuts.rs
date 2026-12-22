@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use eframe::egui::{FontDefinitions, FontFamily, Key, Modifiers};
 use reasoncraft_core::{CardKind, ClearScope, SourceType};
 
-use crate::actions::{Action, Dir, Rate};
+use crate::actions::{Action, Dir, Rate, Spelling};
 use crate::i18n;
 
 /// The platform whose keys apply: macOS has its own table (see [`shortcuts`]).
@@ -159,7 +159,9 @@ const SHORTCUTS: &[(Shortcut, ActionCtor)] = &[
     }),
     (Shortcut::new(Key::F3, NONE), || Action::FindNext),
     (Shortcut::new(Key::F3, SHIFT), || Action::FindPrev),
-    (Shortcut::new(Key::F7, NONE), || Action::OpenSpelling),
+    (Shortcut::new(Key::F7, NONE), || {
+        Action::Spelling(Spelling::Open)
+    }),
     (Shortcut::new(Key::F1, NONE), || Action::ContextHelp),
     (Shortcut::new(Key::F6, NONE), || Action::NextPane),
     (Shortcut::new(Key::F6, SHIFT), || Action::PrevPane),
