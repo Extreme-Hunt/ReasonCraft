@@ -28,7 +28,7 @@ use crate::jobs::{self, Hold};
 use reasoncraft_core::{Package, Uuid};
 
 use super::RecoveryMeta;
-use super::disk::{LOCK_FILE, create_locked_session, is_lock_file, remove_entry, write_entry};
+use super::disk::{LOCK_FILE, clear_session, create_locked_session, remove_entry, write_entry};
 
 /// A copy of a tab's document, assets and unknown entries, taken on the
 /// UI thread (assets share their bytes, so it is cheap).
@@ -254,25 +254,7 @@ impl RecoveryStore {
         } = self;
         drop(ops);
         let _ = worker.join();
-        // Every file is tried, even after one fails; an entry that cannot
-        // be read counts as a failure too.
-        let all_deleted = fs::read_dir(&folder).is_ok_and(|files| {
-            files
-                .filter(|entry| match entry {
-                    Ok(entry) => {
-                        let path = entry.path();
-                        let kept = |key: &Uuid| {
-                            path.file_stem()
-                                .is_some_and(|s| s == key.to_string().as_str())
-                        };
-                        !is_lock_file(&path)
-                            && (keep.iter().any(kept) || fs::remove_file(path).is_err())
-                    }
-                    Err(_) => true,
-                })
-                .count()
-                == 0
-        });
+        let all_deleted = clear_session(&folder, keep);
         drop(_lock);
         // A file left behind keeps the lock file: the next start then sees
         // a crashed session, offers its copies and tidies the folder.
