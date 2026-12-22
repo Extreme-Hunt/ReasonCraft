@@ -40,6 +40,10 @@ Bundled with egui (the `epaint_default_fonts` crate) and used unmodified. Ubuntu
 - Hack Regular: MIT, with the Bitstream Vera licence for the parts from Bitstream Vera (https://github.com/source-foundry/Hack).
 - egui-icons, a five-glyph subset of emoji-icon-font by John Slegers: MIT (https://github.com/jslegers/emoji-icon-font).
 
+For scripts these fonts lack, ReasonCraft uses fonts installed on the user's computer. None of them ships with it. A PDF export holds the letters it uses, and an SVG export their outlines; a font whose OS/2 `fsType` forbids embedding or subsetting is not used at all.
+
+The test font `app/reasoncraft/tests/fonts/scripts.ttf` is made by `make.py` beside it, copies no other font, is under ReasonCraft's own licence (MIT OR Apache-2.0) and is not in the app.
+
 ## Dictionaries
 
 Bundled in `crates/reasoncraft_spell/dict/<lang>/`, taken unmodified from https://github.com/wooorm/dictionaries

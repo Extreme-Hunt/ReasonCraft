@@ -11,6 +11,7 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - File → Settings lists the words of the personal dictionary, each with **Remove**.
 - Snippets have **Move up** and **Move down**, so their order can be changed without dragging.
 - The Essay tab says above each statement what it is and how it is rated, in words. A rated line of the Outline does so in its tooltip and for screen readers.
+- Text in Chinese, Japanese, Korean, Hebrew, Arabic, Thai, Devanagari and other scripts shows in a font of your computer instead of as empty boxes, on the map, in the rest of the window and in PNG, SVG and PDF exports. Nothing is downloaded. Right-to-left text is only partly supported: the words of a line still stand from left to right.
 
 ### Changed
 - A map opens at a readable size: whole when it fits at 75 % or more, otherwise at 75 % with the main claim at its edge of the view. Fit and Fit selection still show everything.
