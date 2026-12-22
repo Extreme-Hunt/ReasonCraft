@@ -16,6 +16,9 @@ use crate::jobs::Hold;
 use crate::scene::Scene;
 use crate::theme::Tokens;
 
+/// Longer than any write in these tests takes.
+const PATIENT: Duration = Duration::from_secs(60);
+
 fn work(make: Make) -> ExportWork {
     ExportWork {
         options: ExportOptions::default(),
@@ -117,7 +120,7 @@ fn an_earlier_request_does_not_write_over_a_later_one() {
     }
     // A print has no target to compare; a closed gate lets nothing by.
     assert_eq!(gate.write(None, || Ok(5)).unwrap(), Some(5));
-    gate.close();
+    gate.close(PATIENT);
     let late = gate.write(Some(&request(&file, 6)), || Ok(6));
     assert!(matches!(late, Err(ExportError::Stopped)));
 }
@@ -237,4 +240,77 @@ fn argdown_that_cannot_be_imported_again_says_so() {
     doc.boxes[&root].children.push(Item::Box(id));
     let notes = vec!["export.argdown_no_images", "export.argdown_not_importable"];
     assert_eq!(export(doc), Outcome::SavedWithNotes(path.clone(), notes));
+}
+
+fn file(name: &str) -> Option<Request> {
+    Some(Request {
+        target: Target::File(name.into()),
+        number: 1,
+    })
+}
+
+/// Starts a write to `name` that does not end until the hold is released,
+/// and returns once it is under way.
+fn hanging_write(gate: &WriteGate, name: &str) -> (Hold, std::thread::JoinHandle<bool>) {
+    let (gate, request, hold) = (gate.clone(), file(name), Hold::default());
+    let (held, (began, begun)) = (hold.clone(), std::sync::mpsc::channel());
+    let write = move || {
+        began.send(()).unwrap();
+        held.wait();
+        Ok(())
+    };
+    let worker = std::thread::spawn(move || gate.write(request.as_ref(), write).is_ok());
+    begun.recv_timeout(PATIENT).unwrap();
+    (hold, worker)
+}
+
+/// Whether `work` ends while something else hangs.
+fn ends(work: impl FnOnce() + Send + 'static) -> bool {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        work();
+        let _ = tx.send(());
+    });
+    rx.recv_timeout(Duration::from_secs(20)).is_ok()
+}
+
+#[test]
+fn a_write_that_hangs_holds_back_no_other_file() {
+    let gate = WriteGate::default();
+    let (hold, worker) = hanging_write(&gate, "gone/a.png");
+    let other = gate.clone();
+    let done = ends(move || assert!(other.write(file("b.png").as_ref(), || Ok(())).is_ok()));
+    hold.release();
+    assert!(done, "the other export waits");
+    assert!(worker.join().unwrap());
+}
+
+#[test]
+fn quitting_does_not_wait_for_a_write_that_hangs() {
+    let gate = WriteGate::default();
+    let (hold, worker) = hanging_write(&gate, "gone/a.png");
+    let closing = gate.clone();
+    let done = ends(move || closing.close(Duration::from_millis(10)));
+    let late = done.then(|| gate.write(file("b.png").as_ref(), || Ok(())));
+    hold.release();
+    assert!(done, "the window hangs");
+    assert!(matches!(late, Some(Err(ExportError::Stopped))));
+    assert!(worker.join().unwrap());
+}
+
+/// A write that is only slow gets the time to end, so it leaves no
+/// temporary file.
+#[test]
+fn quitting_waits_for_a_write_in_progress() {
+    let gate = WriteGate::default();
+    let (hold, worker) = hanging_write(&gate, "a.png");
+    let (closing, (tx, rx)) = (gate.clone(), std::sync::mpsc::channel());
+    std::thread::spawn(move || {
+        closing.close(PATIENT);
+        let _ = tx.send(());
+    });
+    assert!(rx.recv_timeout(Duration::from_millis(50)).is_err());
+    hold.release();
+    rx.recv_timeout(PATIENT).unwrap();
+    assert!(worker.join().unwrap());
 }
