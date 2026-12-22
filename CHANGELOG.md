@@ -18,6 +18,15 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - Autosave goes on while the window is minimised or hidden, and a file double-clicked then opens in that window instead of a second one.
 - Closing the window asks about a tab that was edited while another tab was being saved.
 - The window no longer closes while a map is still being saved: a dialog waits for it, as for exports, and closes by itself. After "Quit anyway" the next start offers to recover the map. If the save fails, the window stays open and shows why.
+- Without a usable recovery folder, that dialog says that the maps still being saved are lost after "Quit anyway".
+- A damaged settings file is no longer replaced without a word: it is kept under a name ending in `.bad`, and the status bar says so. One damaged setting no longer resets the others.
+- The personal dictionary has a file of its own, `dictionary.txt` beside the settings, so damaged settings no longer cost its words. Words move there from the settings at the first start; an older version does not see them there.
+- A map whose file has an unusual name or date is autosaved too.
+- After a crash, a map whose recovery details are missing or damaged is offered as well, instead of staying hidden in the recovery folder.
+- Autosave goes on after an internal fault while writing a copy, and the status bar says that the copy failed.
+- A file that changes on disk at the very moment it is opened is noticed: saving asks before replacing it.
+- Restoring maps, and opening a file that is open already, no longer freeze the window when a network drive does not answer.
+- On Windows, a program that connects to ReasonCraft and then hangs no longer keeps double-clicked files from opening in the running window.
 
 ### Security
 - Mail links with an escaped line break or other control character in the address or a header are refused.
