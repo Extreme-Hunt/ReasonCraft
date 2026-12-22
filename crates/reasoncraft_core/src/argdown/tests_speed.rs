@@ -11,6 +11,17 @@ fn fill(head: &str, unit: &str) -> String {
     format!("{head}{}", unit.repeat(n))
 }
 
+/// The shortest of five imports of `src`: the least disturbed by whatever
+/// else the machine does.
+fn best(src: &str) -> Duration {
+    let run = || {
+        let start = Instant::now();
+        let _ = from_argdown(src);
+        start.elapsed()
+    };
+    (0..5).map(|_| run()).min().unwrap_or_default()
+}
+
 fn quick(name: &str, src: &str) {
     assert!(src.len() <= MAX_ARGDOWN_BYTES);
     let start = Instant::now();
@@ -77,15 +88,25 @@ fn data_keys_are_linear() {
 #[test]
 #[ignore = "timing: run in release"]
 fn refused_relations_at_depth_are_linear() {
-    let mut s = String::new();
-    for k in 0..2400 {
-        s.push_str(&format!("[L{k}]: level\n    <- [L{}]\n\n", k + 1));
+    /// `levels` nested statements, the deepest a source refusing the
+    /// relations that fill the text up to the size limit.
+    fn nested(levels: usize) -> String {
+        let mut s = String::new();
+        for k in 0..levels {
+            s.push_str(&format!("[L{k}]: level\n    <- [L{}]\n\n", k + 1));
+        }
+        s.push_str(&format!("[L{levels}]: a source {{source: web}}\n"));
+        let mut k = 0;
+        while s.len() < MAX_ARGDOWN_BYTES - 40 {
+            s.push_str(&format!("    <+ [X{k}]: x\n"));
+            k += 1;
+        }
+        s
     }
-    s.push_str("[L2400]: a source {source: web}\n");
-    let mut k = 0;
-    while s.len() < MAX_ARGDOWN_BYTES - 40 {
-        s.push_str(&format!("    <+ [X{k}]: x\n"));
-        k += 1;
-    }
-    quick("refused at depth", &s);
+    // The same length of text, 48 times as deep (just within the import's
+    // box limit): about as fast, unless every refused relation walks up the
+    // levels above it.
+    let (shallow, deep) = (best(&nested(100)), best(&nested(4_800)));
+    let ratio = deep.as_secs_f64() / shallow.as_secs_f64();
+    assert!(ratio < 2.0, "{shallow:?} at 100 levels, {deep:?} at 4,800");
 }
