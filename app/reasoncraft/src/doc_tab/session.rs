@@ -42,6 +42,16 @@ impl DocTab {
         }
     }
 
+    /// What the box being edited inline said when the edit started (empty
+    /// for a new box); `None` when no box is being edited.
+    pub(crate) fn text_before_edit(&self) -> Option<&str> {
+        let (s, before) = self.session.as_ref()?;
+        let EditSession::Box { node, .. } = s else {
+            return None;
+        };
+        Some(box_text(before, *node).map_or("", String::as_str))
+    }
+
     /// Start session `s`, ending any running session first. The document
     /// as it is then becomes the session's snapshot.
     pub fn begin_session(&mut self, s: EditSession) {

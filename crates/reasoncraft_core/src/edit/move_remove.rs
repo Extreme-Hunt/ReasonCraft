@@ -30,8 +30,8 @@ impl Document {
     }
 
     /// Whether [`Self::move_item`] would move `item` under `to`. Changes
-    /// nothing and copies nothing, so it can be asked every frame. The index
-    /// never matters: one past the end appends.
+    /// nothing and does not copy the document, so it can be asked every
+    /// frame. The index never matters: one past the end appends.
     pub fn can_move(&self, item: Item, to: Parent) -> bool {
         self.check_move(item, to).is_ok()
     }

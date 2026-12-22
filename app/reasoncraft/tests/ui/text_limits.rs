@@ -11,7 +11,7 @@ use reasoncraft::settings::TextTab;
 use reasoncraft::shell::text_panel::capped_notice;
 use reasoncraft_core::caps::MAX_COMMENT_CHARS;
 use reasoncraft_core::essay::MAX_ESSAY_CHARS;
-use reasoncraft_core::{Document, EssaySlot, MAX_BOX_CHARS, MAX_SNIPPET_CHARS};
+use reasoncraft_core::{Document, EssaySlot, Item, MAX_BOX_CHARS, MAX_SNIPPET_CHARS, NodeId};
 
 use crate::common::{H, app_with_doc, harness};
 
@@ -171,4 +171,74 @@ fn an_edit_starts_with_an_empty_undo_history() {
     h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
     h.run();
     assert_eq!(text(&h), "Claim");
+}
+
+/// Type "H" and "i" on the selected box `b` (which starts the edit), then
+/// Ctrl+Z: the box says `before` again, and Ctrl+Y brings the text back.
+fn typing_undoes_to(h: &mut H, b: NodeId, before: &str) {
+    let text = |h: &H| tab(h).doc.boxes[&b].text.clone();
+    assert_eq!(text(h), before);
+    for typed in ["H", "i"] {
+        h.event(Event::Text(typed.into()));
+        h.run();
+    }
+    assert_eq!(text(h), format!("{before}Hi"));
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    assert_eq!(text(h), before);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Y);
+    h.run();
+    assert_eq!(text(h), format!("{before}Hi"));
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    assert_eq!(text(h), before);
+    h.key_press(Key::Escape);
+    h.run();
+    assert_eq!(tab(h).editing(), None);
+}
+
+/// Text that starts an edit is in the box before the editor first shows;
+/// Ctrl+Z takes it out all the same.
+#[test]
+fn ctrl_z_undoes_the_typing_that_started_the_edit() {
+    let doc = Document::new("Claim");
+    let root = doc.root;
+    let mut h = harness(app_with_doc(doc));
+    h.state_mut().tabs[0].selection = Some(Item::Box(root));
+    h.run();
+    // The first edit ever of this box, and a later one.
+    typing_undoes_to(&mut h, root, "Claim");
+    typing_undoes_to(&mut h, root, "Claim");
+}
+
+/// Tab and the first character in one frame: the new box gets the text
+/// before its editor ever showed.
+#[test]
+fn ctrl_z_undoes_the_first_text_of_a_new_box() {
+    let doc = Document::new("Claim");
+    let root = doc.root;
+    let mut h = harness(app_with_doc(doc));
+    h.state_mut().tabs[0].selection = Some(Item::Box(root));
+    h.run();
+    let events = &mut h.input_mut().events;
+    events.push(Event::Key {
+        key: Key::Tab,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    });
+    events.push(Event::Text("H".into()));
+    h.step();
+    h.run();
+    let new = tab(&h).editing().expect("the new premise is edited");
+    assert_ne!(new, root);
+    assert_eq!(tab(&h).doc.boxes[&new].text, "H");
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    assert_eq!(tab(&h).doc.boxes[&new].text, "");
+    h.key_press(Key::Escape);
+    h.run();
+    // Empty and selected: typing starts its next edit.
+    typing_undoes_to(&mut h, new, "");
 }
