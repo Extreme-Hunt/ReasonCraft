@@ -262,6 +262,8 @@ pub(crate) fn close_after_exports(app: &mut ReasonCraftApp) {
     app.modal = None;
     if app.export.waiting_errors.is_empty() {
         let_go(app);
+    } else {
+        app.close_needs_user();
     }
 }
 
@@ -275,6 +277,7 @@ fn let_go(app: &mut ReasonCraftApp) -> bool {
         let paths = crate::instance::take_waiting(app);
         crate::file_ops::open_handed_over(app, paths);
         crate::shell::statusbar::add_note(app, t("instance.close_stopped"));
+        app.close_needs_user();
         false
     } else {
         app.confirm_close();
@@ -309,6 +312,7 @@ pub fn poll_exports(app: &mut ReasonCraftApp) {
             let_go(app);
             return;
         }
+        app.close_needs_user();
     }
     if !app.dialog_open()
         && let Some(err) = app.export.waiting_errors.pop_front()

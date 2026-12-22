@@ -90,3 +90,115 @@ fn a_cancelled_close_forgets_what_was_discarded() {
     apply(&mut app, Action::CloseWindow);
     assert_eq!(asked(&app), Some(0));
 }
+
+/// Two tabs of which the window close is saving B, held back; saves
+/// started later are held by the second hold.
+fn saving_b(dir: &std::path::Path) -> (ReasonCraftApp, FakeDialogs, Hold, Hold) {
+    let (mut app, hold_b) = two_tabs(dir);
+    let fake = FakeDialogs::default();
+    fake.set_save(dir.join("b.rcraft"));
+    app.dialogs = Box::new(fake.clone());
+    apply(&mut app, Action::CloseWindow);
+    answer(&mut app, UnsavedChoice::Discard);
+    answer(&mut app, UnsavedChoice::Save);
+    let hold_a = Hold::default();
+    app.saves.hold = Some(hold_a.clone());
+    apply(&mut app, Action::ActivateTab(0));
+    (app, fake, hold_b, hold_a)
+}
+
+/// Let B's save end and be picked up, while A's is still held.
+fn finish_b(app: &mut ReasonCraftApp, hold_b: &Hold) {
+    hold_b.release();
+    let start = std::time::Instant::now();
+    while app.tabs[1].has_unsaved_work() {
+        assert!(start.elapsed().as_secs() < 60, "B's save hangs");
+        poll_saves(app);
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
+#[test]
+fn a_close_waits_for_a_save_of_a_discarded_tab() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, fake, hold_b, hold_a) = saving_b(dir.path());
+    let a = dir.path().join("a.rcraft");
+    fake.set_save(a.clone());
+    apply(&mut app, Action::Save);
+    finish_b(&mut app, &hold_b);
+    assert!(!app.close_confirmed(), "A is still being written");
+    assert!(window_closing(&app));
+    assert_eq!(asked(&app), None);
+    hold_a.release();
+    wait_for_saves(&mut app);
+    assert!(app.close_confirmed());
+    assert!(a.is_file());
+}
+
+#[test]
+fn a_close_waits_for_a_save_as_of_a_clean_tab() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, fake, hold_b, hold_a) = saving_b(dir.path());
+    app.tabs[0].history.mark_saved();
+    let copy = dir.path().join("copy.rcraft");
+    fake.set_save(copy.clone());
+    apply(&mut app, Action::SaveAs);
+    finish_b(&mut app, &hold_b);
+    assert!(!app.close_confirmed(), "the copy is still being written");
+    hold_a.release();
+    wait_for_saves(&mut app);
+    assert!(app.close_confirmed());
+    assert!(copy.is_file());
+}
+
+/// A save that fails ends the close, whether it fails after the close's
+/// own save, with it, or behind the close's next question.
+#[test]
+fn a_failed_save_stops_the_close_and_shows_its_error() {
+    for case in ["after", "together", "behind a question"] {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut app, fake, hold_b, hold_a) = saving_b(dir.path());
+        fake.set_save(dir.path().join("missing").join("a.rcraft"));
+        apply(&mut app, Action::Save);
+        match case {
+            "after" => finish_b(&mut app, &hold_b),
+            "together" => {}
+            _ => {
+                app.tabs.push(DocTab::new());
+                edit(&mut app, 2, "C");
+                finish_b(&mut app, &hold_b);
+                assert_eq!(asked(&app), Some(2));
+            }
+        }
+        hold_b.release();
+        hold_a.release();
+        wait_for_saves(&mut app);
+        if case == "behind a question" {
+            answer(&mut app, UnsavedChoice::Discard);
+            poll_saves(&mut app);
+        }
+        assert!(!app.close_confirmed(), "{case}");
+        assert!(
+            matches!(app.modal, Some(Modal::Error { .. })),
+            "{case}: {:?}",
+            app.modal
+        );
+        apply(&mut app, Action::DismissModal);
+        poll_saves(&mut app);
+        assert!(!app.close_confirmed(), "{case}: the close is over");
+        assert!(!window_closing(&app), "{case}");
+    }
+}
+
+/// A second close request changes nothing about the close under way.
+#[test]
+fn a_second_close_request_keeps_what_was_discarded() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut app, _hold) = two_tabs(dir.path());
+    apply(&mut app, Action::CloseWindow);
+    answer(&mut app, UnsavedChoice::Discard);
+    assert_eq!(asked(&app), Some(1));
+    apply(&mut app, Action::CloseWindow);
+    answer(&mut app, UnsavedChoice::Discard);
+    assert!(app.close_confirmed(), "{:?}", app.modal);
+}

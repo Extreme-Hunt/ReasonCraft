@@ -46,8 +46,8 @@ impl ReasonCraftApp {
         }
         ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         bring_to_front(ctx);
-        // Requests may add up while the window cannot be shown: ask once.
-        if !self.pending.contains(&Action::CloseWindow) {
+        // A close under way goes on as it is.
+        if !crate::file_ops::window_closing(self) {
             self.pending.push(Action::CloseWindow);
         }
     }
@@ -63,6 +63,14 @@ impl ReasonCraftApp {
             || self.dialog_open()
             || crate::instance::files_to_open(self)
             || !self.pending.is_empty()
+    }
+
+    /// A window close needs the user (a question, or an error that stopped
+    /// it): show the window, which may have been minimised meanwhile.
+    pub(crate) fn close_needs_user(&self) {
+        if let Some(ctx) = &self.egui_ctx {
+            bring_to_front(ctx);
+        }
     }
 
     /// Close the window if the last question of a close was answered.

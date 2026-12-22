@@ -222,6 +222,38 @@ fn a_close_waiting_for_its_save_goes_on_while_minimised() {
     assert_eq!(count(&commands, &ViewportCommand::CancelClose), 0);
 }
 
+/// A window minimised while its close saves one tab comes back for the
+/// question about the next, and for a save that fails.
+#[test]
+fn a_close_that_needs_an_answer_shows_a_minimised_window() {
+    for fails in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let fake = FakeDialogs::default();
+        let folder = if fails { "missing" } else { "." };
+        fake.set_save(dir.path().join(folder).join("map.rcraft"));
+        let ctx = egui::Context::default();
+        let mut app = ReasonCraftApp::new_for_test_with(Box::new(fake));
+        let hold = Hold::default();
+        app.saves.hold = Some(hold.clone());
+        app.tabs.push(DocTab::new());
+        for tab in &mut app.tabs {
+            tab.edit(|d| d.set_text(d.root, "Unsaved")).unwrap();
+        }
+        app.push(Action::CloseWindow);
+        shown_frame(&mut app, &ctx, false);
+        app.push(Action::ResolveUnsaved(UnsavedChoice::Save));
+        shown_frame(&mut app, &ctx, false);
+        // Asked to close again meanwhile: the window only comes forward.
+        assert_brought_back(&hidden_frame(&mut app, &ctx, true));
+        assert!(app.pending.is_empty(), "{:?}", app.pending);
+        hold.release();
+        let commands = hidden_until(&mut app, &ctx, |app| app.modal.is_some());
+        assert_eq!(matches!(app.modal, Some(Modal::Error { .. })), fails);
+        assert!(commands.contains(&ViewportCommand::Minimized(false)));
+        assert!(commands.contains(&ViewportCommand::Focus));
+    }
+}
+
 #[test]
 fn autosave_goes_on_while_minimised() {
     let rec = tempfile::tempdir().unwrap();
@@ -270,7 +302,9 @@ fn the_work_runs_once_in_a_frame_that_also_draws() {
     shown_frame(&mut app, &ctx, false);
     // A save that ended, an autosave that is due and a close request.
     apply(&mut app, Action::SaveAs);
+    let start = std::time::Instant::now();
     while !path.is_file() {
+        assert!(start.elapsed() < Duration::from_secs(60), "the save hangs");
         std::thread::sleep(Duration::from_millis(1));
     }
     app.clock.skip(Duration::from_secs(46));
@@ -282,7 +316,8 @@ fn the_work_runs_once_in_a_frame_that_also_draws() {
     assert_eq!(app.tabs[1].autosaved_revision, None);
 
     let commands = shown_frame(&mut app, &ctx, true);
-    assert_brought_back(&commands);
+    // The close waited for the save, so it has ended by now.
+    assert_eq!(count(&commands, &ViewportCommand::CancelClose), 1);
     assert!(!app.saves.busy());
     assert!(app.tabs[1].autosaved_revision.is_some());
     assert!(matches!(

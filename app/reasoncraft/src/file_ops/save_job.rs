@@ -60,7 +60,7 @@ struct Running {
 /// with what it was part of, or say why it failed.
 enum Next {
     Then(Uuid, AfterSave),
-    Failed(PathBuf, FileError),
+    Failed(PathBuf, FileError, AfterSave),
     /// The tab's file changed on disk: ask before replacing it.
     Changed(Uuid, PathBuf, AfterSave),
 }
@@ -77,6 +77,9 @@ pub struct SaveJobs {
     queue: Queue,
     /// Finished saves whose follow-up waits for the open dialog to close.
     next: VecDeque<Next>,
+    /// The window closes once every save ended and left nothing to do
+    /// (then its tabs are looked at again).
+    pub(super) close_waits: bool,
     /// Hold each save back until released, before it writes (tests only).
     pub hold: Option<Hold>,
 }
@@ -92,11 +95,35 @@ impl SaveJobs {
         self.running.is_empty() && self.next.is_empty()
     }
 
-    /// Whether a save being written, or what one left to do, carries on a
-    /// window close.
+    /// Whether a save failed and its error has not shown yet.
+    pub(super) fn failed(&self) -> bool {
+        self.next.iter().any(|n| matches!(n, Next::Failed(..)))
+    }
+
+    /// End the window close that waits for saves or that one carries on;
+    /// the saves themselves go on. Returns whether there was one.
+    pub(super) fn stop_window_close(&mut self) -> bool {
+        let was_closing = self.part_of_window_close();
+        self.close_waits = false;
+        let closes = |then: &AfterSave| *then == AfterSave::ContinueWindowClose;
+        (self.next).retain(|n| !matches!(n, Next::Then(_, then) if closes(then)));
+        let running = self.running.iter_mut().map(|r| &mut r.then);
+        let changed = self.next.iter_mut().filter_map(|n| match n {
+            Next::Changed(_, _, then) => Some(then),
+            _ => None,
+        });
+        for then in running.chain(changed).filter(|then| closes(then)) {
+            *then = AfterSave::Nothing;
+        }
+        was_closing
+    }
+
+    /// Whether the window close waits for the saves, or one being written,
+    /// or what one left to do, carries it on.
     pub(super) fn part_of_window_close(&self) -> bool {
         let closes = |then: &AfterSave| *then == AfterSave::ContinueWindowClose;
-        self.running.iter().any(|r| closes(&r.then))
+        self.close_waits
+            || self.running.iter().any(|r| closes(&r.then))
             || self.next.iter().any(|n| match n {
                 Next::Then(_, then) | Next::Changed(_, _, then) => closes(then),
                 Next::Failed(..) => false,
@@ -226,7 +253,7 @@ pub fn poll_saves(app: &mut ReasonCraftApp) {
             Ok(Written::ChangedOnDisk) => {
                 (app.saves.next).push_back(Next::Changed(r.tab, r.path, r.then));
             }
-            Err(err) => app.saves.next.push_back(Next::Failed(r.path, err)),
+            Err(err) => (app.saves.next).push_back(Next::Failed(r.path, err, r.then)),
         }
     }
     while !app.dialog_open()
@@ -234,13 +261,26 @@ pub fn poll_saves(app: &mut ReasonCraftApp) {
     {
         match next {
             Next::Then(tab, then) => after_save(app, tab, then),
-            Next::Failed(path, err) => show_error(app, FileOp::Save, &path, &err),
+            Next::Failed(path, err, then) => {
+                let stopped = app.saves.stop_window_close();
+                show_error(app, FileOp::Save, &path, &err);
+                if stopped || then == AfterSave::ContinueWindowClose {
+                    app.close_needs_user();
+                }
+            }
             Next::Changed(tab, path, then) => {
                 if let Some(i) = tab_index(app, tab) {
                     super::save::ask_replace(app, i, path, then, true);
+                    if super::window_closing(app) {
+                        app.close_needs_user();
+                    }
                 }
             }
         }
+    }
+    if app.saves.close_waits && app.saves.settled() && !app.dialog_open() {
+        app.saves.close_waits = false;
+        ask_next(app);
     }
 }
 
