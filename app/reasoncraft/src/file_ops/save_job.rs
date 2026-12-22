@@ -14,7 +14,7 @@ use std::time::{Duration, Instant, SystemTime};
 use reasoncraft_core::file::{self, FileError};
 use reasoncraft_core::{Package, Uuid};
 
-use super::{AfterSave, FileOp, ask_from, ask_or_close, show_error, tab_index};
+use super::{AfterSave, FileOp, ask_next, ask_or_close, show_error, tab_index};
 use crate::app::ReasonCraftApp;
 use crate::doc_tab::DocTab;
 use crate::jobs::{Hold, Job, JobState, Queue};
@@ -256,7 +256,7 @@ fn after_save(app: &mut ReasonCraftApp, tab: Uuid, then: AfterSave) {
     match then {
         AfterSave::Nothing => {}
         AfterSave::CloseTab => ask_or_close(app, i),
-        AfterSave::ContinueWindowClose => ask_from(app, i),
+        AfterSave::ContinueWindowClose => ask_next(app),
     }
 }
 

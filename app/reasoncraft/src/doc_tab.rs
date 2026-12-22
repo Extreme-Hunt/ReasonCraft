@@ -133,6 +133,9 @@ pub struct DocTab {
     /// The [`Self::revision`] last autosaved to the recovery folder;
     /// `None` when the folder holds no copy of this tab.
     pub autosaved_revision: Option<u64>,
+    /// The [`Self::revision`] whose unsaved work the user chose to discard
+    /// in the window close under way: a later change is asked about again.
+    pub(crate) discarded_revision: Option<u64>,
     /// The modification time of [`Self::path`] when the tab last opened or
     /// saved it (autosave records it, so a restore can tell whether the
     /// file changed since).
@@ -227,6 +230,7 @@ impl DocTab {
             spelling: None,
             recovery_key: Uuid::new_v4(),
             autosaved_revision: None,
+            discarded_revision: None,
             disk_mtime: None,
             resolved_path: None,
             recovered_from: None,
