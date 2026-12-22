@@ -80,59 +80,56 @@ struct Run {
 }
 
 impl Run {
-    /// Whether cross coordinate `v` lies strictly inside the run.
-    fn covers(&self, v: f32) -> bool {
-        const EPS: f32 = 1e-3;
-        v > self.child.min(self.port) + EPS && v < self.child.max(self.port) - EPS
+    fn lo(&self) -> f32 {
+        self.child.min(self.port)
     }
 
-    /// Whether this run must turn nearer the parent than `other`: else
-    /// `other`'s child leg or this run's port leg would cross a run.
-    fn above(&self, other: &Run) -> bool {
-        self.covers(other.child) || other.covers(self.port)
+    fn hi(&self) -> f32 {
+        self.child.max(self.port)
     }
 }
 
-/// The level of each run (0 nearest the parent): one past the deepest run
-/// that must be above it. Pairs that must each be above the other cannot
-/// avoid a crossing and only need different levels.
+/// Runs that overlap by less than this (world units) only touch.
+const TOUCH: f32 = 1e-3;
+
+/// The level of each run (0 nearest the parent).
+///
+/// The layout orders children and ports alike along the cross axis, so
+/// overlapping runs all lead the same way. Toward growing coordinates, a
+/// run's port lies over the runs after it and its child under none of them,
+/// so it turns nearer the parent than the next; the other way it is the
+/// mirror image. So each stretch of overlapping runs takes one level after
+/// the other, in order. Runs in no such order, which the layout never
+/// makes, may cross but still get levels of their own.
 fn levels(runs: &[Run]) -> Vec<usize> {
-    let n = runs.len();
-    // `before[a]`: the runs `a` must be above (a clash goes by index).
-    let before: Vec<Vec<usize>> = (0..n)
-        .map(|a| {
-            (0..n)
-                .filter(|&b| {
-                    let (ab, ba) = (runs[a].above(&runs[b]), runs[b].above(&runs[a]));
-                    (ab && !ba) || (ab && ba && a < b)
-                })
-                .collect()
-        })
-        .collect();
-    let mut waiting = vec![0usize; n];
-    for b in before.iter().flatten() {
-        waiting[*b] += 1;
-    }
-    // Longest paths in topological order. A cycle (three or more runs
-    // that cannot all avoid crossing) is broken at its lowest index.
-    let mut level = vec![0usize; n];
-    let mut done = vec![false; n];
-    for _ in 0..n {
-        let next = (0..n)
-            .find(|&i| !done[i] && waiting[i] == 0)
-            .or_else(|| (0..n).find(|&i| !done[i]));
-        let Some(a) = next else { break };
-        done[a] = true;
-        for &b in &before[a] {
-            waiting[b] = waiting[b].saturating_sub(1);
-            if !done[b] {
-                level[b] = level[b].max(level[a] + 1);
-            }
+    let mut order: Vec<usize> = (0..runs.len()).collect();
+    order.sort_by(|&a, &b| {
+        let (a, b) = (&runs[a], &runs[b]);
+        (a.lo().total_cmp(&b.lo())).then(a.hi().total_cmp(&b.hi()))
+    });
+    let mut level = vec![0; runs.len()];
+    let mut rest = &order[..];
+    while let Some(&first) = rest.first() {
+        // The runs from `first` on that overlap one before them.
+        let mut reach = runs[first].hi();
+        let joined = rest[1..].iter().take_while(|&&i| {
+            let joins = runs[i].lo() < reach - TOUCH;
+            reach = reach.max(runs[i].hi());
+            joins
+        });
+        let (stretch, after) = rest.split_at(1 + joined.count());
+        let onward = runs[first].port > runs[first].child;
+        for (k, &i) in stretch.iter().enumerate() {
+            level[i] = if onward { k } else { stretch.len() - 1 - k };
         }
+        rest = after;
     }
     level
 }
 
+#[cfg(test)]
+#[path = "stagger_map_tests.rs"]
+mod map_tests;
 #[cfg(test)]
 #[path = "stagger_tests.rs"]
 mod tests;
