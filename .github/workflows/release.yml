@@ -279,8 +279,8 @@ jobs:
     name: macos (universal, build)
     needs: version
     runs-on: macos-latest
-    # Two release builds.
-    timeout-minutes: 60
+    # The tests and two release builds.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -289,6 +289,12 @@ jobs:
       # The toolchain pinned in rust-toolchain.toml; package.sh adds both targets.
       - name: Install the toolchain
         run: rustup toolchain install
+
+      # CI tests pull requests on Windows and Linux only.
+      - name: Tests
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace
 
       - name: Set the version
         if: inputs.version != ''
