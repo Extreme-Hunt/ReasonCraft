@@ -34,7 +34,7 @@ base64 = "0.22"
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 skrifa = "0.44"
 svg2pdf = { version = "0.13", default-features = false, features = ["text", "image"] }
-pdf-writer = "0.12"
+pdf-writer = "0.16"
 docx-rs = { version = "0.4", default-features = false }
 # Patches the core properties of Word files (and reads zips in tests).
 zip.workspace = true
