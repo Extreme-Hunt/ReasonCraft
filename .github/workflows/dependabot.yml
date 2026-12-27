@@ -1,0 +1,48 @@
+# Lets Dependabot's compatible updates of crates merge by themselves once the
+# required checks have passed; the ruleset on main that asks for those checks
+# is what makes the merge wait. An update waits for a person when it
+# - is not in the group "patch" or "minor" of .github/dependabot.yml (majors,
+#   egui, the PDF export, GitHub Actions, security fixes);
+# - changes more than Cargo.lock: Cargo.toml changes for a breaking version,
+#   a 0.x minor included;
+# - brings in a crate that wasn't there before.
+# No code of the pull request is checked out or run here.
+name: Dependabot
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  merge:
+    name: merge compatible updates
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      (startsWith(github.head_ref, 'dependabot/cargo/patch-') ||
+      startsWith(github.head_ref, 'dependabot/cargo/minor-'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Turn on auto-merge, or leave it to a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr diff "$PR" --name-only > files
+          gh pr diff "$PR" > changes
+          why=""
+          if [ "$(cat files)" != "Cargo.lock" ]; then
+            why="it changes more than Cargo.lock"
+          elif new="$(grep '^+name = ' changes)"; then
+            why="it brings in new crates: ${new//$'\n'/ }"
+          fi
+          if [ -n "$why" ]; then
+            echo "::notice::Left for a person: $why"
+            # Fails when it was never on, which is fine.
+            gh pr merge "$PR" --disable-auto || true
+          else
+            gh pr merge "$PR" --auto --squash
+          fi

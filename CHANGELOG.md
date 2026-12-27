@@ -87,6 +87,7 @@ A version's heading says "Unreleased" until its release is prepared; then it get
 - Linux packages (tar.gz, deb, rpm, AppImage) are reproducible: packaging the same binary again from the same commit gives the same files. Their build date is the commit's.
 - `serde` 1.0.230 and `pin-project-lite` 0.2.19 replace versions their authors withdrew; such a version now fails the dependency check, which also runs every week.
 - ReasonCraft is also tested with Rust's GNU toolchain on Windows, for those who build it themselves.
+- File → About → Licences names the Rust crates without their versions, which are in `Cargo.lock`.
 
 ## [0.2.1] — 2026-12-21
 

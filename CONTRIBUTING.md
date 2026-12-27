@@ -55,7 +55,7 @@ To try the app without touching your own settings, start it with `REASONCRAFT_PR
 
 - `cargo xtask version` prints the workspace version; `cargo xtask version set 0.2.0` changes it (Cargo.toml is the single source).
 - `cargo xtask icons` renders `app/reasoncraft/assets/icon.svg` to every icon file; commit the results.
-- `cargo xtask notices` regenerates the Rust crates' licence texts for the About page (`assets/licences/crates.txt`); run it after changing dependencies (it needs `cargo install cargo-about --version 0.9.3 --locked --features cli`). CI fails when the file is out of date.
+- `cargo xtask notices` regenerates the Rust crates' licence texts for the About page (`assets/licences/crates.txt`); run it after changing dependencies (it needs `cargo install cargo-about --version 0.9.3 --locked --features cli`). CI fails when the file is out of date. It names no versions, so most updates leave it unchanged.
 - `cargo xtask licence-rtf <out.rtf>` writes the Windows installer's licence page (the packaging script runs it).
 
 ## Before you open a pull request
