@@ -862,7 +862,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "31bcbef0d4263a63eb32c4834e5d711613035ce1333468e107d928923e21e6e2"
 dependencies = [
  "bytemuck",
- "emath",
+ "emath 0.37.0",
  "serde",
 ]
 
@@ -914,7 +914,7 @@ dependencies = [
  "accesskit",
  "ahash",
  "bitflags 2.13.2",
- "emath",
+ "emath 0.37.0",
  "epaint",
  "itertools",
  "log",
@@ -1016,6 +1016,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "emath"
+version = "0.38.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "81529a8267210f2d5956e1b248113915992b98046a2815a1e3e9989bf30e2c75"
+
+[[package]]
 name = "encoding_rs"
 version = "0.8.42"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1076,7 +1082,7 @@ dependencies = [
  "ahash",
  "bytemuck",
  "ecolor",
- "emath",
+ "emath 0.37.0",
  "epaint_default_fonts",
  "font-types 0.12.7",
  "harfrust",
@@ -2979,7 +2985,7 @@ dependencies = [
 name = "reasoncraft_core"
 version = "0.2.1"
 dependencies = [
- "emath",
+ "emath 0.38.1",
  "indexmap",
  "jiff",
  "reasoncraft_core",
