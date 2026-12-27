@@ -1,4 +1,6 @@
-# The quality gate on all three platforms: formatting, clippy, the code
+# The quality gate on Windows and Linux, and on macOS when run by hand
+# (GitHub often has no Mac free, and a change shouldn't wait for one; a
+# release tests on macOS too): formatting, clippy, the code
 # docs and the tests; on Linux also the dependencies' licences, advisories
 # and sources, the crates' licence notices, and the Word exports opened in
 # LibreOffice. A second Windows job builds and tests with the GNU
@@ -33,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     # A cold build, clippy, docs, tests and the release check; Windows is the slowest.
     timeout-minutes: 90

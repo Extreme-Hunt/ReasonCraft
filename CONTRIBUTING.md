@@ -60,7 +60,7 @@ To try the app without touching your own settings, start it with `REASONCRAFT_PR
 
 ## Before you open a pull request
 
-CI runs these on Windows, macOS and Linux for every pull request, and the tests on Windows once more with the GNU toolchain; run them locally first:
+CI runs these on Windows and Linux for every pull request (on macOS only when started by hand, and for a release), and the tests on Windows once more with the GNU toolchain; run them locally first:
 
 ```sh
 cargo fmt --check
