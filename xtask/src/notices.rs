@@ -5,8 +5,10 @@
 //! over the app's run-time dependencies on every release platform (see
 //! `xtask/about.toml`) and writes `app/reasoncraft/assets/licences/crates.txt`:
 //! each distinct licence text once, with the crates under it, then the
-//! `NOTICE` file of each crate that ships one. The file is
-//! committed; regenerate it whenever `Cargo.lock` changes.
+//! `NOTICE` file of each crate that ships one. Crates are named without
+//! their versions (those are in `Cargo.lock`), so an update that changes no
+//! licence text leaves the file as it is and can merge by itself (ruling
+//! DB-1). The file is committed; regenerate it whenever `Cargo.lock` changes.
 
 use std::collections::BTreeSet;
 use std::process::Command;
@@ -40,15 +42,9 @@ pub fn notices() -> Result<()> {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|u| (&u["crate"]["name"], &u["crate"]["version"]))
-            .filter(|(name, _)| name.as_str().is_some_and(|n| !is_workspace_crate(n)))
-            .map(|(name, version)| {
-                format!(
-                    "{} {}",
-                    name.as_str().unwrap_or("?"),
-                    version.as_str().unwrap_or("?")
-                )
-            })
+            .map(|u| u["crate"]["name"].as_str().unwrap_or("?"))
+            .filter(|name| !is_workspace_crate(name))
+            .map(str::to_owned)
             .collect();
         if users.is_empty() {
             continue;
@@ -124,10 +120,9 @@ fn notice_files(about: &Value) -> Result<Vec<(String, Vec<String>, String)>> {
         };
         let text = std::fs::read_to_string(&path)?;
         let text: Vec<&str> = text.lines().map(str::trim_end).collect();
-        let version = package["version"].as_str().unwrap_or("?");
         entries.push((
             "NOTICE file".to_owned(),
-            vec![format!("{name} {version}")],
+            vec![name.to_owned()],
             text.join("\n"),
         ));
     }

@@ -236,7 +236,7 @@ fn about_shows_the_licence_texts() {
     h.run();
     let egui = crates
         .iter()
-        .find(|c| c.used_by.split(", ").any(|u| u.starts_with("egui ")))
+        .find(|c| c.used_by.split(", ").any(|u| u == "egui"))
         .expect("egui's licence is listed");
     assert!(has(&h, egui.name));
 }

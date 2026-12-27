@@ -252,6 +252,8 @@ Once, before the first push to `release`, on github.com:
 2. Settings → Actions → General: allow GitHub's actions and these others, which the workflows use (pinned to commit SHAs): `Swatinem/rust-cache@*` and `EmbarkStudios/cargo-deny-action@*` ("Allow Extreme-Hunt, and select non-Extreme-Hunt, actions and reusable workflows", with "Allow actions created by GitHub" ticked and the two in the list). Leave the default `GITHUB_TOKEN` permission at read: each job asks for what it needs.
 3. Settings → Environments → New environment `release`: under "Deployment branches and tags" choose "Selected branches and tags" and add the branch `release` only; add the signing secrets of [Signing](#signing) here once they exist (never under Settings → Secrets → Actions, the repository level), and required reviewers if wanted.
 4. Settings → Rules → Rulesets (or Branches): protect `main` (require a pull request or at least the status checks `test (windows-latest)`, `test (macos-latest)`, `test (ubuntu-latest)` and `dependencies and licence notices`; block force pushes and deletion) and `release` (block force pushes and deletion; restrict who may push to the maintainers).
+   The required checks are also what Dependabot's auto-merge waits for: rename one of those jobs, and the ruleset has to change with it, or every pull request waits for ever.
+   Settings → General → Pull Requests: tick **Allow auto-merge** and **Automatically delete head branches**, for `.github/workflows/dependabot.yml`.
    Optionally a tag ruleset on `v*` that blocks deleting and moving release tags; GitHub still creates the tag when you publish a draft.
 5. Settings → Security → Advanced Security (Code security): enable **Private vulnerability reporting**, so that a security problem can be reported in private (the repository's Security tab → "Report a vulnerability"), as [SECURITY.md](../SECURITY.md) tells reporters to.
 6. A dry run on `main` first: Actions → Release → Run workflow on `main` (no version input).
@@ -312,7 +314,8 @@ The About page shows the full licence texts of everything ReasonCraft bundles (F
 The texts of the fonts, the spell checker and the installer parts (WiX's dialogs and custom action in the MSI, and the AppImage runtime with the six libraries it links statically, in `appimage-runtime/`) live in `app/reasoncraft/assets/licences/`; the dictionaries' come from `crates/reasoncraft_spell/dict/*/LICENSE`.
 The installers also carry `LICENSE-MIT`, `LICENSE-APACHE` and `THIRD-PARTY.md`, whose appendix repeats the dictionaries' licences, so they can be read without starting the app (a test compares them word for word).
 The Rust crates' licences are in `app/reasoncraft/assets/licences/crates.txt`, generated with [cargo-about](https://github.com/EmbarkStudios/cargo-about) from the app's run-time dependencies on every release target (configuration: `xtask/about.toml`).
-Regenerate and commit it whenever `Cargo.lock` changes (CI regenerates it and fails if that changes the file):
+It names the crates without versions, so most updates leave it as it is (ruling DB-1).
+Regenerate it whenever `Cargo.lock` changes, and commit it if it changed (CI regenerates it and fails if that changes the file):
 
 ```sh
 cargo install cargo-about --version 0.9.3 --locked --features cli

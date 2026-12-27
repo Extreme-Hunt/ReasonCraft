@@ -193,11 +193,9 @@ mod tests {
         let crates = crate_licences();
         assert!(crates.len() > 20, "{} licence texts", crates.len());
         let used = |name: &str| {
-            crates.iter().any(|c| {
-                c.used_by
-                    .split(", ")
-                    .any(|u| u.split(' ').next() == Some(name))
-            })
+            crates
+                .iter()
+                .any(|c| c.used_by.split(", ").any(|u| u == name))
         };
         for name in ["egui", "eframe", "serde", "wgpu", "spellbook", "resvg"] {
             assert!(used(name), "{name} is listed");
@@ -206,6 +204,8 @@ mod tests {
         assert!(!used("reasoncraft_core") && !used("reasoncraft_spell"));
         for c in crates {
             assert!(!c.name.is_empty() && !c.used_by.is_empty());
+            // Names only: a version would make every update change the file.
+            assert!(c.used_by.split(", ").all(|u| !u.contains(' ')));
             assert!(c.entry.len() > c.name.len() + c.used_by.len() + 50);
         }
         assert!(
@@ -221,18 +221,14 @@ mod tests {
             .iter()
             .filter(|c| c.name == "NOTICE file")
             .collect();
-        for krate in ["subsetter ", "svg2pdf "] {
-            let found = notices.iter().find(|c| c.used_by.starts_with(krate));
+        for krate in ["subsetter", "svg2pdf"] {
+            let found = notices.iter().find(|c| c.used_by == krate);
             assert!(found.is_some(), "{krate}'s NOTICE is listed");
         }
-        let svg2pdf = notices.iter().find(|c| c.used_by.starts_with("svg2pdf "));
+        let svg2pdf = notices.iter().find(|c| c.used_by == "svg2pdf");
         assert!(svg2pdf.unwrap().entry.contains("Mozilla Public License"));
         // cfg_aliases is a build dependency: not shipped, not listed.
-        assert!(
-            notices
-                .iter()
-                .all(|c| !c.used_by.starts_with("cfg_aliases"))
-        );
+        assert!(notices.iter().all(|c| c.used_by != "cfg_aliases"));
     }
 
     /// Noto Emoji (OFL-1.1) is behind egui's `monochrome_emoji_fonts` feature,
@@ -254,8 +250,8 @@ mod tests {
     #[test]
     fn crate_notices_split_with_either_line_ending() {
         let lf = format!(
-            "Intro\n\n{RULE}\nMIT License\nUsed by: a 1.0, b 2.0\n\nText one\n\n\
-             {RULE}\nISC License\nUsed by: c 3.0\n\nText two\n"
+            "Intro\n\n{RULE}\nMIT License\nUsed by: a, b\n\nText one\n\n\
+             {RULE}\nISC License\nUsed by: c\n\nText two\n"
         );
         let crlf = lf.replace('\n', "\r\n");
         for text in [lf, crlf] {
@@ -263,8 +259,8 @@ mod tests {
             let split = split_crates(text);
             assert_eq!(split.len(), 2, "{text:?}");
             let first = (split[0].name, split[0].used_by);
-            assert_eq!(first, ("MIT License", "a 1.0, b 2.0"));
-            assert_eq!((split[1].name, split[1].used_by), ("ISC License", "c 3.0"));
+            assert_eq!(first, ("MIT License", "a, b"));
+            assert_eq!((split[1].name, split[1].used_by), ("ISC License", "c"));
             assert!(split[0].entry.contains("Text one") && !split[0].entry.contains("ISC"));
             assert!(split[1].entry.trim_end().ends_with("Text two"));
         }
