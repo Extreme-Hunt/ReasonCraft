@@ -28,6 +28,7 @@
 - [ ] After the review fixes are merged: look at the first runs of `test (windows-gnu)`, the weekly dependency check and the packaging lint's reproducibility step, which only CI can show, and do a Release dry run (the Linux job now asks git for the commit's date)
 - [x] British English dictionary: the owner approved its licence, and it is bundled (done 2026-12-22, ruling RF-8-7)
 - [ ] Owner: decide on making `test (windows-gnu)` a required check
+- [ ] Remove the RUSTSEC-2026-0724 ignore (`zbus` 5) from `deny.toml` once an egui update brings an AccessKit that uses `zbus` 6.9 or later; look at it with every egui update
 - [ ] By hand, from the review fixes: a minimised window comes back when it is closed from the taskbar with unsaved work (Windows, macOS, X11); an exported SVG with images in a browser and in Inkscape
 
 ## Review — review fixes (2026-12-22)
