@@ -67,4 +67,10 @@ ignore = [
     { id = "RUSTSEC-2026-0546", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
     { id = "RUSTSEC-2026-0547", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
     { id = "RUSTSEC-2026-0548", reason = "zip 8 only writes .docx (docx-rs); reading uses zip 9" },
+    # zbus 5 under accesskit_unix 0.24 (egui's screen-reader support on
+    # Linux), which does not take the fixed zbus 6.9 yet: a D-Bus message
+    # with an unknown header field ends the app's D-Bus connection, so
+    # screen readers lose the app until it restarts. Remove this once
+    # AccessKit uses zbus 6.9 or later (docs/todo.md).
+    { id = "RUSTSEC-2026-0724", reason = "no accesskit_unix takes zbus 6.9 yet; only the D-Bus connection is lost" },
 ]
